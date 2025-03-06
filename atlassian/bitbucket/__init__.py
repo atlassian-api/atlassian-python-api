@@ -1998,6 +1998,8 @@ class Bitbucket(BitbucketBase):
         return self.delete(url)
 
     def _url_webhooks(self, project_key, repository_slug):
+        if repository_slug is None:
+            return f"{self._url_project(project_key)}/webhooks"
         return f"{self._url_repo(project_key, repository_slug)}/webhooks"
 
     def get_webhooks(
