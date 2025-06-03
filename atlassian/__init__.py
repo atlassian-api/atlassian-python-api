@@ -21,6 +21,7 @@ from .portfolio import Portfolio
 from .service_desk import ServiceDesk
 from .service_desk import ServiceDesk as ServiceManagement
 from .tempo import TempoCloud, TempoServer
+from .customer_service_management import CustomerServiceManagement
 from .xray import Xray
 from .yogi import YogiConfluenceCloud, YogiConfluenceDC, YogiJiraCloud, YogiJiraDC
 
@@ -71,4 +72,5 @@ __all__ = [
     "YogiJiraDC",
     "YogiConfluenceCloud",
     "YogiConfluenceDC",
+    "CustomerServiceManagement",
 ]
