@@ -192,7 +192,8 @@ Get page info
     all_results = confluence.cql_all('type=page', limit=250)
 
     # Provide content id from search result by title and space
-    confluence.get_page_id(space, title)
+    # type of the content, 'page' or 'blogpost'. Defaults to 'page'
+    confluence.get_page_id(space, title, type="page")
 
     # Provide space key from content id
     confluence.get_page_space(page_id)
@@ -226,8 +227,9 @@ Get page info
     # Get all pages from Space
     # content_type can be 'page' or 'blogpost'. Defaults to 'page'
     # expand is a comma separated list of properties to expand on the content.
-    # max limit is 100. For more you have to loop over start values.
-    confluence.get_all_pages_from_space(space, start=0, limit=100, status=None, expand=None, content_type='page')
+    # Returns a generator that follows pagination, so there is no need to loop over start values.
+    # Wrap it in list() if you need a list.
+    confluence.get_all_pages_from_space(space, limit=100, status=None, expand=None, content_type='page')
 
     # Get all pages from space as Generator
     confluence.get_all_pages_from_space_as_generator(space, start=0, limit=100, status=None, expand=None, content_type='page')
@@ -266,6 +268,9 @@ Page actions
     space_id = cloud.get_space_by_key('SPACEKEY')['id']
     cloud.create_page(space_id=space_id, title=title, body=body)
 
+    # Cloud V2: pass parent_id to move the page under another parent in the same space.
+    cloud.update_page(page_id, title=title, body=body, parent_id=parent_id)
+
     # Server/Data Center: retain template macros and replace explicit placeholders.
     confluence.create_page_from_template(
         space, title, template_id, replacements={"{{REPORT_MONTH}}": "August"}
@@ -273,12 +278,18 @@ Page actions
 
     # With recursive=True, all descendants are listed before deletion so
     # server-side pagination cannot leave later child pages behind.
+    # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) take the same
+    # arguments and delete through ``/wiki/rest/api/content``.
     confluence.remove_page(page_id, status=None, recursive=False)
 
     # Remove any content
+    # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) also provide
+    # this, through ``/wiki/rest/api/content``.
     confluence.remove_content(content_id):
 
     # Remove page from trash
+    # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) also provide
+    # this and remove_page_as_draft, through ``/wiki/rest/api/content``.
     delete_status = confluence.remove_page_from_trash(page_id)  # normally 204
 
     # Remove page as draft
@@ -288,6 +299,8 @@ Page actions
     confluence.update_page(page_id, title, body, parent_id=None, type='page', representation='storage', minor_edit=False, full_width=False)
 
     # Server/Data Center updates use the configured REST API root and send a JSON body.
+    # On Cloud, ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) take the
+    # same create_page/update_page arguments and use ``/wiki/rest/api/content``.
 
     # Get every contributor for a collaboratively edited page revision.
     contributors = confluence.get_page_version_contributors(page_id, version_number)
@@ -427,9 +440,13 @@ Page actions
     word_export = confluence.get_page_as_word(page_id)
 
     # Set a label on the page
+    # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) also provide
+    # this, through ``/wiki/rest/api/content/{id}/label``.
     confluence.set_page_label(page_id, label)
 
     # Delete Confluence page label
+    # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) also provide
+    # this, through ``/wiki/rest/api/content/{id}/label?name=...``.
     confluence.remove_page_label(page_id, label)
 
     # Add comment into page
@@ -922,6 +939,11 @@ Users and Groups
     # Get information about a user through username
     confluence.get_user_details_by_username(username, expand=None)
 
+    # Get information about a user through account ID
+    # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) also provide
+    # this, through ``/wiki/rest/api/user?accountId=...``.
+    confluence.get_user_details_by_accountid(accountid, expand=None)
+
     # Get information about a user through user key
     confluence.get_user_details_by_userkey(userkey, expand=None)
 
@@ -964,10 +986,15 @@ CQL
 
 ``iter_cql()`` and ``cql_all()`` work for Cloud and Server/Data Center. Cloud
 follows its cursor link, while Server/Data Center retains its offset-based
-pagination semantics. The Cloud V2 client (``ConfluenceV2``) exposes the same
-pair on the ``api/v2/search`` endpoint:
+pagination semantics. The Cloud V2 client (``ConfluenceV2``) exposes ``cql()``
+and the same pair. CQL search has no v2 endpoint, so it is served by
+``rest/api/search`` there as well:
 
 .. code-block:: python
+
+    response = confluence_v2.cql(
+        'space.id = "123456" and type = page', limit=25, expand="content.body.storage"
+    )
 
     for result in confluence_v2.iter_cql('space.id = "123456" and type = page', limit=25):
         process(result)

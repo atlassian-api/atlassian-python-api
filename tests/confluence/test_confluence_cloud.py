@@ -7,10 +7,12 @@ import pytest
 import logging
 from unittest.mock import patch
 
-from atlassian.confluence import ConfluenceCloud
+from requests import HTTPError, Response
+
+from atlassian.confluence import Confluence, ConfluenceCloud
 from atlassian.confluence.cloud import Cloud
 from atlassian.confluence.cloud.cloud import ConfluenceCloud as ConfluenceCloudV2
-from atlassian.errors import ApiError
+from atlassian.errors import ApiError, ApiNotFoundError, ApiPermissionError
 
 
 @pytest.fixture
@@ -183,6 +185,23 @@ class TestConfluenceCloud:
         )
 
     @patch.object(ConfluenceCloud, "get")
+    def test_get_all_pages_from_space_content_type_and_none_params(self, mock_get, confluence_cloud):
+        """content_type selects the type, and parameters set to None are not sent (#1708)."""
+        mock_get.return_value = {"results": [{"id": "123", "title": "Blog Post"}]}
+        result = confluence_cloud.get_all_pages_from_space(
+            "TEST", start=0, limit=50, status=None, expand="version", content_type="blogpost"
+        )
+        assert list(result) == [{"id": "123", "title": "Blog Post"}]
+        mock_get.assert_called_once_with(
+            "rest/api/content",
+            params={"spaceKey": "TEST", "type": "blogpost", "start": 0, "limit": 50, "expand": "version"},
+            trailing=None,
+            data=None,
+            flags=None,
+            absolute=False,
+        )
+
+    @patch.object(ConfluenceCloud, "get")
     def test_get_all_pages_from_space_pagination(self, mock_get, confluence_cloud):
         """Test get_all_pages_from_space paginates correctly."""
         mock_get.side_effect = [
@@ -217,11 +236,112 @@ class TestConfluenceCloud:
         }
 
     @patch.object(ConfluenceCloud, "get")
+    def test_page_exists_uses_v2_blogpost_endpoint_for_blogpost_type(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [{"id": "456"}]}]
+
+        assert confluence_cloud.page_exists("TEST", "Release notes", type="blogpost") is True
+        assert mock_get.call_args_list[1].args == ("api/v2/blogposts",)
+        assert mock_get.call_args_list[1].kwargs == {
+            "params": {
+                "space-id": "42",
+                "title": "Release notes",
+                "status": "current",
+                "body-format": "none",
+                "limit": 1,
+            }
+        }
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_page_exists_does_not_send_page_type_to_v2(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": []}]
+
+        assert confluence_cloud.page_exists("TEST", "Test Page", type="page") is False
+        assert mock_get.call_args_list[1].args == ("api/v2/pages",)
+        assert "type" not in mock_get.call_args_list[1].kwargs["params"]
+
+    @patch.object(ConfluenceCloud, "get")
     def test_page_exists_returns_false_for_unknown_space(self, mock_get, confluence_cloud):
         mock_get.return_value = {"results": []}
 
         assert confluence_cloud.page_exists("MISSING", "Test Page") is False
         mock_get.assert_called_once_with("api/v2/spaces", params={"keys": ["MISSING"], "limit": 1})
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_id_uses_v2_space_and_page_endpoints(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [{"id": "123"}]}]
+
+        assert confluence_cloud.get_page_id("TEST", "Test Page") == "123"
+        assert mock_get.call_args_list[0].args == ("api/v2/spaces",)
+        assert mock_get.call_args_list[0].kwargs == {"params": {"keys": ["TEST"], "limit": 1}}
+        assert mock_get.call_args_list[1].args == ("api/v2/pages",)
+        assert mock_get.call_args_list[1].kwargs == {
+            "params": {
+                "space-id": "42",
+                "title": "Test Page",
+                "status": "current",
+                "body-format": "none",
+                "limit": 1,
+            }
+        }
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_id_uses_v2_blogpost_endpoint_for_blogpost_type(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [{"id": "456"}]}]
+
+        assert confluence_cloud.get_page_id("TEST", "Release notes", type="blogpost") == "456"
+        assert mock_get.call_args_list[1].args == ("api/v2/blogposts",)
+        assert mock_get.call_args_list[1].kwargs["params"]["title"] == "Release notes"
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_id_returns_none_when_not_found(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": []}]
+
+        assert confluence_cloud.get_page_id("TEST", "Missing") is None
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_id_returns_none_for_unknown_space(self, mock_get, confluence_cloud):
+        mock_get.return_value = {"results": []}
+
+        assert confluence_cloud.get_page_id("MISSING", "Test Page") is None
+        mock_get.assert_called_once_with("api/v2/spaces", params={"keys": ["MISSING"], "limit": 1})
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_id_through_confluence_factory(self, mock_get):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [{"id": "123"}]}]
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="api-token")
+
+        assert confluence.get_page_id("TEST", "Test Page") == "123"
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_space(self, mock_get, confluence_cloud):
+        mock_get.return_value = {"id": "123", "space": {"id": 42, "key": "TEST"}}
+
+        assert confluence_cloud.get_page_space("123") == "TEST"
+        mock_get.assert_called_once_with("rest/api/content/123", params={"expand": "space"})
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_space_returns_none_without_space(self, mock_get, confluence_cloud):
+        mock_get.return_value = {"id": "123"}
+
+        assert confluence_cloud.get_page_space("123") is None
+
+    def test_get_page_space_requests_wiki_content_endpoint(self, confluence_cloud):
+        response = Response()
+        response.status_code = 200
+        response._content = b'{"id": "123", "space": {"key": "TEST"}}'
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            assert confluence_cloud.get_page_space("123") == "TEST"
+
+        url = mock_request.call_args.kwargs["url"]
+        assert url == "https://test.atlassian.net/wiki/rest/api/content/123?expand=space"
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_space_through_confluence_factory(self, mock_get):
+        mock_get.return_value = {"id": "123", "space": {"key": "TEST"}}
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="api-token")
+
+        assert confluence.get_page_space("123") == "TEST"
 
     @patch.object(ConfluenceCloud, "get")
     def test_get_all_blog_posts_from_space(self, mock_get, confluence_cloud):
@@ -256,6 +376,184 @@ class TestConfluenceCloud:
         mock_put.assert_called_once_with("rest/api/content/123", data=content_data, **{})
         assert result == {"id": "123", "title": "Updated Page"}
 
+    @patch.object(ConfluenceCloud, "post")
+    def test_create_page(self, mock_post, confluence_cloud):
+        mock_post.return_value = {"id": "456", "title": "New Page"}
+
+        result = confluence_cloud.create_page("TEST", "New Page", "<p>Hello</p>", parent_id="123")
+
+        mock_post.assert_called_once_with(
+            "rest/api/content",
+            data={
+                "type": "page",
+                "title": "New Page",
+                "status": "current",
+                "space": {"key": "TEST"},
+                "body": {"storage": {"value": "<p>Hello</p>", "representation": "storage"}},
+                "metadata": {
+                    "properties": {
+                        "content-appearance-draft": {"value": "fixed-width"},
+                        "content-appearance-published": {"value": "fixed-width"},
+                    }
+                },
+                "ancestors": [{"type": "page", "id": "123"}],
+            },
+        )
+        assert result == {"id": "456", "title": "New Page"}
+
+    @patch.object(ConfluenceCloud, "put")
+    @patch.object(ConfluenceCloud, "get")
+    def test_update_page_through_confluence_with_cloud_url(self, mock_get, mock_put):
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="token")
+        mock_get.return_value = {
+            "id": "123",
+            "title": "Old Title",
+            "version": {"number": 4},
+            "body": {"storage": {"value": "<p>Old</p>"}},
+        }
+        mock_put.return_value = {"id": "123", "version": {"number": 5}}
+
+        result = confluence.update_page("123", "New Title", "<p>New</p>", parent_id="9", version_comment="Sync")
+
+        mock_get.assert_called_once_with("rest/api/content/123", params={"expand": "body.storage,version"})
+        mock_put.assert_called_once_with(
+            "rest/api/content/123",
+            data={
+                "id": "123",
+                "type": "page",
+                "title": "New Title",
+                "version": {"number": 5, "minorEdit": False, "message": "Sync"},
+                "metadata": {
+                    "properties": {
+                        "content-appearance-draft": {"value": "fixed-width"},
+                        "content-appearance-published": {"value": "fixed-width"},
+                    }
+                },
+                "body": {"storage": {"value": "<p>New</p>", "representation": "storage"}},
+                "ancestors": [{"type": "page", "id": "9"}],
+            },
+            params={"status": "current"},
+        )
+        assert result == {"id": "123", "version": {"number": 5}}
+
+    @patch.object(ConfluenceCloud, "put")
+    @patch.object(ConfluenceCloud, "get")
+    def test_update_page_skips_unchanged_content(self, mock_get, mock_put, confluence_cloud):
+        page = {"id": "123", "title": "Title", "version": {"number": 4}, "body": {"storage": {"value": "<p>Same</p>"}}}
+        mock_get.return_value = page
+
+        assert confluence_cloud.update_page("123", "Title", "<p>Same</p>") == page
+        mock_put.assert_not_called()
+
+        confluence_cloud.update_page("123", "Title", "<p>Same</p>", always_update=True)
+        assert mock_put.call_args.kwargs["data"]["version"]["number"] == 5
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page(self, mock_delete, confluence_cloud):
+        response = Response()
+        response.status_code = 204
+        mock_delete.return_value = response
+
+        assert confluence_cloud.remove_page("123") == 204
+        mock_delete.assert_called_once_with("rest/api/content/123", params={}, advanced_mode=True)
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_passes_status(self, mock_delete, confluence_cloud):
+        mock_delete.return_value = Response()
+
+        confluence_cloud.remove_page("123", status="trashed")
+
+        mock_delete.assert_called_once_with("rest/api/content/123", params={"status": "trashed"}, advanced_mode=True)
+
+    @patch.object(ConfluenceCloud, "delete")
+    @patch.object(ConfluenceCloud, "get_page_child_by_type")
+    def test_remove_page_recursive_removes_children_first(self, mock_get_children, mock_delete, confluence_cloud):
+        mock_get_children.side_effect = [iter([{"id": "first"}, {"id": "second"}]), iter(()), iter(())]
+        mock_delete.return_value = Response()
+
+        confluence_cloud.remove_page("root", recursive=True)
+
+        assert [call.args[0] for call in mock_delete.call_args_list] == [
+            "rest/api/content/first",
+            "rest/api/content/second",
+            "rest/api/content/root",
+        ]
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_403_raises_permission_error(self, mock_delete, confluence_cloud):
+        response = Response()
+        response.status_code = 403
+        mock_delete.side_effect = HTTPError(response=response)
+
+        with pytest.raises(ApiPermissionError, match="does not have permission to trash or purge"):
+            confluence_cloud.remove_page("123")
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_through_confluence_with_cloud_url(self, mock_delete):
+        response = Response()
+        response.status_code = 204
+        mock_delete.return_value = response
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="token")
+
+        assert confluence.remove_page("123") == 204
+        mock_delete.assert_called_once_with("rest/api/content/123", params={}, advanced_mode=True)
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_from_trash(self, mock_delete, confluence_cloud):
+        response = Response()
+        response.status_code = 204
+        mock_delete.return_value = response
+
+        assert confluence_cloud.remove_page_from_trash("123") == 204
+        mock_delete.assert_called_once_with("rest/api/content/123", params={"status": "trashed"}, advanced_mode=True)
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_as_draft(self, mock_delete, confluence_cloud):
+        response = Response()
+        response.status_code = 204
+        mock_delete.return_value = response
+
+        assert confluence_cloud.remove_page_as_draft("123") == 204
+        mock_delete.assert_called_once_with("rest/api/content/123", params={"status": "draft"}, advanced_mode=True)
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_from_trash_through_confluence_with_cloud_url(self, mock_delete):
+        response = Response()
+        response.status_code = 204
+        mock_delete.return_value = response
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="token")
+
+        assert confluence.remove_page_from_trash("123") == 204
+        assert confluence.remove_page_as_draft("456") == 204
+        assert [(call.args[0], call.kwargs["params"]) for call in mock_delete.call_args_list] == [
+            ("rest/api/content/123", {"status": "trashed"}),
+            ("rest/api/content/456", {"status": "draft"}),
+        ]
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_content(self, mock_delete, confluence_cloud):
+        mock_delete.return_value = None
+
+        assert confluence_cloud.remove_content("123") is None
+        mock_delete.assert_called_once_with("rest/api/content/123")
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_content_404_raises_api_error(self, mock_delete, confluence_cloud):
+        response = Response()
+        response.status_code = 404
+        mock_delete.side_effect = HTTPError(response=response)
+
+        with pytest.raises(ApiError, match="There is no content with the given id"):
+            confluence_cloud.remove_content("123")
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_content_through_confluence_with_cloud_url(self, mock_delete):
+        mock_delete.return_value = None
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="token")
+
+        assert confluence.remove_content("123") is None
+        mock_delete.assert_called_once_with("rest/api/content/123")
+
     @patch.object(ConfluenceCloud, "delete")
     def test_delete_content(self, mock_delete, confluence_cloud):
         """Test delete_content method."""
@@ -269,7 +567,7 @@ class TestConfluenceCloud:
         """Test get_content_children method."""
         mock_get.return_value = {"results": [{"id": "789", "title": "Child Page"}]}
         result = confluence_cloud.get_content_children("123")
-        mock_get.assert_called_once_with("rest/api/content/123/children", **{})
+        mock_get.assert_called_once_with("rest/api/content/123/child", **{})
         assert result == {"results": [{"id": "789", "title": "Child Page"}]}
 
     @patch.object(ConfluenceCloud, "get")
@@ -277,16 +575,52 @@ class TestConfluenceCloud:
         """Test get_content_descendants method."""
         mock_get.return_value = {"results": [{"id": "999", "title": "Descendant Page"}]}
         result = confluence_cloud.get_content_descendants("123")
-        mock_get.assert_called_once_with("rest/api/content/123/descendants", **{})
+        mock_get.assert_called_once_with("rest/api/content/123/descendant", **{})
         assert result == {"results": [{"id": "999", "title": "Descendant Page"}]}
+
+    @pytest.mark.parametrize(
+        "method, path",
+        [
+            ("get_content_children", "child"),
+            ("get_content_descendants", "descendant"),
+        ],
+    )
+    def test_get_content_children_and_descendants_request_wiki_content_endpoints(self, confluence_cloud, method, path):
+        response = Response()
+        response.status_code = 200
+        response._content = b'{"page": {"results": [{"id": "789"}]}}'
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            assert getattr(confluence_cloud, method)("123") == {"page": {"results": [{"id": "789"}]}}
+
+        url = mock_request.call_args.kwargs["url"]
+        assert url == f"https://test.atlassian.net/wiki/rest/api/content/123/{path}"
 
     @patch.object(ConfluenceCloud, "get")
     def test_get_content_ancestors(self, mock_get, confluence_cloud):
         """Test get_content_ancestors method."""
-        mock_get.return_value = {"results": [{"id": "111", "title": "Ancestor Page"}]}
+        mock_get.return_value = {"id": "123", "ancestors": [{"id": "111", "title": "Ancestor Page"}]}
         result = confluence_cloud.get_content_ancestors("123")
-        mock_get.assert_called_once_with("rest/api/content/123/ancestors", **{})
-        assert result == {"results": [{"id": "111", "title": "Ancestor Page"}]}
+        mock_get.assert_called_once_with("rest/api/content/123", params={"expand": "ancestors"})
+        assert result == [{"id": "111", "title": "Ancestor Page"}]
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_content_ancestors_keeps_extra_params(self, mock_get, confluence_cloud):
+        mock_get.return_value = {"id": "123", "ancestors": []}
+
+        assert confluence_cloud.get_content_ancestors("123", params={"status": "draft"}) == []
+        mock_get.assert_called_once_with("rest/api/content/123", params={"status": "draft", "expand": "ancestors"})
+
+    def test_get_content_ancestors_requests_wiki_content_endpoint(self, confluence_cloud):
+        response = Response()
+        response.status_code = 200
+        response._content = b'{"id": "123", "ancestors": [{"id": "111"}, {"id": "112"}]}'
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            assert confluence_cloud.get_content_ancestors("123") == [{"id": "111"}, {"id": "112"}]
+
+        url = mock_request.call_args.kwargs["url"]
+        assert url == "https://test.atlassian.net/wiki/rest/api/content/123?expand=ancestors"
 
     # Space Management Tests
     @patch.object(ConfluenceCloud, "get")
@@ -377,10 +711,79 @@ class TestConfluenceCloud:
     @patch.object(ConfluenceCloud, "get")
     def test_get_user(self, mock_get, confluence_cloud):
         """Test get_user method."""
-        mock_get.return_value = {"id": "user1", "name": "Test User"}
+        mock_get.return_value = {"accountId": "user1", "displayName": "Test User"}
         result = confluence_cloud.get_user("user1")
-        mock_get.assert_called_once_with("rest/api/user/user1", **{})
-        assert result == {"id": "user1", "name": "Test User"}
+        mock_get.assert_called_once_with("rest/api/user", params={"accountId": "user1"})
+        assert result == {"accountId": "user1", "displayName": "Test User"}
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_user_keeps_extra_params(self, mock_get, confluence_cloud):
+        mock_get.return_value = {"accountId": "user1"}
+
+        assert confluence_cloud.get_user("user1", params={"expand": "personalSpace"}) == {"accountId": "user1"}
+        mock_get.assert_called_once_with("rest/api/user", params={"expand": "personalSpace", "accountId": "user1"})
+
+    def test_get_user_requests_wiki_user_endpoint(self, confluence_cloud):
+        response = Response()
+        response.status_code = 200
+        response._content = b'{"accountId": "557058:f58131cb", "displayName": "Test User"}'
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            assert confluence_cloud.get_user("557058:f58131cb") == {
+                "accountId": "557058:f58131cb",
+                "displayName": "Test User",
+            }
+
+        url = mock_request.call_args.kwargs["url"]
+        assert url == "https://test.atlassian.net/wiki/rest/api/user?accountId=557058%3Af58131cb"
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_user_details_by_accountid(self, mock_get, confluence_cloud):
+        mock_get.return_value = {"accountId": "user1", "displayName": "Test User"}
+
+        assert confluence_cloud.get_user_details_by_accountid("user1") == {
+            "accountId": "user1",
+            "displayName": "Test User",
+        }
+        mock_get.assert_called_once_with("rest/api/user", params={"accountId": "user1"})
+
+    def test_get_user_details_by_accountid_requests_wiki_user_endpoint(self, confluence_cloud):
+        response = Response()
+        response.status_code = 200
+        response._content = b'{"accountId": "557058:f58131cb", "displayName": "Test User"}'
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            assert confluence_cloud.get_user_details_by_accountid("557058:f58131cb", expand="personalSpace") == {
+                "accountId": "557058:f58131cb",
+                "displayName": "Test User",
+            }
+
+        url = mock_request.call_args.kwargs["url"]
+        assert url == "https://test.atlassian.net/wiki/rest/api/user?expand=personalSpace&accountId=557058%3Af58131cb"
+
+    @pytest.mark.parametrize(
+        "status_code, error, message",
+        [
+            (403, ApiPermissionError, "does not have permission to view users"),
+            (404, ApiNotFoundError, "The user with the given account does not exist"),
+        ],
+    )
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_user_details_by_accountid_errors(self, mock_get, status_code, error, message, confluence_cloud):
+        response = Response()
+        response.status_code = status_code
+        mock_get.side_effect = HTTPError(response=response)
+
+        with pytest.raises(error, match=message):
+            confluence_cloud.get_user_details_by_accountid("user1")
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_user_details_by_accountid_through_confluence_factory(self, mock_get):
+        mock_get.return_value = {"accountId": "user1"}
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="api-token")
+
+        assert confluence.get_user_details_by_accountid("user1") == {"accountId": "user1"}
+        mock_get.assert_called_once_with("rest/api/user", params={"accountId": "user1"})
 
     @patch.object(ConfluenceCloud, "get")
     def test_get_current_user(self, mock_get, confluence_cloud):
@@ -464,6 +867,87 @@ class TestConfluenceCloud:
         result = confluence_cloud.remove_content_label("123", "label1")
         mock_delete.assert_called_once_with("rest/api/content/123/label/label1", **{})
         assert result == {"success": True}
+
+    @patch.object(ConfluenceCloud, "post")
+    def test_set_page_label(self, mock_post, confluence_cloud):
+        mock_post.return_value = {"results": [{"prefix": "global", "name": "report"}]}
+
+        assert confluence_cloud.set_page_label("123", "report") == {"results": [{"prefix": "global", "name": "report"}]}
+        mock_post.assert_called_once_with(
+            path="rest/api/content/123/label",
+            data={"prefix": "global", "name": "report"},
+        )
+
+    def test_set_page_label_requests_wiki_label_endpoint(self, confluence_cloud):
+        response = Response()
+        response.status_code = 200
+        response._content = b'{"results": [{"prefix": "global", "name": "report"}]}'
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            confluence_cloud.set_page_label("123", "report")
+
+        assert mock_request.call_args.kwargs["method"] == "POST"
+        assert mock_request.call_args.kwargs["url"] == "https://test.atlassian.net/wiki/rest/api/content/123/label"
+        assert mock_request.call_args.kwargs["data"] == '{"prefix": "global", "name": "report"}'
+
+    @patch.object(ConfluenceCloud, "post")
+    def test_set_page_label_404_raises_api_error(self, mock_post, confluence_cloud):
+        response = Response()
+        response.status_code = 404
+        mock_post.side_effect = HTTPError(response=response)
+
+        with pytest.raises(ApiError, match="There is no content with the given id"):
+            confluence_cloud.set_page_label("123", "report")
+
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_label(self, mock_delete, confluence_cloud):
+        mock_delete.return_value = None
+
+        assert confluence_cloud.remove_page_label("123", "report") is None
+        mock_delete.assert_called_once_with(path="rest/api/content/123/label", params={"name": "report"})
+
+    def test_remove_page_label_requests_wiki_label_endpoint(self, confluence_cloud):
+        response = Response()
+        response.status_code = 204
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            confluence_cloud.remove_page_label("123", "team/report")
+
+        assert mock_request.call_args.kwargs["method"] == "DELETE"
+        assert (
+            mock_request.call_args.kwargs["url"]
+            == "https://test.atlassian.net/wiki/rest/api/content/123/label?name=team%2Freport"
+        )
+
+    @pytest.mark.parametrize(
+        "status_code, error, message",
+        [
+            (403, ApiPermissionError, "no edit permission to the content"),
+            (404, ApiError, "The content or label doesn't exist"),
+        ],
+    )
+    @patch.object(ConfluenceCloud, "delete")
+    def test_remove_page_label_errors(self, mock_delete, status_code, error, message, confluence_cloud):
+        response = Response()
+        response.status_code = status_code
+        mock_delete.side_effect = HTTPError(response=response)
+
+        with pytest.raises(error, match=message):
+            confluence_cloud.remove_page_label("123", "report")
+
+    @patch.object(ConfluenceCloud, "delete")
+    @patch.object(ConfluenceCloud, "post")
+    def test_page_labels_through_confluence_with_cloud_url(self, mock_post, mock_delete):
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="api-token")
+
+        confluence.set_page_label("123", "report")
+        confluence.remove_page_label("123", "report")
+
+        mock_post.assert_called_once_with(
+            path="rest/api/content/123/label",
+            data={"prefix": "global", "name": "report"},
+        )
+        mock_delete.assert_called_once_with(path="rest/api/content/123/label", params={"name": "report"})
 
     # Attachment Management Tests
     @patch.object(ConfluenceCloud, "get")
@@ -781,14 +1265,32 @@ class TestConfluenceCloudV2CqlPagination:
         mock_get_paged.return_value = iter([{"id": "1"}, {"id": "2"}])
 
         assert list(confluence_v2.iter_cql('type = "page"', limit=25)) == [{"id": "1"}, {"id": "2"}]
-        mock_get_paged.assert_called_once_with("api/v2/search", params={"cql": 'type = "page"', "limit": 25})
+        mock_get_paged.assert_called_once_with("rest/api/search", params={"cql": 'type = "page"', "limit": 25})
 
     @patch.object(ConfluenceCloudV2, "_get_paged")
     def test_iter_cql_supports_text_query(self, mock_get_paged, confluence_v2):
         mock_get_paged.return_value = iter([{"id": "1"}])
 
         assert list(confluence_v2.iter_cql(query="meeting notes", limit=10)) == [{"id": "1"}]
-        mock_get_paged.assert_called_once_with("api/v2/search", params={"query": "meeting notes", "limit": 10})
+        mock_get_paged.assert_called_once_with("rest/api/search", params={"cql": 'text ~ "meeting notes"', "limit": 10})
+
+    @patch.object(ConfluenceCloudV2, "_get_paged")
+    def test_iter_cql_combines_cql_and_text_query_before_order_by(self, mock_get_paged, confluence_v2):
+        mock_get_paged.return_value = iter([])
+
+        list(confluence_v2.iter_cql(cql='space.id = "42" order by lastmodified desc', query="notes"))
+
+        assert mock_get_paged.call_args.kwargs["params"]["cql"] == (
+            'space.id = "42" AND text ~ "notes" order by lastmodified desc'
+        )
+
+    @patch.object(ConfluenceCloudV2, "_get_paged")
+    def test_iter_cql_maps_body_format_to_expand(self, mock_get_paged, confluence_v2):
+        mock_get_paged.return_value = iter([])
+
+        list(confluence_v2.iter_cql('type = "page"', body_format="storage"))
+
+        assert mock_get_paged.call_args.kwargs["params"]["expand"] == "content.body.storage"
 
     @patch.object(ConfluenceCloudV2, "_get_paged")
     def test_iter_cql_requires_query_or_cql(self, mock_get_paged, confluence_v2):

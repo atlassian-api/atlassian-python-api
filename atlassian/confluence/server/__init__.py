@@ -144,20 +144,6 @@ class Server(ConfluenceServerBase):
             allow_redirects=allow_redirects,
         )
 
-    @staticmethod
-    def _create_body(body, representation):
-        if representation not in [
-            "atlas_doc_format",
-            "editor",
-            "export_view",
-            "view",
-            "storage",
-            "wiki",
-        ]:
-            raise ValueError("Wrong value for representation, it should be either wiki or storage")
-
-        return {representation: {"value": body, "representation": representation}}
-
     # Content Management
     def get_content(self, content_id, **kwargs):
         """Get content by ID."""
@@ -204,8 +190,18 @@ class Server(ConfluenceServerBase):
         return self.get(f"content/{content_id}", **kwargs)
 
     def get_all_pages_from_space(self, space_key, **kwargs):
-        """Get all pages from space."""
-        return self._get_paged("content", params={"spaceKey": space_key, "type": "page", **kwargs})
+        """
+        Get all pages from space.
+
+        :param space_key: The space key to fetch pages from.
+        :param content_type: OPTIONAL: The content type to return ('page', 'blogpost'). Default: page.
+        :param kwargs: OPTIONAL: Other query parameters, such as start, limit, status and expand.
+                                 Parameters set to None are not sent.
+        :return: Generator yielding pages one by one, following pagination.
+        """
+        params = {"spaceKey": space_key, "type": kwargs.pop("content_type", None) or "page"}
+        params.update({key: value for key, value in kwargs.items() if value is not None})
+        return self._get_paged("content", params=params)
 
     def get_all_blog_posts_from_space(self, space_key, **kwargs):
         """Get all blog posts from space."""
@@ -1421,10 +1417,11 @@ class Server(ConfluenceServerBase):
             try:
                 # Confluence Server doesn't support PUT on the child/attachment endpoint.
                 # We need to check if the attachment exists first, then create or update accordingly.
-                # GET existing attachment to check if it exists
+                # GET existing attachment to check if it exists. Filter by name: the
+                # unfiltered list is paginated (50 per page by default) and may miss it.
                 existing_attachment = None
                 try:
-                    attachments = self.get(path=path, headers=headers)
+                    attachments = self.get(path=path, headers=headers, params={"filename": name})
                     if "results" in attachments:
                         for attachment in attachments["results"]:
                             if attachment.get("title") == name:
@@ -4693,4 +4690,14 @@ class Server(ConfluenceServerBase):
         if self.cloud:
             raise ApiNotAcceptable("Confluence Cloud does not provide license details through this API")
         url = "rest/license/1.0/license/maxUsers"
+        return self.get(url)
+
+    def get_server_info(self):
+        """
+        Returns general information about the current Confluence server.
+        """
+        if self.cloud:
+            url = "rest/api/settings/systemInfo"
+        else:
+            url = "rest/api/server-information"
         return self.get(url)
