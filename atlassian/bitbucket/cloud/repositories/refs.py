@@ -55,7 +55,7 @@ class Refs(BitbucketCloudBase):
         if pagelen is not None:
             params["pagelen"] = pagelen
         for ref in self._get_paged(None, trailing=True, params=params):
-            yield self._get_object(super(Refs, self).get(ref.get("name")))
+            yield self._get_object(ref)
 
         return
 

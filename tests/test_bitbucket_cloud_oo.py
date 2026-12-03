@@ -10,6 +10,7 @@ from atlassian.bitbucket.cloud.common.users import User
 from atlassian.bitbucket.cloud.repositories import WorkspaceRepositories
 from atlassian.bitbucket.cloud.repositories.commits import Commit as RepositoryCommit
 from atlassian.bitbucket.cloud.repositories.pipelines import Pipeline
+from atlassian.bitbucket.cloud.repositories.refs import Branch, Tag
 from atlassian.bitbucket.cloud.repositories.pullRequests import (
     Build,
     Comment,
@@ -126,6 +127,29 @@ class TestBasic:
     def test_not_exists_branch(self):
         repository = CLOUD.workspaces.get("TestWorkspace1").repositories.get("testrepository1")
         assert not repository.branches.exists("masterxxx"), "Not exists branch"
+
+    @pytest.mark.parametrize("refs_name, ref_type, ref_class", [("branches", "branch", Branch), ("tags", "tag", Tag)])
+    def test_repository_refs_each_uses_paged_ref_data(self, monkeypatch, refs_name, ref_type, ref_class):
+        repository = CLOUD.workspaces.get("TestWorkspace1").repositories.get("testrepository1")
+        refs = getattr(repository, refs_name)
+        ref_data = {
+            "type": ref_type,
+            "name": "fix#123",
+            "target": {"type": "commit", "hash": "1fbd047cd99a"},
+        }
+
+        monkeypatch.setattr(refs, "_get_paged", lambda *args, **kwargs: iter([ref_data]))
+
+        def fail_get(*args, **kwargs):
+            raise AssertionError("repository refs should not be fetched again by name")
+
+        monkeypatch.setattr("atlassian.bitbucket.base.BitbucketBase.get", fail_get)
+
+        ref = list(refs.each())[0]
+
+        assert isinstance(ref, ref_class)
+        assert ref.name == "fix#123"
+        assert ref.hash == "1fbd047cd99a"
 
     def test_repository_commits_each_uses_paged_commit_data(self, monkeypatch):
         repository = CLOUD.workspaces.get("TestWorkspace1").repositories.get("testrepository1")
