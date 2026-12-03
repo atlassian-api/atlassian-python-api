@@ -1,5 +1,5 @@
 # coding: utf8
-"""Tests for Jira issue transitions by status/transition name."""
+"""Tests for Jira issue transitions by status/transition name and epic issue paging."""
 
 from unittest import TestCase
 from unittest.mock import patch
@@ -52,3 +52,29 @@ class TestJiraTransitions(TestCase):
         self.assertIn("'Unknown'", message)
         self.assertIn("'Start Progress' -> 'In Progress'", message)
         mock_post.assert_not_called()
+
+
+class TestJiraEpicIssues(TestCase):
+    def setUp(self):
+        self.jira = Jira("https://jira.example.com", username="u", password="p")
+
+    @patch.object(Jira, "get")
+    def test_defaults_unchanged(self, mock_get):
+        self.jira.epic_issues("EPIC-1")
+        mock_get.assert_called_once_with("rest/agile/1.0/epic/EPIC-1/issue", params={"fields": "*all"})
+
+    @patch.object(Jira, "get")
+    def test_paging_jql_and_list_fields(self, mock_get):
+        self.jira.epic_issues(
+            "EPIC-1", fields=["summary", "status"], expand="names", start=50, limit=100, jql="status = Done"
+        )
+        mock_get.assert_called_once_with(
+            "rest/agile/1.0/epic/EPIC-1/issue",
+            params={
+                "fields": "summary,status",
+                "expand": "names",
+                "startAt": 50,
+                "maxResults": 100,
+                "jql": "status = Done",
+            },
+        )

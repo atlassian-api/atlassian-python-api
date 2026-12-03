@@ -547,8 +547,8 @@ Epic Issues
     # Get agile board by filter id
     jira.get_agile_board_by_filter_id(filter_id)
 
-    # Issues within an Epic
-    jira.epic_issues(epic_key)
+    # Issues within an Epic (one page; page with start/limit, filter with jql)
+    jira.epic_issues(epic_key, fields="*all", expand=None, start=0, limit=None, jql=None)
 
     # Returns all epics from the board, for the given board Id.
     # This only includes epics that the user has permission to view.

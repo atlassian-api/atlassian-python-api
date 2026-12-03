@@ -1521,23 +1521,48 @@ class Jira(AtlassianRestAPI):
         params["updateHistory"] = str(update_history).lower()
         return self.get(url, params=params)
 
-    def epic_issues(self, epic: str, fields: Union[str, list] = "*all", expand: Optional[str] = None):
+    def epic_issues(
+        self,
+        epic: str,
+        fields: Union[str, list] = "*all",
+        expand: Optional[str] = None,
+        start: int = 0,
+        limit: Optional[int] = None,
+        jql: Optional[str] = None,
+    ):
         """
-        Given an epic return all child issues
+        Given an epic return one page of its child issues
         By default, all fields are returned in this get-issue resource
         Cloud Software API
 
+        The response is paginated (Jira returns 50 issues per page by default). To fetch all issues,
+        repeat the call with ``start`` increased by the number of issues received until
+        ``start + len(response["issues"]) >= response["total"]``.
+
         :param epic: str
-        :param fields: list of fields, for example: ['priority', 'summary', 'customfield_10007']
+        :param fields: list of fields, for example: ['priority', 'summary', 'customfield_10007'],
+                       or a comma-separated string
         :param expand: str: A comma-separated list of the parameters to expand.
+        :param start: int: The index of the first issue to return (startAt). Base index: 0.
+        :param limit: int, optional: The maximum number of issues to return per page (maxResults).
+                      Defaults to the server default (50).
+        :param jql: str, optional: JQL to filter the issues of the epic.
         :returns: Issues within the epic
-        :rtype: list
+        :rtype: dict
         """
         base_url = self.resource_url("epic", api_root="rest/agile", api_version="1.0")
-        url = f"{base_url}/{epic}/issue?fields={fields}"
+        url = f"{base_url}/{epic}/issue"
         params: dict = {}
+        if fields:
+            params["fields"] = fields if isinstance(fields, str) else ",".join(fields)
         if expand:
             params["expand"] = expand
+        if start:
+            params["startAt"] = start
+        if limit is not None:
+            params["maxResults"] = limit
+        if jql:
+            params["jql"] = jql
         return self.get(url, params=params)
 
     def bulk_issue(
