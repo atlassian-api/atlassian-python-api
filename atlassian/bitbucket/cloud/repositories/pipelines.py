@@ -61,14 +61,32 @@ class Pipelines(BitbucketCloudBase):
 
         return self.__get_object(self.post(None, trailing=True, data=data))
 
-    def each(self, q=None, sort=None):
+    def each(
+        self,
+        q=None,
+        sort=None,
+        ref_type=None,
+        ref_name=None,
+        branch=None,
+        commit=None,
+        pattern=None,
+        status=None,
+        trigger_type=None,
+    ):
         """
         Returns the list of pipelines in this repository.
 
-        :param q: string: Query string to narrow down the response.
-                          See https://developer.atlassian.com/bitbucket/api/2/reference/meta/filtering for details.
+        :param q: string: Query string. The pipelines endpoint does not support ``q``;
+                          use the filter parameters below instead.
         :param sort: string: Name of a response property to sort results.
                              See https://developer.atlassian.com/bitbucket/api/2/reference/meta/filtering for details.
+        :param ref_type: string: Only pipelines whose target has this reference type, e.g. ``branch`` or ``tag``.
+        :param ref_name: string: Only pipelines whose target has this reference name.
+        :param branch: string: Only pipelines on this branch.
+        :param commit: string: Only pipelines for this commit hash.
+        :param pattern: string: Only pipelines with this selector pattern.
+        :param status: string: Only pipelines with this status.
+        :param trigger_type: string: Only pipelines with this trigger type.
 
         :return: A generator for the Pipeline objects
 
@@ -79,6 +97,16 @@ class Pipelines(BitbucketCloudBase):
             params["sort"] = sort
         if q is not None:
             params["q"] = q
+        filters = {
+            "target.ref_type": ref_type,
+            "target.ref_name": ref_name,
+            "target.branch": branch,
+            "target.commit.hash": commit,
+            "target.selector.pattern": pattern,
+            "status": status,
+            "trigger_type": trigger_type,
+        }
+        params.update({name: value for name, value in filters.items() if value is not None})
         for pipeline in self._get_paged(
             None,
             trailing=True,
