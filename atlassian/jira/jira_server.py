@@ -1958,17 +1958,75 @@ class Jira(AtlassianRestAPI):
             data["comment"] = comment
         return self.issue_add_json_worklog(key=key, worklog=data)
 
-    def issue_get_worklog(self, issue_id_or_key: str):
+    def issue_get_worklog(
+        self,
+        issue_id_or_key: str,
+        start: Optional[int] = None,
+        limit: Optional[int] = None,
+        started_after: Optional[int] = None,
+        started_before: Optional[int] = None,
+    ):
         """
-        Returns all work logs for an issue.
+        Returns one page of work logs for an issue.
+        The response contains ``startAt``, ``maxResults``, ``total`` and ``worklogs``;
+        use ``issue_get_all_worklogs`` to collect every page.
         Note: Work logs won't be returned if the Log work field is hidden for the project.
-        :param issue_id_or_key:
-        :return:
+        :param issue_id_or_key: Issue id or key
+        :param start: OPTIONAL: index of the first work log to return (startAt)
+        :param limit: OPTIONAL: maximum number of work logs to return (maxResults)
+        :param started_after: OPTIONAL: only work logs started on or after this time,
+                              in UNIX milliseconds (startedAfter, Jira Cloud)
+        :param started_before: OPTIONAL: only work logs started before this time,
+                               in UNIX milliseconds (startedBefore, Jira Cloud)
+        :return: the raw worklog page response
         """
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_id_or_key}/worklog"
+        params: dict = {}
+        if start is not None:
+            params["startAt"] = start
+        if limit is not None:
+            params["maxResults"] = limit
+        if started_after is not None:
+            params["startedAfter"] = started_after
+        if started_before is not None:
+            params["startedBefore"] = started_before
 
-        return self.get(url)
+        return self.get(url, params=params)
+
+    def issue_get_all_worklogs(
+        self,
+        issue_id_or_key: str,
+        started_after: Optional[int] = None,
+        started_before: Optional[int] = None,
+    ) -> list:
+        """
+        Returns all work logs for an issue, following the ``startAt`` paging until ``total`` is reached.
+        Note: Work logs won't be returned if the Log work field is hidden for the project.
+        :param issue_id_or_key: Issue id or key
+        :param started_after: OPTIONAL: only work logs started on or after this time,
+                              in UNIX milliseconds (startedAfter, Jira Cloud)
+        :param started_before: OPTIONAL: only work logs started before this time,
+                               in UNIX milliseconds (startedBefore, Jira Cloud)
+        :return: list of work logs
+        """
+        worklogs: list = []
+        while True:
+            page = self.issue_get_worklog(
+                issue_id_or_key,
+                start=len(worklogs),
+                started_after=started_after,
+                started_before=started_before,
+            )
+            if isinstance(page, Response):
+                page = page.json()
+            page = page or {}
+            values = page.get("worklogs") or []
+            worklogs.extend(values)
+            total = page.get("total")
+            if not values or total is None or len(worklogs) >= total:
+                break
+        return worklogs
 
     def issue_archive(self, issue_id_or_key: str, notify_users: Optional[bool] = None):
         """

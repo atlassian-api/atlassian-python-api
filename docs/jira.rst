@@ -511,8 +511,12 @@ Manage issues
     # Delete issue property
     jira.delete_issue_property(issue_key, property_key)
 
-    # Get worklog for an issue
-    jira.issue_get_worklog(issue_key)
+    # Get one page of worklogs for an issue (startAt, maxResults, total, worklogs)
+    # started_after/started_before are UNIX timestamps in milliseconds (Jira Cloud)
+    jira.issue_get_worklog(issue_key, start=None, limit=None, started_after=None, started_before=None)
+
+    # Get all worklogs for an issue, following the pages
+    jira.issue_get_all_worklogs(issue_key, started_after=None, started_before=None)
 
     # Create a new worklog entry for an issue
     # started is a date string in the format %Y-%m-%dT%H:%M:%S.000+0000%z
