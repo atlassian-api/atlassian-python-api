@@ -1,6 +1,7 @@
 # coding=utf-8
 import logging
 from enum import Enum
+from itertools import islice
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
@@ -2708,12 +2709,12 @@ class Bitbucket(BitbucketBase):
         :param with_counts: OPTIONAL: optionally include the total number of commits and total number of unique authors
         :param avatar_size: OPTIONAL: if present the service adds avatar URLs for commit authors.
         :param avatar_scheme: OPTIONAL: the desired scheme for the avatar URL
-        :param limit: OPTIONAL: The limit of the number of commits to return, this may be restricted by
-               fixed system limits. Default by built-in method: None
+        :param limit: OPTIONAL: The maximum number of commits to return in total (all pages included).
+               It is also used as page size, which the server may cap. Default: None (all commits)
         :param until: OPTIONAL: The commit ID or ref (inclusively) to retrieve commits before
         :param since: OPTIONAL: The commit ID or ref (exclusively) to retrieve commits after
         :param path: OPTIONAL: An optional path to filter commits by
-        :return:
+        :return: A generator-like iterator over the commits
         """
         url = self._url_commits(project_key, repository_slug)
         params = {"merges": merges}
@@ -2741,7 +2742,10 @@ class Bitbucket(BitbucketBase):
             params["until"] = until
         if path:
             params["path"] = path
-        return self._get_paged(url, params=params)
+        commits = self._get_paged(url, params=params)
+        if limit:
+            return islice(commits, limit)
+        return commits
 
     def get_commit_changes(self, project_key, repository_slug, hash_newest=None, merges="include", commit_id=None):
         """

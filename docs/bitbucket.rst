@@ -418,7 +418,7 @@ Manage code
     # Get diff
     bitbucket.get_diff(project, repository, path, hash_oldest, hash_newest)
 
-    # Get commit list from repo
+    # Get commit list from repo; limit caps the total number of returned commits
     bitbucket.get_commits(project, repository, hash_oldest, hash_newest, limit=99999)
 
     # Get change log between 2 refs
