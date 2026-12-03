@@ -8,6 +8,7 @@ from deprecated import deprecated
 from requests import HTTPError
 
 from atlassian.bitbucket.cloud import Cloud
+from atlassian.errors import ApiConflictError, ApiNotFoundError, ApiValueError
 
 from .base import BitbucketBase
 
@@ -987,6 +988,29 @@ class Bitbucket(BitbucketBase):
             )
         )
         return self.post(url)
+
+    def _url_repo_watch(self, project_key, repository_slug):
+        return f"{self._url_repo(project_key, repository_slug)}/watch"
+
+    def watch_repo(self, project_key, repository_slug):
+        """
+        Make the authenticated user watch the repository.
+        The authenticated user must have REPO_READ permission for the repository to call this resource.
+        :param project_key:
+        :param repository_slug:
+        :return:
+        """
+        return self.post(self._url_repo_watch(project_key, repository_slug))
+
+    def unwatch_repo(self, project_key, repository_slug):
+        """
+        Make the authenticated user stop watching the repository.
+        The authenticated user must have REPO_READ permission for the repository to call this resource.
+        :param project_key:
+        :param repository_slug:
+        :return:
+        """
+        return self.delete(self._url_repo_watch(project_key, repository_slug))
 
     def reindex_repo_dev_panel(self, project_key, repository_slug):
         """
@@ -2787,6 +2811,42 @@ class Bitbucket(BitbucketBase):
         url = self._url_commit_pull_requests(project_key, repository_slug, commit)
         return (self.get(url) or {}).get("values")
 
+    def _url_commit_comments(self, project_key, repository_slug, commit_id):
+        return f"{self._url_commit(project_key, repository_slug, commit_id)}/comments"
+
+    def get_commit_comments(self, project_key, repository_slug, commit_id, start=0, limit=None):
+        """
+        Get the discussion comments of a commit.
+        The authenticated user must have REPO_READ permission for the repository to call this resource.
+        :param project_key:
+        :param repository_slug:
+        :param commit_id: the commit ID (SHA1)
+        :param start:
+        :param limit: OPTIONAL: The limit of the number of comments to return, this may be restricted by
+                fixed system limits. Default by built-in method: None
+        :return: A generator for the comment objects
+        """
+        url = self._url_commit_comments(project_key, repository_slug, commit_id)
+        params = {}
+        if start:
+            params["start"] = start
+        if limit:
+            params["limit"] = limit
+        return self._get_paged(url, params=params)
+
+    def add_commit_comment(self, project_key, repository_slug, commit_id, text):
+        """
+        Add a discussion comment to a commit.
+        The authenticated user must have REPO_READ permission for the repository to call this resource.
+        :param project_key:
+        :param repository_slug:
+        :param commit_id: the commit ID (SHA1)
+        :param text: the comment text
+        :return: the created comment
+        """
+        url = self._url_commit_comments(project_key, repository_slug, commit_id)
+        return self.post(url, data={"text": text})
+
     def get_changelog(
         self,
         project_key,
@@ -2962,6 +3022,65 @@ class Bitbucket(BitbucketBase):
             params["markup"] = markup
         headers = self.form_token_headers
         return self.get(url, params=params, not_json_response=True, headers=headers)
+
+    def browse(self, project_key, repository_slug, path="", at=None):
+        """
+        Browse a directory or a file of a repository, following all result pages.
+        The authenticated user must have REPO_READ permission for the specified repository to call this resource.
+        :param project_key:
+        :param repository_slug:
+        :param path: OPTIONAL: path inside the repository, the repository root by default
+        :param at: OPTIONAL: the commit ID or ref (e.g. a branch or tag) to browse at.
+                   If not specified the default branch will be used instead.
+        :return: {"type": "DIRECTORY" | "FILE", "entries": [directory children], "lines": [file lines]}
+        :raises ApiNotFoundError: if the path or the ref does not exist
+        """
+        url = self._url_file(project_key, repository_slug, path)
+        params = {}
+        if at is not None:
+            params["at"] = at
+        node_type = "FILE"
+        entries = []
+        lines = []
+        while True:
+            try:
+                response = self.get(url, params=params) or {}
+            except HTTPError as e:
+                if e.response is not None and e.response.status_code == 404:
+                    raise ApiNotFoundError(
+                        f"Path '{path}' was not found in {project_key}/{repository_slug}"
+                        + (f" at '{at}'" if at is not None else ""),
+                        reason=e,
+                    ) from e
+                raise
+            if "children" in response:
+                node_type = "DIRECTORY"
+                page = response["children"]
+                entries.extend(page.get("values", []))
+            else:
+                page = response
+                lines.extend(page.get("lines", []))
+            if page.get("nextPageStart") is None:
+                break
+            params["start"] = page["nextPageStart"]
+        return {"type": node_type, "entries": entries, "lines": lines}
+
+    def get_file(self, project_key, repository_slug, path, at=None):
+        """
+        Get the text content of a file, joined from all its lines.
+        Use get_content_of_file for the raw (e.g. binary) content.
+        :param project_key:
+        :param repository_slug:
+        :param path: path of the file inside the repository
+        :param at: OPTIONAL: the commit ID or ref (e.g. a branch or tag) to read the file at
+        :return: str
+        :raises ApiNotFoundError: if the path or the ref does not exist
+        :raises ApiValueError: if the path is a directory
+        """
+        result = self.browse(project_key, repository_slug, path, at=at)
+        if result["type"] == "DIRECTORY":
+            raise ApiValueError(f"Path '{path}' in {project_key}/{repository_slug} is a directory, not a file")
+        return "\n".join(line.get("text", "") for line in result["lines"])
 
     def _url_branches_permissions(self, project_key, permission_id=None, repository_slug=None):
         if repository_slug is None:
@@ -3184,7 +3303,26 @@ class Bitbucket(BitbucketBase):
         return self.delete(self._url_branching_model(project_key, repository_slug))
 
     def _url_file(self, project_key, repository_slug, filename):
-        return f"{self._url_repo(project_key, repository_slug)}/browse/{filename}"
+        return f"{self._url_repo(project_key, repository_slug)}/browse/{quote(filename or '', safe='/')}"
+
+    def _put_file(
+        self,
+        project_key,
+        repository_slug,
+        filename,
+        content,
+        message,
+        branch,
+        source_commit_id=None,
+        source_branch=None,
+    ):
+        url = self._url_file(project_key, repository_slug, filename)
+        data = {"content": content, "message": message, "branch": branch}
+        if source_commit_id is not None:
+            data["sourceCommitId"] = source_commit_id
+        if source_branch is not None:
+            data["sourceBranch"] = source_branch
+        return self.put(url, files=data, headers={"Accept": "application/json"})
 
     def upload_file(self, project_key, repository_slug, content, message, branch, filename):
         """
@@ -3197,9 +3335,7 @@ class Bitbucket(BitbucketBase):
         :param filename
         :return:
         """
-        url = self._url_file(project_key, repository_slug, filename)
-        data = {"content": content, "message": message, "branch": branch}
-        return self.put(url, files=data, headers={"Accept": "application/json"})
+        return self._put_file(project_key, repository_slug, filename, content, message, branch)
 
     def update_file(
         self,
@@ -3222,14 +3358,61 @@ class Bitbucket(BitbucketBase):
         :param source_commit_id:
         :return:
         """
-        url = self._url_file(project_key, repository_slug, filename)
-        data = {
-            "content": content,
-            "message": message,
-            "branch": branch,
-            "sourceCommitId": source_commit_id,
-        }
-        return self.put(url, files=data, headers={"Accept": "application/json"})
+        return self._put_file(
+            project_key,
+            repository_slug,
+            filename,
+            content,
+            message,
+            branch,
+            source_commit_id=source_commit_id,
+        )
+
+    def set_file(
+        self,
+        project_key,
+        repository_slug,
+        path,
+        content,
+        *,
+        branch,
+        message,
+        source_commit_id=None,
+        source_branch=None,
+    ):
+        """
+        Create or update a file by committing its new content to a branch.
+        The authenticated user must have REPO_WRITE permission for the specified repository to call this resource.
+        :param project_key:
+        :param repository_slug:
+        :param path: path of the file inside the repository
+        :param content: the new content as str, bytes or a binary file-like object
+        :param branch: the branch to commit to
+        :param message: the commit message
+        :param source_commit_id: OPTIONAL: the commit ID the edit is based on (required when updating a file)
+        :param source_branch: OPTIONAL: the branch to start from when branch does not exist yet
+        :return: the created commit
+        :raises ApiConflictError: on 409, e.g. when source_commit_id is stale
+        """
+        try:
+            return self._put_file(
+                project_key,
+                repository_slug,
+                path,
+                content,
+                message,
+                branch,
+                source_commit_id=source_commit_id,
+                source_branch=source_branch,
+            )
+        except HTTPError as e:
+            if e.response is not None and e.response.status_code == 409:
+                raise ApiConflictError(
+                    f"Conflict committing '{path}' to branch '{branch}': the sourceCommitId "
+                    f"'{source_commit_id}' is stale or the file already exists ({e})",
+                    reason=e,
+                ) from e
+            raise
 
     def search_code(self, team, search_query, page=1, limit=10):
         """

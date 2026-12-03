@@ -266,6 +266,10 @@ Manage repositories
     # Delete a repository (DANGER!)
     bitbucket.delete_repo(project_key, repository_slug)
 
+    # Bitbucket Server/Data Center: watch or stop watching a repository
+    bitbucket.watch_repo(project_key, repository_slug)
+    bitbucket.unwatch_repo(project_key, repository_slug)
+
     # Fork repo inside same project
     fork_repository(project_key, repository_slug, new_repository_slug)
 
@@ -422,6 +426,28 @@ Manage code
         Retrieve the raw content for a file path at a specified revision.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
     """
+
+    # Bitbucket Server/Data Center: browse a directory or a file (all pages are followed)
+    # Returns {"type": "DIRECTORY" | "FILE", "entries": [...], "lines": [...]}
+    listing = bitbucket.browse(project, repository, path="src", at="refs/heads/master")
+    for entry in listing["entries"]:
+        print(entry["type"], entry["path"]["toString"])
+
+    # Get the text content of a file; raises ApiNotFoundError for a missing path
+    # and ApiValueError when the path is a directory
+    text = bitbucket.get_file(project, repository, "src/app.py", at="master")
+
+    # Create or update a file with a commit on the given branch. content may be str, bytes or a binary file.
+    # Raises ApiConflictError (409) when source_commit_id is stale.
+    commit = bitbucket.set_file(project, repository, "src/app.py", text, branch="master",
+                                message="Update app", source_commit_id=last_commit_id)
+
+    # Get commit comments (generator over all pages)
+    for comment in bitbucket.get_commit_comments(project, repository, commit_id):
+        print(comment["text"])
+
+    # Add a comment to a commit
+    bitbucket.add_commit_comment(project, repository, commit_id, "Looks good")
 
 Branch permissions
 ------------------
