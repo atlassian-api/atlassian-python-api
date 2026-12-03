@@ -490,6 +490,11 @@ Manage issues
     # Get comments over all issues by ids
     jira.issues_get_comments_by_id(comment_id, [comment_id...])
 
+    # Newest comments by a user across issues (Jira Server/Data Center), newest first.
+    # user=None means the current user; days filters issue update time, not comment time;
+    # text is a case-insensitive regex on the comment body.
+    jira.recent_comments(user=None, days=90, limit=10, text=None, project=None)
+
     # Get change history for an issue
     jira.get_issue_changelog(issue_key)
 

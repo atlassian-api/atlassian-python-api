@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import zipfile
+from datetime import datetime
 from json import dumps
 from typing import Any, BinaryIO, Dict, List, Optional, Union, cast
 from warnings import warn
@@ -735,6 +736,170 @@ class Jira(AtlassianRestAPI):
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_id}/comment/{comment_id}"
         return self.get(url)
+
+    def recent_comments(
+        self,
+        user: Optional[str] = None,
+        *,
+        days: int = 90,
+        limit: int = 10,
+        text: Optional[str] = None,
+        project: Optional[str] = None,
+    ) -> List[dict]:
+        """
+        Get the newest comments written by a user across issues.
+
+        Issues are read via one ``search`` request per 100 issues with ``fields=summary,comment,updated``;
+        comment threads are fetched separately only when the search result truncates them.
+        Comments are filtered client-side (JQL has no commenter field on Jira Server).
+
+        :param user: OPTIONAL: login (``name``), user key or display name of the comment author.
+                Default: the current user. A display name matching several accounts raises ``ValueError``.
+        :param days: OPTIONAL: only issues **updated** in the last ``days`` days are searched.
+                This filters issue update time, not comment time. Default: 90.
+        :param limit: OPTIONAL: maximum number of comments to return. Default: 10.
+        :param text: OPTIONAL: case-insensitive regular expression the comment body must match.
+        :param project: OPTIONAL: project key to restrict the search to.
+        :raises ValueError: on invalid arguments or an ambiguous ``user``.
+        :return: list of dicts with ``key``, ``comment_id``, ``created``, ``author``, ``summary``, ``body``
+                and ``url`` (deep link to the comment), newest first.
+        """
+        if self.cloud:
+            raise ValueError("``recent_comments`` method is only available for Jira Server/Data Center")
+        if user is not None and (not isinstance(user, str) or not user.strip()):
+            raise ValueError("user must be a non-empty string or None")
+        for name, value in (("days", days), ("limit", limit)):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError(f"{name} must be a positive integer, got {value!r}")
+        if project is not None and (
+            not isinstance(project, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", project)
+        ):
+            raise ValueError(f"Invalid project key: {project!r}")
+        pattern = re.compile(text, re.IGNORECASE) if text is not None else None
+
+        identity = self._resolve_comment_author(user)
+        jql = f"updated >= -{days}d"
+        if project is not None:
+            jql += f' AND project = "{project}"'
+        jql += " ORDER BY updated DESC"
+
+        base_url = self.url.rstrip("/")
+        search_url = self.resource_url("search")
+        found: List[tuple] = []
+        seen_ids = set()
+        start = 0
+        while True:
+            page = (
+                self.get(
+                    search_url,
+                    params={"jql": jql, "startAt": start, "maxResults": 100, "fields": "summary,comment,updated"},
+                )
+                or {}
+            )
+            issues = page.get("issues") or []
+            oldest_updated = None
+            for issue in issues:
+                fields = issue.get("fields") or {}
+                updated = fields.get("updated")
+                if updated:
+                    updated_at = self._parse_jira_datetime(updated)
+                    if oldest_updated is None or updated_at < oldest_updated:
+                        oldest_updated = updated_at
+                comment_field = fields.get("comment") or {}
+                comments = comment_field.get("comments") or []
+                if comment_field.get("total", 0) > len(comments):
+                    comments = self._get_all_issue_comments(issue["key"])
+                for comment in comments:
+                    comment_id = str(comment.get("id"))
+                    if comment_id in seen_ids or not self._is_comment_author(comment.get("author"), identity):
+                        continue
+                    body = comment.get("body") or ""
+                    if pattern is not None and not pattern.search(body):
+                        continue
+                    seen_ids.add(comment_id)
+                    found.append(
+                        (
+                            self._parse_jira_datetime(comment["created"]),
+                            {
+                                "key": issue["key"],
+                                "comment_id": comment_id,
+                                "created": comment["created"],
+                                "author": (comment.get("author") or {}).get("displayName"),
+                                "summary": fields.get("summary"),
+                                "body": body,
+                                "url": f"{base_url}/browse/{issue['key']}"
+                                f"?focusedCommentId={comment_id}#comment-{comment_id}",
+                            },
+                        )
+                    )
+            found.sort(key=lambda item: item[0], reverse=True)
+            del found[limit:]
+            start += len(issues)
+            # Issues are sorted by update time and a comment cannot be newer than its issue's update,
+            # so later pages cannot hold a comment newer than the oldest one kept.
+            if len(found) >= limit and oldest_updated is not None and found[-1][0] >= oldest_updated:
+                break
+            if not issues or page.get("isLast") or start >= page.get("total", 0):
+                break
+        return [row for _, row in found]
+
+    def _get_all_issue_comments(self, issue_key: str) -> List[dict]:
+        """
+        Read the whole comment thread of an issue, page by page.
+        :param issue_key: issue key
+        :return: list of comments
+        """
+        url = f"{self.resource_url('issue')}/{issue_key}/comment"
+        comments: List[dict] = []
+        start = 0
+        while True:
+            page = self.get(url, params={"startAt": start, "maxResults": 100}) or {}
+            values = page.get("comments") or []
+            comments.extend(values)
+            start += len(values)
+            if not values or start >= page.get("total", 0):
+                return comments
+
+    def _resolve_comment_author(self, user: Optional[str]) -> dict:
+        """
+        Resolve a login, user key or display name to the identifiers used to match comment authors.
+        :param user: login, key or display name; None for the current user
+        :return: dict with ``name``, ``key`` and ``accountId`` (values may be None)
+        """
+        if user is None:
+            account = self.myself()
+        else:
+            candidates = self.user_find_by_user_string(username=user)
+            if not isinstance(candidates, list):
+                candidates = []
+            exact = [c for c in candidates if user in (c.get("name"), c.get("key"))]
+            if exact:
+                account = exact[0]
+            elif len(candidates) == 1:
+                account = candidates[0]
+            elif candidates:
+                logins = ", ".join(sorted(str(c.get("name")) for c in candidates))
+                raise ValueError(f"User {user!r} is ambiguous, candidate logins: {logins}")
+            else:
+                # Unknown to user search (e.g. deleted user): match the string as a login or key.
+                account = {"name": user, "key": user}
+        return {field: account.get(field) for field in ("name", "key", "accountId")}
+
+    @staticmethod
+    def _is_comment_author(author: Optional[dict], identity: dict) -> bool:
+        if not author:
+            return False
+        return any(value is not None and author.get(field) == value for field, value in identity.items())
+
+    @staticmethod
+    def _parse_jira_datetime(value: str) -> datetime:
+        """
+        Parse a Jira timestamp such as ``2026-11-16T18:37:49.444+0300`` (milliseconds optional).
+        """
+        try:
+            return datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%f%z")
+        except ValueError:
+            return datetime.strptime(value, "%Y-%m-%dT%H:%M:%S%z")
 
     """
     Comments properties
