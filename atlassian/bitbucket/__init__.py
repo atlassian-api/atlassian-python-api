@@ -2277,17 +2277,22 @@ class Bitbucket(BitbucketBase):
         parent_id=None,
     ):
         """
-        Add comment into pull request
-        :param project_key:
+        Add comment into pull request.
+        On Bitbucket Cloud (cloud=True) the comment is sent as {"content": {"raw": text}},
+        on Server/Data Center as {"text": text}.
+        :param project_key: the project key (the workspace on Bitbucket Cloud)
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
-        :param text comment text
-        :param parent_id parent comment id
+        :param text: comment text (markdown on Bitbucket Cloud)
+        :param parent_id: OPTIONAL: parent comment id to reply to
 
         :return:
         """
         url = self._url_pull_request_comments(project_key, repository_slug, pull_request_id)
-        body = {"text": text}
+        if self.cloud:
+            body = {"content": {"raw": text}}
+        else:
+            body = {"text": text}
         if parent_id:
             body["parent"] = {"id": parent_id}
         return self.post(url, data=body)

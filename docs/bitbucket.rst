@@ -378,6 +378,10 @@ Manage code
     # Reply to a comment of a pull request
     bitbucket.add_pull_request_comment(project, repository, pull_request_id, text, parent_id=None)
 
+    # Bitbucket Cloud (cloud=True): the same call sends {"content": {"raw": text}}
+    bitbucket = Bitbucket(url="https://api.bitbucket.org", username=username, password=app_password, cloud=True)
+    bitbucket.add_pull_request_comment(workspace, repository, pull_request_id, text)
+
     # Get required reviewers for PR creation
     bitbucket.get_required_reviewers_for_pull_request(source_project, source_repo, dest_project, dest_repo, source_branch, dest_branch)
 
