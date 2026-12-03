@@ -2053,6 +2053,65 @@ class Jira(AtlassianRestAPI):
         url = f"{base_url}/{issue_id_or_key}/restore"
         return self.put(url)
 
+    def _dev_status_issue_id(self, issue_id_or_key: T_id) -> str:
+        """
+        Resolve the numeric issue id required by the dev-status API.
+        :param issue_id_or_key: Issue id or key
+        :return: numeric issue id as a string
+        """
+        issue_id = str(issue_id_or_key)
+        if issue_id.isdigit():
+            return issue_id
+        issue = self.get_issue(issue_id, fields="id", update_history=False)
+        if isinstance(issue, Response):
+            issue = issue.json()
+        return str(issue["id"])
+
+    def get_issue_dev_status_summary(self, issue_id_or_key: T_id):
+        """
+        Get the development information summary of an issue: the counts of linked
+        repositories (commits), branches, pull requests and builds per application type,
+        as shown in the Development panel of the issue.
+        Note: dev-status is an internal API used by the Jira UI; it is not part of the
+        documented REST API.
+        :param issue_id_or_key: Issue id or key. A key is resolved to its numeric id
+                                with an additional request.
+        :return: dev-status summary
+        """
+        api_root = self.api_root.replace("rest/api", "rest/dev-status")
+        url = self.resource_url("issue/summary", api_root=api_root, api_version="latest")
+        return self.get(url, params={"issueId": self._dev_status_issue_id(issue_id_or_key)})
+
+    def get_issue_dev_status_detail(
+        self,
+        issue_id_or_key: T_id,
+        application_type: str,
+        data_type: str = "repository",
+    ):
+        """
+        Get the development information details of an issue for one application type,
+        e.g. commits (``repository``), ``pullrequest``, ``branch`` or ``build``.
+        Note: dev-status is an internal API used by the Jira UI; it is not part of the
+        documented REST API.
+        :param issue_id_or_key: Issue id or key. A key is resolved to its numeric id
+                                with an additional request.
+        :param application_type: Source of the development information, e.g. ``stash``
+                                 (Bitbucket Server/Data Center), ``bitbucket``, ``github``,
+                                 ``githube`` (GitHub Enterprise), ``gitlab``, ``fecru``.
+                                 The available types are listed in
+                                 ``get_issue_dev_status_summary``.
+        :param data_type: ``repository`` (commits, default), ``pullrequest``, ``branch`` or ``build``
+        :return: dev-status detail
+        """
+        api_root = self.api_root.replace("rest/api", "rest/dev-status")
+        url = self.resource_url("issue/detail", api_root=api_root, api_version="latest")
+        params = {
+            "issueId": self._dev_status_issue_id(issue_id_or_key),
+            "applicationType": application_type,
+            "dataType": data_type,
+        }
+        return self.get(url, params=params)
+
     def issue_field_value(self, key: str, field: str):
         """Perform the Jira issue field value operation.
 

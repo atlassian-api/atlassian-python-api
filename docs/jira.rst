@@ -522,6 +522,20 @@ Manage issues
     # started is a date string in the format %Y-%m-%dT%H:%M:%S.000+0000%z
     jira.issue_worklog(issue_key, started, time_in_sec)
 
+    # Development information (commits, branches, pull requests, builds) of an issue.
+    # Uses the internal dev-status API of the Jira UI; a key is resolved to the numeric issue id.
+    jira.get_issue_dev_status_summary(issue_key)
+    # application_type: stash (Bitbucket Server/DC), bitbucket, github, githube, gitlab, ...
+    # data_type: repository (commits, default), pullrequest, branch, build
+    jira.get_issue_dev_status_detail(issue_key, application_type, data_type="repository")
+
+    # Example: list the commits linked to an issue from Bitbucket Server/Data Center
+    detail = jira.get_issue_dev_status_detail(issue_key, "stash", data_type="repository")
+    for instance in detail["detail"]:
+        for repository in instance["repositories"]:
+            for commit in repository["commits"]:
+                print(repository["name"], commit["displayId"], commit["message"])
+
     # Scrap regex matches from issue description and comments:
     jira.scrap_regex_from_issue(issue_key, regex)
 
