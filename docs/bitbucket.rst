@@ -722,6 +722,9 @@ Pipelines management
         # Get Pipelines results for repository, newest first
         r.pipelines.each(sort="-created_on")
 
+        # Get the Pipelines of the master branch, newest first
+        r.pipelines.each(ref_name="master", sort="-created_on")
+
         # Trigger default Pipeline on the latest revision of the master branch
         r.pipelines.trigger()
 
@@ -733,6 +736,9 @@ Pipelines management
 
         # Trigger specific Pipeline on a specific revision of the master branch
         r.pipelines.trigger(commit="<40-char hash>", pattern="style-check")
+
+        # Trigger the tag Pipeline "release-*" on the latest revision of the master branch
+        r.pipelines.trigger(type="tags", pattern="release-*")
 
         # Trigger specific Pipeline of the master branch with specific variables
         r.pipelines.trigger(pattern="style-check", variables=[{ "key": "var-name", "value": "var-value" }])
