@@ -41,5 +41,21 @@ def test_trigger_uses_type_for_the_pipeline_selector(mock_post):
                 "ref_name": "master",
                 "selector": {"type": "tags", "pattern": "release-*"},
             }
+          
+@patch.object(Pipelines, "_get_paged", return_value=iter([]))
+def test_each_sends_pipeline_filters_as_query_parameters(mock_get_paged):
+    pipelines = Pipelines("https://api.bitbucket.org/2.0/repositories/workspace/repository/pipelines")
+
+    list(pipelines.each(sort="-created_on", ref_type="branch", ref_name="master", pattern="style-check"))
+
+    mock_get_paged.assert_called_once_with(
+        None,
+        trailing=True,
+        paging_workaround=True,
+        params={
+            "sort": "-created_on",
+            "target.ref_type": "branch",
+            "target.ref_name": "master",
+            "target.selector.pattern": "style-check",
         },
     )

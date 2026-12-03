@@ -722,6 +722,9 @@ Pipelines management
         # Get Pipelines results for repository, newest first
         r.pipelines.each(sort="-created_on")
 
+        # Get the Pipelines of the master branch, newest first
+        r.pipelines.each(ref_name="master", sort="-created_on")
+
         # Trigger default Pipeline on the latest revision of the master branch
         r.pipelines.trigger()
 
