@@ -496,7 +496,9 @@ Manage issues
     jira.recent_comments(user=None, days=90, limit=10, text=None, project=None)
 
     # Get change history for an issue
-    jira.get_issue_changelog(issue_key)
+    # On Jira Server/Data Center start/limit are applied to the returned histories;
+    # advanced_mode=True returns the raw requests.Response
+    jira.get_issue_changelog(issue_key, start=None, limit=None, advanced_mode=None)
 
     # Get property keys from an issue
     jira.get_issue_property_keys(issue_key)

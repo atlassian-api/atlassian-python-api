@@ -1878,27 +1878,54 @@ class Jira(AtlassianRestAPI):
         url = f"{base_url}/{key}/editmeta"
         return self.get(url)
 
-    def get_issue_changelog(self, issue_key: str, start: Optional[int] = None, limit: Optional[int] = None):
+    def get_issue_changelog(
+        self,
+        issue_key: str,
+        start: Optional[int] = None,
+        limit: Optional[int] = None,
+        advanced_mode: Optional[bool] = None,
+    ):
         """
         Get issue related change log
+        On Jira Cloud the paged ``issue/{key}/changelog`` resource is used and the page is returned as is.
+        On Jira Server/Data Center the changelog is read with ``expand=changelog`` (not paged by Jira);
+        ``start`` and ``limit`` are applied to its ``histories``.
         :param issue_key:
         :param start: start index, usually 0
         :param limit: limit of the results, usually 50
-        :return:
+        :param advanced_mode: Return the raw response for this call only. When None (default),
+                              the client-level ``advanced_mode`` decides. In advanced mode the
+                              ``requests.Response`` is returned unchanged on Cloud and Server
+                              (on Server it is the issue response with the expanded changelog).
+        :return: changelog page (``startAt``, ``maxResults``, ``total`` and ``values``/``histories``)
         """
         base_url = self.resource_url("issue")
-        params: dict = {}
-        if start:
-            params["startAt"] = start
-        if limit:
-            params["maxResults"] = limit
+        get_kwargs: dict = {}
+        if advanced_mode is not None:
+            get_kwargs["advanced_mode"] = advanced_mode
 
         if self.cloud:
+            params: dict = {}
+            if start:
+                params["startAt"] = start
+            if limit:
+                params["maxResults"] = limit
             url = f"{base_url}/{issue_key}/changelog"
-            return self.get(url, params=params)
-        else:
-            url = f"{base_url}/{issue_key}?expand=changelog"
-            return self._get_response_content(url, fields=[("changelog", params)])
+            return self.get(url, params=params, **get_kwargs)
+
+        url = f"{base_url}/{issue_key}"
+        response = self.get(url, params={"expand": "changelog"}, **get_kwargs)
+        if self.advanced_mode or advanced_mode:
+            return response
+        changelog = (response or {}).get("changelog") or {}
+        if start is None and limit is None:
+            return changelog
+        begin = start or 0
+        end = None if limit is None else begin + limit
+        changelog = dict(changelog, startAt=begin, histories=(changelog.get("histories") or [])[begin:end])
+        if limit is not None:
+            changelog["maxResults"] = limit
+        return changelog
 
     def get_changelogs_bulk(
         self,
