@@ -737,6 +737,9 @@ Pipelines management
         # Trigger specific Pipeline on a specific revision of the master branch
         r.pipelines.trigger(commit="<40-char hash>", pattern="style-check")
 
+        # Trigger the tag Pipeline "release-*" on the latest revision of the master branch
+        r.pipelines.trigger(type="tags", pattern="release-*")
+
         # Trigger specific Pipeline of the master branch with specific variables
         r.pipelines.trigger(pattern="style-check", variables=[{ "key": "var-name", "value": "var-value" }])
 

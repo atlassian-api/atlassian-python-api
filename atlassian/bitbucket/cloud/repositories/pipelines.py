@@ -27,6 +27,9 @@ class Pipelines(BitbucketCloudBase):
         2. Specific commit on a branch (additionally specify ``commit``)
         3. Specific pipeline (additionally specify ``pattern``. ``commit`` is optional here)
 
+        ``type`` is the pipeline type of ``pattern``, for example ``custom`` (the default),
+        ``branches`` or ``tags``.
+
         Variables have to be a list of dictionaries:
 
         {
@@ -48,12 +51,12 @@ class Pipelines(BitbucketCloudBase):
         }
         if commit is not None:
             data["target"]["commit"] = {
-                "type": type,
+                "type": "commit",
                 "hash": commit,
             }
         if pattern is not None:
             data["target"]["selector"] = {
-                "type": "custom",
+                "type": type,
                 "pattern": pattern,
             }
         if variables is not None:
