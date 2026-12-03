@@ -189,7 +189,8 @@ class ConfluenceCloud(
                    Valid values: 'current', 'archived', 'draft', 'trashed', 'deleted', 'any'
             body_format: (optional) The format of the page body to be returned.
                          Valid values are 'storage', 'atlas_doc_format', or 'view'
-            get_body: (optional) Whether to retrieve the page body. Default: False
+            get_body: (optional) Whether to retrieve the page body. If True and
+                      `body_format` is not provided, defaults to `'storage'`. Default: False
             expand: (optional) A list of properties to expand in the response
             limit: (optional) Maximum number of pages to return per request. Default: 25
             sort: (optional) Sorting of the results. Format: [field] or [-field] for descending order
@@ -220,8 +221,8 @@ class ConfluenceCloud(
             if body_format not in ("storage", "atlas_doc_format", "view"):
                 raise ValueError("body_format must be one of 'storage', 'atlas_doc_format', or 'view'")
             params["body-format"] = body_format
-        elif not get_body:
-            params["body-format"] = "none"
+        elif get_body:
+            params["body-format"] = "storage"
 
         if expand:
             params["expand"] = ",".join(expand)

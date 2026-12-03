@@ -115,8 +115,18 @@ class TestConfluenceV2(unittest.TestCase):
         response = self.confluence_v2.get_pages()
 
         # Assertions
+        mock_get_paged.assert_called_once_with("api/v2/pages", params={"limit": 25, "status": "current"})
+        self.assertEqual(response, mock_pages)
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud._get_paged")
+    def test_get_pages_with_get_body_true(self, mock_get_paged):
+        mock_pages = [{"id": "123", "title": "Test Page 1"}]
+        mock_get_paged.return_value = mock_pages
+
+        response = self.confluence_v2.get_pages(get_body=True)
+
         mock_get_paged.assert_called_once_with(
-            "api/v2/pages", params={"limit": 25, "status": "current", "body-format": "none"}
+            "api/v2/pages", params={"limit": 25, "status": "current", "body-format": "storage"}
         )
         self.assertEqual(response, mock_pages)
 
