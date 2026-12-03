@@ -156,6 +156,24 @@ class ConfluenceBase(AtlassianRestAPI):
             return None
         return links[link]["href"]
 
+    _GET_REQUEST_KWARGS = frozenset(
+        ("data", "flags", "params", "headers", "not_json_response", "trailing", "absolute", "advanced_mode")
+    )
+
+    def _get_with_query_kwargs(self, path, **kwargs):
+        """
+        GET ``path``, treating keyword arguments that are not request options as query parameters.
+
+        Lets content helpers accept ``expand="space"``, ``status="current"``, ``limit=25`` and similar
+        alongside request options such as ``params``, ``headers`` or ``advanced_mode``.
+        Query parameters whose value is None are skipped; they extend (and override) an explicit ``params``.
+        """
+        request_kwargs = {key: kwargs.pop(key) for key in self._GET_REQUEST_KWARGS.intersection(kwargs)}
+        query = {key: value for key, value in kwargs.items() if value is not None}
+        if query:
+            request_kwargs["params"] = {**(request_kwargs.get("params") or {}), **query}
+        return self.get(path, **request_kwargs)
+
     def _get_paged(
         self,
         url,

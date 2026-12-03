@@ -215,6 +215,13 @@ Get page info
     #                   for the resolution status of each comment in the results
     confluence.get_page_by_id(page_id, expand=None, status=None, version=None)
 
+    # Generic content helpers send extra keyword arguments as query parameters
+    # (None values are skipped); request options such as params, headers and advanced_mode are passed through
+    confluence.get_content(content_id, expand='body.storage,version', status='current')
+    confluence.get_content_children(content_id, expand='page', start=0, limit=25)
+    confluence.get_content_descendants(content_id, expand='page')
+    confluence.get_descendant_pages(content_id, limit=50)
+
     # The list of labels on a piece of Content
     confluence.get_page_labels(page_id, prefix=None, start=None, limit=None)
 

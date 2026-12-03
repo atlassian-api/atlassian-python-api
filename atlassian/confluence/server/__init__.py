@@ -147,7 +147,7 @@ class Server(ConfluenceServerBase):
     # Content Management
     def get_content(self, content_id, **kwargs):
         """Get content by ID."""
-        return self.get(f"content/{content_id}", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}", **kwargs)
 
     def get_content_by_type(self, content_type, **kwargs):
         """Get content by type (page, blogpost, etc.)."""
@@ -167,19 +167,19 @@ class Server(ConfluenceServerBase):
 
     def get_content_children(self, content_id, **kwargs):
         """Get child content."""
-        return self.get(f"content/{content_id}/child", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/child", **kwargs)
 
     def get_content_descendants(self, content_id, **kwargs):
         """Get descendant content."""
-        return self.get(f"content/{content_id}/descendant", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/descendant", **kwargs)
 
     def get_descendant_pages(self, content_id, **kwargs):
         """Get all descendant pages of a content item."""
-        return self.get(f"content/{content_id}/descendant/page", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/descendant/page", **kwargs)
 
     def get_content_ancestors(self, content_id, **kwargs):
         """Get ancestor content."""
-        return self.get(f"content/{content_id}/ancestor", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/ancestor", **kwargs)
 
     def get_content_by_title(self, space_key, title, **kwargs):
         """Get content by title and space key."""
@@ -187,7 +187,7 @@ class Server(ConfluenceServerBase):
 
     def get_content_by_id(self, content_id, **kwargs):
         """Get content by ID with expand options."""
-        return self.get(f"content/{content_id}", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}", **kwargs)
 
     def get_all_pages_from_space(self, space_key, **kwargs):
         """
@@ -446,7 +446,7 @@ class Server(ConfluenceServerBase):
         :return:
         """
         if self.cloud:
-            return self.get(f"content/{page_id}/child/page", **kwargs)
+            return self._get_with_query_kwargs(f"content/{page_id}/child/page", **kwargs)
         return self.get_page_child_by_type(page_id=page_id, type="page")
 
     def get_page_id(self, space, title, type="page"):
@@ -2689,7 +2689,7 @@ class Server(ConfluenceServerBase):
 
     def get_spaces(self, **kwargs):
         """Get all spaces."""
-        return self.get("space", **kwargs)
+        return self._get_with_query_kwargs("space", **kwargs)
 
     def get_space(self, space_key, expand=None, params=None, **kwargs):
         """
@@ -2837,7 +2837,7 @@ class Server(ConfluenceServerBase):
 
     def get_space_settings(self, space_key, **kwargs):
         """Get space settings."""
-        return self.get(f"space/{space_key}/settings", **kwargs)
+        return self._get_with_query_kwargs(f"space/{space_key}/settings", **kwargs)
 
     # User Management
     def get_user_details_by_username(self, username, expand=None):
@@ -2935,7 +2935,7 @@ class Server(ConfluenceServerBase):
 
     def get_users(self, **kwargs):
         """Get all users."""
-        return self.get("user", **kwargs)
+        return self._get_with_query_kwargs("user", **kwargs)
 
     def get_user(self, username, **kwargs):
         """Get user by username."""
@@ -2943,7 +2943,7 @@ class Server(ConfluenceServerBase):
 
     def get_current_user(self, **kwargs):
         """Get current user."""
-        return self.get("user/current", **kwargs)
+        return self._get_with_query_kwargs("user/current", **kwargs)
 
     def get_user_by_key(self, user_key, **kwargs):
         """Get user by key."""
@@ -2952,7 +2952,7 @@ class Server(ConfluenceServerBase):
     # Group Management
     def get_groups(self, **kwargs):
         """Get all groups."""
-        return self.get("group", **kwargs)
+        return self._get_with_query_kwargs("group", **kwargs)
 
     def get_group(self, group_name, **kwargs):
         """Get group by name."""
@@ -3002,11 +3002,11 @@ class Server(ConfluenceServerBase):
     # Label Management
     def get_labels(self, **kwargs):
         """Get all labels."""
-        return self.get("label", **kwargs)
+        return self._get_with_query_kwargs("label", **kwargs)
 
     def get_content_labels(self, content_id, **kwargs):
         """Get content labels."""
-        return self.get(f"content/{content_id}/label", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/label", **kwargs)
 
     def add_content_labels(self, content_id, data, **kwargs):
         """Add labels to content."""
@@ -3027,11 +3027,11 @@ class Server(ConfluenceServerBase):
     # Attachment Management
     def get_attachments(self, content_id, **kwargs):
         """Get content attachments."""
-        return self.get(f"content/{content_id}/child/attachment", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/child/attachment", **kwargs)
 
     def get_attachment(self, attachment_id, **kwargs):
         """Get attachment by ID."""
-        return self.get(f"content/{attachment_id}", **kwargs)
+        return self._get_with_query_kwargs(f"content/{attachment_id}", **kwargs)
 
     def create_attachment(self, content_id, data, **kwargs):
         """Create new attachment."""
@@ -3060,16 +3060,16 @@ class Server(ConfluenceServerBase):
 
     def download_attachment(self, attachment_id, **kwargs):
         """Download attachment."""
-        return self.get(f"content/{attachment_id}/download", **kwargs)
+        return self._get_with_query_kwargs(f"content/{attachment_id}/download", **kwargs)
 
     # Comment Management
     def get_comments(self, content_id, **kwargs):
         """Get content comments."""
-        return self.get(f"content/{content_id}/child/comment", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/child/comment", **kwargs)
 
     def get_comment(self, comment_id, **kwargs):
         """Get comment by ID."""
-        return self.get(f"content/{comment_id}", **kwargs)
+        return self._get_with_query_kwargs(f"content/{comment_id}", **kwargs)
 
     def create_comment(self, content_id, data, **kwargs):
         """Create new comment."""
@@ -3095,11 +3095,11 @@ class Server(ConfluenceServerBase):
     # Page Properties
     def get_content_properties(self, content_id, **kwargs):
         """Get content properties."""
-        return self.get(f"content/{content_id}/property", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/property", **kwargs)
 
     def get_content_property(self, content_id, property_key, **kwargs):
         """Get content property by key."""
-        return self.get(f"content/{content_id}/property/{property_key}", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/property/{property_key}", **kwargs)
 
     def create_content_property(self, content_id, data, **kwargs):
         """Create new content property."""
@@ -3404,11 +3404,11 @@ class Server(ConfluenceServerBase):
 
     def get_templates(self, **kwargs):
         """Get all templates."""
-        return self.get("template", **kwargs)
+        return self._get_with_query_kwargs("template", **kwargs)
 
     def get_template(self, template_id, **kwargs):
         """Get template by ID."""
-        return self.get(f"template/{template_id}", **kwargs)
+        return self._get_with_query_kwargs(f"template/{template_id}", **kwargs)
 
     # Draft Management
     def get_draft_content(self, content_id, **kwargs):
@@ -3494,11 +3494,11 @@ class Server(ConfluenceServerBase):
     # Export
     def export_content(self, content_id, **kwargs):
         """Export content."""
-        return self.get(f"content/{content_id}/export", **kwargs)
+        return self._get_with_query_kwargs(f"content/{content_id}/export", **kwargs)
 
     def export_space(self, space_key, **kwargs):
         """Export space."""
-        return self.get(f"space/{space_key}/export", **kwargs)
+        return self._get_with_query_kwargs(f"space/{space_key}/export", **kwargs)
 
     # Group Management (Admin only)
     def get_all_groups(self, start=0, limit=1000):
@@ -3905,11 +3905,11 @@ class Server(ConfluenceServerBase):
 
     def get_metadata(self, **kwargs):
         """Get API metadata."""
-        return self.get("metadata", **kwargs)
+        return self._get_with_query_kwargs("metadata", **kwargs)
 
     def get_health(self, **kwargs):
         """Get API health status."""
-        return self.get("health", **kwargs)
+        return self._get_with_query_kwargs("health", **kwargs)
 
     def health_check(self):
         """
@@ -3934,7 +3934,7 @@ class Server(ConfluenceServerBase):
 
     def get_reindex_progress(self, **kwargs):
         """Get reindex progress."""
-        return self.get("reindex", **kwargs)
+        return self._get_with_query_kwargs("reindex", **kwargs)
 
     def reindex_get_status(self):
         """
@@ -4501,7 +4501,7 @@ class Server(ConfluenceServerBase):
         """
         Get space permissions.
         """
-        return self.get(f"space/{space_key}/permission", **kwargs)
+        return self._get_with_query_kwargs(f"space/{space_key}/permission", **kwargs)
 
     def get_subtree_of_content_ids(self, page_id):
         """

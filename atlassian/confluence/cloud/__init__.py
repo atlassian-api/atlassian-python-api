@@ -157,7 +157,7 @@ class Cloud(ConfluenceCloudBase):
     # Content Management
     def get_content(self, content_id, **kwargs):
         """Get content by ID."""
-        return self.get(f"rest/api/content/{content_id}", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}", **kwargs)
 
     def iter_page_versions(self, page_id, limit=200, expand=None):
         """Yield every version of a legacy Confluence Cloud page lazily."""
@@ -223,19 +223,19 @@ class Cloud(ConfluenceCloudBase):
 
     def get_content_children(self, content_id, **kwargs):
         """Get child content."""
-        return self.get(f"rest/api/content/{content_id}/child", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/child", **kwargs)
 
     def get_content_descendants(self, content_id, **kwargs):
         """Get descendant content."""
-        return self.get(f"rest/api/content/{content_id}/descendant", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/descendant", **kwargs)
 
     def get_child_pages(self, content_id, **kwargs):
         """Get child pages of a content item."""
-        return self.get(f"rest/api/content/{content_id}/child/page", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/child/page", **kwargs)
 
     def get_descendant_pages(self, content_id, **kwargs):
         """Get all descendant pages of a content item."""
-        return self.get(f"rest/api/content/{content_id}/descendant/page", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/descendant/page", **kwargs)
 
     def get_content_ancestors(self, content_id, **kwargs):
         """Get ancestor content.
@@ -246,7 +246,7 @@ class Cloud(ConfluenceCloudBase):
         :return: list of ancestors, from the top-level page down to the parent
         """
         params = {**(kwargs.pop("params", None) or {}), "expand": "ancestors"}
-        content = self.get(f"rest/api/content/{content_id}", params=params, **kwargs)
+        content = self._get_with_query_kwargs(f"rest/api/content/{content_id}", params=params, **kwargs)
         return (content or {}).get("ancestors", [])
 
     def get_page_by_title(self, space_key, title, **kwargs):
@@ -362,7 +362,7 @@ class Cloud(ConfluenceCloudBase):
 
     def get_page_by_id(self, page_id, **kwargs):
         """Get a page (or other content) by ID from the Cloud V1 content API."""
-        return self.get(f"rest/api/content/{page_id}", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{page_id}", **kwargs)
 
     def get_page_space(self, page_id):
         """Get the space key of a page (or other content) by ID."""
@@ -606,7 +606,7 @@ class Cloud(ConfluenceCloudBase):
         Calls the Confluence Cloud v2 endpoint ``/wiki/api/v2/spaces``.
         For paginated enumeration of every space, use :meth:`get_all_spaces`.
         """
-        return self.get("api/v2/spaces", **kwargs)
+        return self._get_with_query_kwargs("api/v2/spaces", **kwargs)
 
     def get_all_spaces(self, **kwargs):
         """
@@ -626,7 +626,7 @@ class Cloud(ConfluenceCloudBase):
 
     def get_space(self, space_id, **kwargs):
         """Get space by ID."""
-        return self.get(f"api/v2/spaces/{space_id}", **kwargs)
+        return self._get_with_query_kwargs(f"api/v2/spaces/{space_id}", **kwargs)
 
     def create_space(self, data, **kwargs):
         """Create new space."""
@@ -642,12 +642,12 @@ class Cloud(ConfluenceCloudBase):
 
     def get_space_content(self, space_id, **kwargs):
         """Get space content."""
-        return self.get(f"api/v2/spaces/{space_id}/content", **kwargs)
+        return self._get_with_query_kwargs(f"api/v2/spaces/{space_id}/content", **kwargs)
 
     # User Management
     def get_users(self, **kwargs):
         """Get all users."""
-        return self.get("rest/api/user", **kwargs)
+        return self._get_with_query_kwargs("rest/api/user", **kwargs)
 
     def get_user(self, user_id, **kwargs):
         """Get user by account ID.
@@ -655,7 +655,7 @@ class Cloud(ConfluenceCloudBase):
         :param user_id: the user's account ID
         """
         params = {**(kwargs.pop("params", None) or {}), "accountId": user_id}
-        return self.get("rest/api/user", params=params, **kwargs)
+        return self._get_with_query_kwargs("rest/api/user", params=params, **kwargs)
 
     def get_user_details_by_accountid(self, accountid, expand=None):
         """
@@ -686,7 +686,7 @@ class Cloud(ConfluenceCloudBase):
 
     def get_current_user(self, **kwargs):
         """Get current user."""
-        return self.get("rest/api/user/current", **kwargs)
+        return self._get_with_query_kwargs("rest/api/user/current", **kwargs)
 
     # Group Management
     def get_groups(self, start=0, limit=1000, **kwargs):
@@ -741,11 +741,11 @@ class Cloud(ConfluenceCloudBase):
     # Label Management
     def get_labels(self, **kwargs):
         """Get all labels."""
-        return self.get("rest/api/label", **kwargs)
+        return self._get_with_query_kwargs("rest/api/label", **kwargs)
 
     def get_content_labels(self, content_id, **kwargs):
         """Get content labels."""
-        return self.get(f"rest/api/content/{content_id}/label", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/label", **kwargs)
 
     def add_content_labels(self, content_id, data, **kwargs):
         """Add labels to content."""
@@ -814,11 +814,11 @@ class Cloud(ConfluenceCloudBase):
     # Attachment Management
     def get_attachments(self, content_id, **kwargs):
         """Get content attachments."""
-        return self.get(f"rest/api/content/{content_id}/child/attachment", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/child/attachment", **kwargs)
 
     def get_attachment(self, attachment_id, **kwargs):
         """Get attachment by ID."""
-        return self.get(f"rest/api/content/{attachment_id}", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{attachment_id}", **kwargs)
 
     def create_attachment(self, content_id, data, **kwargs):
         """Create new attachment."""
@@ -835,11 +835,11 @@ class Cloud(ConfluenceCloudBase):
     # Comment Management
     def get_comments(self, content_id, **kwargs):
         """Get content comments."""
-        return self.get(f"rest/api/content/{content_id}/child/comment", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/child/comment", **kwargs)
 
     def get_comment(self, comment_id, **kwargs):
         """Get comment by ID."""
-        return self.get(f"rest/api/content/{comment_id}", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{comment_id}", **kwargs)
 
     def create_comment(self, content_id, data, **kwargs):
         """Create new comment."""
@@ -880,11 +880,11 @@ class Cloud(ConfluenceCloudBase):
     # Page Properties
     def get_content_properties(self, content_id, **kwargs):
         """Get content properties."""
-        return self.get(f"rest/api/content/{content_id}/property", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/property", **kwargs)
 
     def get_content_property(self, content_id, property_key, **kwargs):
         """Get content property by key."""
-        return self.get(f"rest/api/content/{content_id}/property/{property_key}", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/property/{property_key}", **kwargs)
 
     def create_content_property(self, content_id, data, **kwargs):
         """Create new content property."""
@@ -901,35 +901,35 @@ class Cloud(ConfluenceCloudBase):
     # Templates
     def get_templates(self, **kwargs):
         """Get all templates."""
-        return self.get("rest/api/template", **kwargs)
+        return self._get_with_query_kwargs("rest/api/template", **kwargs)
 
     def get_template(self, template_id, **kwargs):
         """Get template by ID."""
-        return self.get(f"rest/api/template/{template_id}", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/template/{template_id}", **kwargs)
 
     # Analytics
     def get_content_analytics(self, content_id, **kwargs):
         """Get content analytics."""
-        return self.get(f"rest/api/content/{content_id}/analytics", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/analytics", **kwargs)
 
     def get_space_analytics(self, space_id, **kwargs):
         """Get space analytics."""
-        return self.get(f"rest/api/space/{space_id}/analytics", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/space/{space_id}/analytics", **kwargs)
 
     # Export
     def export_content(self, content_id, **kwargs):
         """Export content."""
-        return self.get(f"rest/api/content/{content_id}/export", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/content/{content_id}/export", **kwargs)
 
     def export_space(self, space_id, **kwargs):
         """Export space."""
-        return self.get(f"rest/api/space/{space_id}/export", **kwargs)
+        return self._get_with_query_kwargs(f"rest/api/space/{space_id}/export", **kwargs)
 
     # Utility Methods
     def get_metadata(self, **kwargs):
         """Get API metadata."""
-        return self.get("rest/api/metadata", **kwargs)
+        return self._get_with_query_kwargs("rest/api/metadata", **kwargs)
 
     def get_health(self, **kwargs):
         """Get API health status."""
-        return self.get("rest/api/health", **kwargs)
+        return self._get_with_query_kwargs("rest/api/health", **kwargs)
