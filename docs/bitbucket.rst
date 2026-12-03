@@ -457,6 +457,20 @@ Branch permissions
     # Set branches permissions
     bitbucket.set_branches_permissions(project_key, multiple_permissions=False, matcher_type=None, matcher_value=None, permission_type=None, repository_slug=None, except_users=[], except_groups=[], except_access_keys=[], start=0, limit=25)
 
+    # Prevent deletion of master for everyone except the listed users, groups and access keys.
+    # except_users: list of user names (slugs), except_groups: list of group names,
+    # except_access_keys: list of SSH access key ids (int). Each must be a list, not a bare string.
+    bitbucket.set_branches_permissions(
+        "PROJECT_KEY",
+        matcher_type="branch",
+        matcher_value="master",
+        permission_type="no-deletes",
+        repository_slug="repository_slug",
+        except_users=["jsmith", "admin"],
+        except_groups=["release-managers"],
+        except_access_keys=[123],
+    )
+
     # Delete a single branch permission by permission id
     bitbucket.delete_branch_permission(project_key, permission_id, repository_slug=None)
 

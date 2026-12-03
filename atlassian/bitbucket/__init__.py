@@ -3124,6 +3124,21 @@ class Bitbucket(BitbucketBase):
             params["start"] = start
         return self.get(url, params=params)
 
+    @staticmethod
+    def _branch_permission_exceptions(name, values):
+        """
+        Normalize an exception list of set_branches_permissions to a list.
+        A bare string is rejected: it is a common mistake that the server would not accept as a list.
+        """
+        if values is None:
+            return []
+        if not isinstance(values, (list, tuple)):
+            raise TypeError(
+                f"{name} must be a list (or tuple), got {type(values).__name__}: {values!r}. "
+                f"Use e.g. {name}=[{values!r}]"
+            )
+        return list(values)
+
     def set_branches_permissions(
         self,
         project_key,
@@ -3144,26 +3159,43 @@ class Bitbucket(BitbucketBase):
         To use multiple restrictions you should format payload manually -
         see the bitbucket-branch-restrictions.py example.
         Reference: https://docs.atlassian.com/bitbucket-server/rest/6.8.0/bitbucket-ref-restriction-rest.html
-        :param project_key:
-        :param multiple_permissions:
-        :param matcher_type:
-        :param matcher_value:
-        :param permission_type:
-        :param repository_slug:
-        :param except_users:
-        :param except_groups:
-        :param except_access_keys:
+
+        Example (prevent deletion of ``master`` for everyone except two users, a group and an access key)::
+
+            bitbucket.set_branches_permissions(
+                "PROJECT_KEY",
+                matcher_type="branch",
+                matcher_value="master",
+                permission_type="no-deletes",
+                repository_slug="repository_slug",
+                except_users=["jsmith", "admin"],
+                except_groups=["release-managers"],
+                except_access_keys=[123],
+            )
+
+        :param project_key: The project key
+        :param multiple_permissions: OPTIONAL: a list of restriction dicts sent as-is (bulk create).
+                                     The matcher/permission/except_* arguments are ignored when it is given.
+        :param matcher_type: The matcher type, e.g. "branch", "pattern", "model-branch" or "model-category"
+        :param matcher_value: The matcher value, e.g. "master" or "refs/tags/**"
+        :param permission_type: The restriction type: "read-only", "no-deletes", "fast-forward-only"
+                                or "pull-request-only"
+        :param repository_slug: OPTIONAL: the repository slug; the restriction is created on the project if omitted
+        :param except_users: OPTIONAL: list of user names (slugs) exempted from the restriction,
+                             e.g. ["jsmith", "admin"]
+        :param except_groups: OPTIONAL: list of group names exempted from the restriction,
+                              e.g. ["stash-users", "release-managers"]
+        :param except_access_keys: OPTIONAL: list of SSH access key ids (int) exempted from the restriction,
+                                   e.g. [123, 456]
         :param start:
         :param limit:
+        :raises TypeError: if one of except_users, except_groups or except_access_keys is not a list or tuple
         :return:
         """
         url = self._url_branches_permissions(project_key=project_key, repository_slug=repository_slug)
-        if except_users is None:
-            except_users = []
-        if except_groups is None:
-            except_groups = []
-        if except_access_keys is None:
-            except_access_keys = []
+        except_users = self._branch_permission_exceptions("except_users", except_users)
+        except_groups = self._branch_permission_exceptions("except_groups", except_groups)
+        except_access_keys = self._branch_permission_exceptions("except_access_keys", except_access_keys)
         headers = self.default_headers
         if multiple_permissions:
             headers = self.bulk_headers
