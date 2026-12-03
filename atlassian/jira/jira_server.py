@@ -2536,17 +2536,27 @@ class Jira(AtlassianRestAPI):
         If there are mandatory fields for the transition, these can be set using a dict in 'fields'.
         For updating screen properties that cannot be set/updated via the fields properties,
         they can set using a dict through 'update'
+        ``status_name`` is matched case-insensitively, ignoring surrounding whitespace, first against
+        the target status of each available transition and then against the transition name.
         Example:
             jira.set_issue_status('MY-123','Resolved',{'myfield': 'myvalue'},
             {"comment": [{"add": { "body": "Issue Comments"}}]})
         :param issue_key: str
-        :param status_name: str
+        :param status_name: str: target status name or transition name
         :param fields: dict, optional
         :param update: dict, optional
+        :raises ValueError: if no available transition matches ``status_name``
         """
+        transitions = self.get_issue_transitions(issue_key)
+        transition_id = self._find_transition_id(transitions, status_name)
+        if transition_id is None:
+            available = ", ".join(f"{t['name']!r} -> {t['to']!r}" for t in transitions) or "none"
+            raise ValueError(
+                f"No transition of issue {issue_key} matches status or transition name {status_name!r}. "
+                f"Available transitions: {available}"
+            )
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_key}/transitions"
-        transition_id = self.get_transition_id_to_status_name(issue_key, status_name)
         data: dict = {"transition": {"id": transition_id}}
         if fields is not None:
             data["fields"] = fields
@@ -3945,17 +3955,24 @@ class Jira(AtlassianRestAPI):
         return self.get(url)
 
     def get_transition_id_to_status_name(self, issue_key: str, status_name: str) -> Optional[int]:
-        """Perform the Jira get transition id to status name operation.
+        """Get the id of the issue transition matching ``status_name``.
 
-        Args:
-            See the method signature for API request parameters.
+        The name is compared case-insensitively, ignoring surrounding whitespace, first against the
+        target status of each available transition and then against the transition name.
 
-        Returns:
-            Decoded Jira REST response.
+        :param issue_key: str
+        :param status_name: str: target status name or transition name
+        :returns: the transition id, or None if no available transition matches
         """
-        for transition in self.get_issue_transitions(issue_key):
-            if status_name.lower() == transition["to"].lower():
-                return int(transition["id"])
+        return self._find_transition_id(self.get_issue_transitions(issue_key), status_name)
+
+    @staticmethod
+    def _find_transition_id(transitions: List[dict], status_name: str) -> Optional[int]:
+        wanted = status_name.strip().lower()
+        for key in ("to", "name"):
+            for transition in transitions:
+                if wanted == transition[key].strip().lower():
+                    return int(transition["id"])
         return None
 
     """

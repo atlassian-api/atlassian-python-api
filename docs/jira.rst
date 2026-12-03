@@ -379,13 +379,15 @@ Manage issues
     # Get status ID from name
     jira.get_status_id_from_name(status_name)
 
-    # Get transition id to status name
+    # Get transition id to status name (matches target status, then transition name;
+    # case-insensitive, surrounding whitespace ignored). Returns None if nothing matches
     jira.get_transition_id_to_status_name(issue_key, status_name)
 
     # Transition issue
     jira.issue_transition(issue_key, status)
 
-    # Set issue status
+    # Set issue status (status_name may be the target status or the transition name);
+    # raises ValueError if no available transition matches
     jira.set_issue_status(issue_key, status_name, fields=None)
 
     # Set issue status by transition_id
