@@ -1,4 +1,5 @@
 # coding=utf-8
+import json
 import logging
 
 from requests import HTTPError
@@ -124,23 +125,40 @@ class ServiceDesk(AtlassianRestAPI):
         values_dict,
         raise_on_behalf_of=None,
         request_participants=None,
+        form=None,
+        is_adf_request=None,
+        channel=None,
     ):
         """
         Creating customer request
 
         :param service_desk_id: str
         :param request_type_id: str
-        :param values_dict: str/dict
+        :param values_dict: dict or JSON string of request field values.
+            May be None when ``form`` is provided.
         :param raise_on_behalf_of: str
         :param request_participants: list
+        :param form: dict, JSM form answers (Cloud), e.g.
+            ``{"answers": {"1": {"text": "Answer"}}}``
+        :param is_adf_request: bool, whether text fields are sent in Atlassian Document Format (Cloud)
+        :param channel: str, the channel the request is raised through (Cloud)
         :return: New request
         """
+        if values_dict is None:
+            if form is None:
+                raise TypeError("values_dict must be a dictionary or JSON string")
+        elif isinstance(values_dict, str):
+            values_dict = json.loads(values_dict)
+        elif not isinstance(values_dict, dict):
+            raise TypeError("values_dict must be a dictionary or JSON string")
+
         log.info("Creating request...")
         data = {
             "serviceDeskId": service_desk_id,
             "requestTypeId": request_type_id,
-            "requestFieldValues": values_dict,
         }
+        if values_dict is not None:
+            data["requestFieldValues"] = values_dict
 
         if raise_on_behalf_of:
             data["raiseOnBehalfOf"] = raise_on_behalf_of
@@ -148,8 +166,14 @@ class ServiceDesk(AtlassianRestAPI):
         if request_participants:
             data["requestParticipants"] = request_participants
 
-        if not isinstance(values_dict, (dict, str)):
-            raise TypeError("values_dict must be a dictionary or JSON string")
+        if form is not None:
+            data["form"] = form
+
+        if is_adf_request is not None:
+            data["isAdfRequest"] = is_adf_request
+
+        if channel is not None:
+            data["channel"] = channel
 
         # The create-request endpoint is a stable JSON endpoint.  Passing the
         # complete payload through ``json`` avoids form/data coercion and keeps
