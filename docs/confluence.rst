@@ -271,6 +271,11 @@ Page actions
     # Cloud V2: pass parent_id to move the page under another parent in the same space.
     cloud.update_page(page_id, title=title, body=body, parent_id=parent_id)
 
+    # Cloud V2: status, title, body and version not passed are taken from the current page
+    # (one extra GET). ``version`` is the page's current version; the request sends version + 1.
+    cloud.update_page(page_id, body=body)
+    cloud.update_page(page_id, title=title, body=body, status='current', version=current_version)
+
     # Server/Data Center: retain template macros and replace explicit placeholders.
     confluence.create_page_from_template(
         space, title, template_id, replacements={"{{REPORT_MONTH}}": "August"}
