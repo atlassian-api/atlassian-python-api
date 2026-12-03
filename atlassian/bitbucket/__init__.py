@@ -2036,6 +2036,62 @@ class Bitbucket(BitbucketBase):
         url = self._url_pull_request(project_key, repository_slug, pull_request_id)
         return self.put(url, data=data)
 
+    def edit_pull_request(
+        self,
+        project_key,
+        repository_slug,
+        pull_request_id,
+        title=None,
+        description=None,
+        reviewers=None,
+        destination_branch=None,
+        version=None,
+    ):
+        """
+        Edit the title, description, reviewers or target branch of a pull request (Bitbucket Server/Data Center).
+        Fields that are not given keep their current value; the pull request is fetched when needed.
+        The authenticated user must have REPO_WRITE permission
+        for the repository that this pull request targets to call this resource.
+        :param project_key:
+        :param repository_slug:
+        :param pull_request_id: the ID of the pull request within the repository
+        :param title: OPTIONAL: the new title
+        :param description: OPTIONAL: the new description
+        :param reviewers: OPTIONAL: a user name or a list of user names replacing the current reviewers
+        :param destination_branch: OPTIONAL: the new target branch, e.g. "develop" or "refs/heads/develop"
+        :param version: OPTIONAL: the version of the pull request the edit is based on.
+                        Defaults to the current version; the update fails with a conflict if it is stale.
+        :return:
+        """
+        current = None
+        if version is None or title is None or description is None or reviewers is None:
+            current = self.get_pull_request(project_key, repository_slug, pull_request_id)
+
+        body = {
+            "version": current["version"] if version is None else version,
+            "title": current["title"] if title is None else title,
+        }
+
+        if description is not None:
+            body["description"] = description
+        elif "description" in current:
+            body["description"] = current["description"]
+
+        if reviewers is None:
+            reviewer_names = [reviewer["user"]["name"] for reviewer in current.get("reviewers", [])]
+        elif isinstance(reviewers, str):
+            reviewer_names = [reviewers]
+        else:
+            reviewer_names = reviewers
+        body["reviewers"] = [{"user": {"name": name}} for name in reviewer_names]
+
+        if destination_branch is not None:
+            if not destination_branch.startswith("refs/"):
+                destination_branch = f"refs/heads/{destination_branch}"
+            body["toRef"] = {"id": destination_branch}
+
+        return self.update_pull_request(project_key, repository_slug, pull_request_id, body)
+
     def delete_pull_request(
         self,
         project_key,

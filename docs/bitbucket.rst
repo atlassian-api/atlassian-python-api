@@ -397,6 +397,10 @@ Manage code
     # Create a new pull request between two branches with required reviewers.
     bitbucket.open_pull_request(source_project, source_repo, dest_project, dest_repo, source_branch, destination_branch, title, description, include_required_reviewers=True)
 
+    # Edit title, description, reviewers or target branch of a pull request (Server/Data Center).
+    # Omitted fields keep their current value; the current version is fetched unless given.
+    bitbucket.edit_pull_request(project, repository, pull_request_id, title="New title", reviewers=['name1', 'name2'], destination_branch='develop')
+
     # Delete a pull request
     bitbucket.delete_pull_request(project, repository, pull_request_id, pull_request_version)
 
