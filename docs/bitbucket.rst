@@ -691,6 +691,12 @@ the use case.
     repository.branches.get("main")
     repository.tags.create("v1.0.0", commit_hash)
 
+    # List pull requests. Bitbucket returns only open ones unless state is given;
+    # a list of q conditions is combined with OR.
+    for pull_request in repository.pullrequests.each(state=["OPEN", "MERGED", "DECLINED"]):
+        print(pull_request.id, pull_request.title)
+    repository.pullrequests.each(q=['author.nickname="alice"', 'author.nickname="bob"'], state="MERGED")
+
     # Check a pull request for Git conflicts and other merge blockers
     pull_request = repository.pullrequests.get(pull_request_id)
     if pull_request.has_conflict:
