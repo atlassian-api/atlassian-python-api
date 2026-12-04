@@ -57,14 +57,18 @@ class PullRequests(BitbucketCloudBase):
 
         return self.__get_object(self.post(None, data))
 
-    def each(self, q=None, sort=None):
+    def each(self, q=None, sort=None, state=None):
         """
         Returns the list of pull requests in this repository.
 
-        :param q: string: Query string to narrow down the response.
-                          See https://developer.atlassian.com/bitbucket/api/2/reference/meta/filtering for details.
+        :param q: string or list: Query string to narrow down the response. A list of
+                                  conditions is combined with OR, e.g. ['state="OPEN"', 'state="MERGED"'].
+                                  See https://developer.atlassian.com/bitbucket/api/2/reference/meta/filtering for details.
         :param sort: string: Name of a response property to sort results.
                              See https://developer.atlassian.com/bitbucket/api/2/reference/meta/filtering for details.
+        :param state: string or list: Only pull requests in these states (PullRequest.STATE_OPEN,
+                                      STATE_MERGED, STATE_DECLINED, STATE_SUPERSEDED).
+                                      Bitbucket returns only open pull requests by default.
 
         :return: A generator for the PullRequest objects
 
@@ -74,7 +78,9 @@ class PullRequests(BitbucketCloudBase):
         if sort is not None:
             params["sort"] = sort
         if q is not None:
-            params["q"] = q
+            params["q"] = q if isinstance(q, str) else " OR ".join(f"({condition})" for condition in q)
+        if state is not None:
+            params["state"] = [state] if isinstance(state, str) else list(state)
         for pr in self._get_paged(None, trailing=True, params=params):
             yield self.__get_object(super(PullRequests, self).get(pr.get("id")))
 
