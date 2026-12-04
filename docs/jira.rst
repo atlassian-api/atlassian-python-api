@@ -484,6 +484,13 @@ Manage issues
     # Add Comments
     jira.issue_add_comment(issue_id_or_key, "This is a sample comment string.")
 
+    # Add a comment and pin it to the top of the issue (Data Center with pinned comments)
+    jira.issue_add_comment(issue_id_or_key, "Read this first", pin=True)
+
+    # Pin or unpin an existing comment (Data Center; Jira Cloud has no REST endpoint for this)
+    jira.issue_pin_comment(issue_id_or_key, comment_id)
+    jira.issue_unpin_comment(issue_id_or_key, comment_id)
+
     # Edit Comments
     jira.issue_edit_comment(issue_key, comment_id, comment, visibility=None, notify_users=True)
 
