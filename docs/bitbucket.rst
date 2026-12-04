@@ -353,6 +353,11 @@ Manage code
     # Get branches from repo
     bitbucket.get_branches(project, repository, filter='', limit=99999, details=True, boost_matches=False)
 
+    # The same call works with Bitbucket(..., cloud=True): pass the workspace as project.
+    # It returns Cloud branch objects; Cloud(...).workspaces.get(...).repositories.get(...).branches.each()
+    # is the object-oriented equivalent.
+    bitbucket.get_branches(workspace, repository, filter='feature', order_by='ALPHABETICAL')
+
     # Creates a branch using the information provided in the request.
     # The authenticated user must have REPO_WRITE permission for the context repository to call this resource.
     bitbucket.create_branch(project_key, repository, name, start_point, message)
