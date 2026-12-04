@@ -508,7 +508,12 @@ Pull Request management
     bitbucket.is_pull_request_can_be_merged(project_key, repository, pr_id)
 
     # Merge pull request
-    bitbucket.merge_pull_request(project_key, repository, pr_id, pr_version)
+    bitbucket.merge_pull_request(project_key, repository, pr_id, merge_message, pr_version=pr_version)
+
+    # Merge and delete the source branch. On Server/Data Center the branch is deleted after the merge,
+    # at the merged commit; a branch that received new commits meanwhile is kept.
+    bitbucket.merge_pull_request(project_key, repository, pr_id, merge_message, close_source_branch=True,
+                                 pr_version=pr_version)
 
     # Reopen pull request
     bitbucket.reopen_pull_request(project_key, repository, pr_id, pr_version)
