@@ -676,6 +676,14 @@ the use case.
     # List directory entries at a branch, tag, or commit SHA
     source_entries = repository.get_source_directory("main", "src")["values"]
 
+    # List branches and tags together; branches come back as Branch objects, tags as Tag objects
+    for ref in repository.refs.each(sort="-target.date"):
+        print(type(ref).__name__, ref.name, ref.hash)
+
+    # Single refs are read, checked and created through branches or tags
+    repository.branches.get("main")
+    repository.tags.create("v1.0.0", commit_hash)
+
     # Commit text or binary files, optionally deleting others, and get the new commit hash
     commit_hash = repository.commit_files(
         {"newfile.txt": "Contents of the new file", "img/logo.png": open("logo.png", "rb")},
