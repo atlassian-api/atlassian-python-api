@@ -441,8 +441,10 @@ Manage code
     # Get change log between 2 refs
     bitbucket.get_changelog(project, repository, ref_from, ref_to, limit=99999)
 
-    # Get raw content of the file from repo
-    bitbucket.get_content_of_file(project, repository, filename, at=None, markup=None)
+    # Get raw content of the file from repo. Returns bytes exactly as stored (not base64-encoded):
+    # decode them to get the text, e.g. the original YAML of a config file.
+    content = bitbucket.get_content_of_file(project, repository, filename, at=None, markup=None)
+    text = content.decode("utf-8")
     """
         Retrieve the raw content for a file path at a specified revision.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.

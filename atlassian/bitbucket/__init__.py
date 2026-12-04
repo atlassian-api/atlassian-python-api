@@ -3179,7 +3179,8 @@ class Bitbucket(BitbucketBase):
         :param at: OPTIONAL ref string
         :param markup: if present or "true", triggers the raw content to be markup-rendered and returned as HTML;
             otherwise, if not specified, or any value other than "true" the content is streamed without markup.
-        :return:
+        :return: the file content as raw ``bytes``, exactly as stored (not base64-encoded).
+            Use ``.decode("utf-8")`` to get the text of a text file.
         """
         url = f"{self._url_repo(project_key, repository_slug)}/raw/{filename}"
         params = {}
