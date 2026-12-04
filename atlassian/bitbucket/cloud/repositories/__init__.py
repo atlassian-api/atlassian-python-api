@@ -14,7 +14,7 @@ from .hooks import Hooks
 from .issues import Issues
 from .pipelines import Pipelines
 from .pullRequests import PullRequests
-from .refs import Branches, Tags
+from .refs import Branches, RepositoryRefs, Tags
 from .repositoryVariables import RepositoryVariables
 from .userPermissions import UserPermissions
 from ..base import BitbucketCloudBase
@@ -284,6 +284,7 @@ class Repository(BitbucketCloudBase):
             f"{self.url}/pipelines_config/variables", **self._new_session_args
         )
         self.__tags = Tags(f"{self.url}/refs/tags", **self._new_session_args)
+        self.__refs = RepositoryRefs(f"{self.url}/refs", **self._new_session_args)
         self.__user_permissions = UserPermissions(f"{self.url}/permissions-config/users", **self._new_session_args)
         self.__downloads = Downloads(f"{self.url}/downloads", **self._new_session_args)
 
@@ -560,6 +561,11 @@ class Repository(BitbucketCloudBase):
     def pullrequests(self):
         """The repository pull requests"""
         return self.__pullrequests
+
+    @property
+    def refs(self):
+        """The repository branches and tags."""
+        return self.__refs
 
     @property
     def repository_variables(self):

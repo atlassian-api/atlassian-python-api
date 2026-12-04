@@ -111,6 +111,34 @@ class Tags(Refs):
         return Tag(data, **self._new_session_args)
 
 
+class RepositoryRefs(Refs):
+    """
+    BitBucket Cloud refs endpoint: the branches and tags of a repository in one list.
+
+    Branches are returned as Branch objects and tags as Tag objects. Use ``branches``
+    or ``tags`` of the repository to get, check or create a single ref.
+
+    See https://developer.atlassian.com/cloud/bitbucket/rest/api-group-refs/#api-repositories-workspace-repo-slug-refs-get
+    """
+
+    def _get_object(self, data):
+        if data.get("type") == "tag":
+            return Tag(data, **self._new_session_args)
+        return Branch(data, **self._new_session_args)
+
+    def create(self, name, commit):
+        """Not available on the refs endpoint; use ``repository.branches.create`` or ``repository.tags.create``."""
+        raise NotImplementedError("Create refs with repository.branches.create() or repository.tags.create()")
+
+    def get(self, name):
+        """Not available on the refs endpoint; use ``repository.branches.get`` or ``repository.tags.get``."""
+        raise NotImplementedError("Get a ref with repository.branches.get() or repository.tags.get()")
+
+    def exists(self, name):
+        """Not available on the refs endpoint; use ``repository.branches.exists`` or ``repository.tags.exists``."""
+        raise NotImplementedError("Check a ref with repository.branches.exists() or repository.tags.exists()")
+
+
 class Ref(BitbucketCloudBase):
     """
     Base object for individual refs.
