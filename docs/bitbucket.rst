@@ -271,10 +271,14 @@ Manage repositories
     bitbucket.unwatch_repo(project_key, repository_slug)
 
     # Fork repo inside same project
-    fork_repository(project_key, repository_slug, new_repository_slug)
+    bitbucket.fork_repository(project_key, repository_slug, new_repository_slug)
 
     # Fork repo to new project
-    fork_repository_new_project(project_key, repository_slug, new_project_key, new_repository_slug)
+    bitbucket.fork_repository_new_project(project_key, repository_slug, new_project_key, new_repository_slug)
+
+    # Both work with Bitbucket(..., cloud=True): pass the workspace as project_key;
+    # new_project_key is a project in that workspace.
+    bitbucket.fork_repository_new_project(workspace, repository_slug, new_project_key, new_repository_slug)
 
 Manage Code Insights
 --------------------
@@ -680,6 +684,11 @@ the use case.
         author="Jane Doe <jane@example.com>",
         delete=["old.txt"],
     )
+
+    # Fork the repository into a workspace and project, and list its forks
+    fork = repository.fork(name="my-fork", workspace="other-workspace", project_key="PRJ", is_private=True)
+    for fork in repository.each_fork():
+        print(fork.name)
 
     # Get a list of deployment environments from a repository
     repository.deployment_environments.each()
