@@ -456,6 +456,8 @@ Manage code
 
     # Create or update a file with a commit on the given branch. content may be str, bytes or a binary file.
     # Raises ApiConflictError (409) when source_commit_id is stale.
+    # The commit author is the authenticated user and needs an e-mail address: project and repository
+    # HTTP access tokens have no user and cannot edit files; use a personal access token instead.
     commit = bitbucket.set_file(project, repository, "src/app.py", text, branch="master",
                                 message="Update app", source_commit_id=last_commit_id)
 

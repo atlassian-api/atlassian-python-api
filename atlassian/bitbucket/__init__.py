@@ -3501,6 +3501,10 @@ class Bitbucket(BitbucketBase):
     def upload_file(self, project_key, repository_slug, content, message, branch, filename):
         """
         Upload new file for given branch.
+        The commit author is the authenticated user, who must have an e-mail address.
+        Project and repository HTTP access tokens have no user, so Bitbucket rejects the
+        edit ("the author must have an e-mail address", or a 500 on some 7.x/8.x versions).
+        Use a personal access token or user credentials. See BSERV-14425.
         :param project_key:
         :param repository_slug:
         :param content:
@@ -3523,6 +3527,8 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Update existing file for given branch.
+        The commit author is the authenticated user, who must have an e-mail address;
+        project and repository HTTP access tokens cannot edit files (see upload_file).
         :param project_key:
         :param repository_slug:
         :param content:
@@ -3557,6 +3563,8 @@ class Bitbucket(BitbucketBase):
         """
         Create or update a file by committing its new content to a branch.
         The authenticated user must have REPO_WRITE permission for the specified repository to call this resource.
+        The commit author is the authenticated user, who must have an e-mail address;
+        project and repository HTTP access tokens cannot edit files (see upload_file).
         :param project_key:
         :param repository_slug:
         :param path: path of the file inside the repository
