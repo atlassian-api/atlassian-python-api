@@ -779,11 +779,34 @@ the use case.
     # Delete deployment environment variable
     updated_deployment_environment_variable.delete()
 
+    # Repository permissions of users and groups. permission is one of "read", "write" or "admin".
+    # Users are identified by Atlassian account ID ("557058:...") or account UUID ("{...}").
+    # Only repository admins may change permissions, and Bitbucket documents app passwords as the only
+    # authentication for these calls. The user must be a workspace member and not the workspace owner.
+
+    # List and read user permissions
+    for user_permission in repository.user_permissions.each():
+        print(user_permission.user.display_name, user_permission.permission)
+    user_permission = repository.user_permissions.get(account_id)
+
+    # Add or change the permission of a user
+    repository.user_permissions.grant(account_id, "write")
+    user_permission.update("admin")
+
+    # Remove the explicit permission of a user
+    repository.user_permissions.revoke(account_id)
+    user_permission.delete()
+
     # Get a list of group permissions from a repository
     repository.group_permissions.each()
 
     # Get a single group permission from a repository by group slug
-    repository.group_permissions.get(group_slug)
+    group_permission = repository.group_permissions.get(group_slug)
+
+    # Add, change or remove the permission of a group
+    repository.group_permissions.grant(group_slug, "write")
+    group_permission.update("read")
+    repository.group_permissions.revoke(group_slug)
 
     # Get a list of repository variables from a repository
     repository.repository_variables.each()
