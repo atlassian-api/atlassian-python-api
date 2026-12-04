@@ -596,7 +596,9 @@ Epic Issues
     # Get all issues that belong to an epic, for a given epic ID or key
     jira.get_issues_in_epic(epic_id_or_key, jql="", validate_query="", fields="*all", expand="", start=0, limit=50)
 
-    # Move issues to an epic
+    # Move issues to an epic (link them to the epic). This uses the Agile API, so it works even when
+    # the "Epic Link" field is not on the edit screen, where update_issue_field() fails with
+    # "Field ... cannot be set. It is not on the appropriate screen, or unknown."
     jira.move_issues_to_epic(epic_id_or_key, issues_list)
 
     # Update the rank of an epic

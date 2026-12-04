@@ -2170,6 +2170,9 @@ class Jira(AtlassianRestAPI):
     def update_issue_field(self, key: T_id, fields: Union[str, dict] = "*all", notify_users: bool = True):
         """
         Update an issue's fields.
+        Only fields on the issue's edit screen can be set; others fail with
+        "Field ... cannot be set. It is not on the appropriate screen, or unknown."
+        To link issues to an epic without the Epic Link field on the screen, use move_issues_to_epic().
         :param key: str Issue id or issye key
         :param fields: dict with target fields as keys and new contents as values
         :param notify_users: bool OPTIONAL if True, use project's default notification scheme to notify users via email.
