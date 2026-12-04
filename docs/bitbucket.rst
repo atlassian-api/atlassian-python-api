@@ -494,6 +494,20 @@ Branch permissions
         except_access_keys=[123],
     )
 
+    # Project branch permissions: leave repository_slug as None. They apply to every repository
+    # in the project (Bitbucket Server/Data Center; Bitbucket Cloud has no API for them).
+    bitbucket.set_branches_permissions(
+        "PROJECT_KEY",
+        matcher_type="branch",
+        matcher_value="master",
+        permission_type="no-deletes",
+        except_groups=["release-managers"],
+    )
+
+    # List all branch permissions of a project (or of a repository with repository_slug=...)
+    for restriction in bitbucket.all_branches_permissions("PROJECT_KEY"):
+        print(restriction["id"], restriction["type"], restriction["matcher"]["displayId"])
+
     # Delete a single branch permission by permission id
     bitbucket.delete_branch_permission(project_key, permission_id, repository_slug=None)
 
