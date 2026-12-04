@@ -303,6 +303,12 @@ Manage projects
     # Using " " string (space) for username gives All the active users who have browse permission for a project
     jira.get_users_with_browse_permission_to_a_project(username, issue_key=None, project_key=None, start=0, limit=100)
 
+    # Returns active users that match the username search string and have ALL the given permissions
+    # (comma separated keys, e.g. "BROWSE_PROJECTS,ASSIGNABLE_USER") for a project or an issue.
+    # Uses rest/api/2/user/permission/search. On Jira Cloud use
+    # JiraCloud.find_users_with_all_permissions(permissions=..., project_key=..., query=...)
+    jira.get_user_with_permission_by_project("BROWSE_PROJECTS", username="john", project_key="ABC", start=0, limit=50)
+
     # Get existing custom fields or find by filter
     jira.get_custom_fields(search=None, start=1, limit=50):
 
