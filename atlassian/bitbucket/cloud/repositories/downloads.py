@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from ..base import BitbucketCloudBase
-from ..common.users import AppUser
+from ..common.users import AppUser, User
 
 
 class Download(BitbucketCloudBase):
@@ -29,7 +29,10 @@ class Download(BitbucketCloudBase):
     @property
     def user(self):
         """The user who created this download"""
-        return AppUser(None, self.get_data("user"))
+        if self.get_data("user")["type"] == "app_user":
+            # If the uploader is an app user, return an AppUser instance
+            return AppUser(None, self.get_data("user"), **self._new_session_args)
+        return User(None, self.get_data("user"), **self._new_session_args)
 
     @property
     def downloads(self):
@@ -42,8 +45,8 @@ class Download(BitbucketCloudBase):
         return self.get_data("links")
 
     def get_content(self):
-        """Download file content"""
-        return self.get(self.url, absolute=True)
+        """Download file content as bytes."""
+        return self.get(self.url, absolute=True, not_json_response=True)
 
 
 class Downloads(BitbucketCloudBase):
