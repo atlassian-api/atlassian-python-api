@@ -1469,6 +1469,11 @@ class Bitbucket(BitbucketBase):
         """
         Retrieve the branches matching the supplied filterText param.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
+
+        On Bitbucket Cloud (``cloud=True``) ``project_key`` is the workspace and the branches come from
+        ``repositories/{workspace}/{repo_slug}/refs/branches`` in the Cloud format (``name``, ``target``, ...).
+        There ``filter`` matches branch names containing the text, ``limit`` is the page size, and
+        ``start``, ``details`` and ``boost_matches`` do not apply; ``base`` is not supported.
         :param start:
         :param project_key:
         :param repository_slug:
@@ -1481,6 +1486,8 @@ class Bitbucket(BitbucketBase):
         :param boost_matches: Controls whether exact and prefix matches will be boosted to the top
         :return:
         """
+        if self.cloud:
+            return self._get_cloud_branches(project_key, repository_slug, base, filter, limit, order_by)
         url = self._url_repo_branches(project_key, repository_slug)
         params = {}
         if start:
@@ -1495,6 +1502,20 @@ class Bitbucket(BitbucketBase):
             params["orderBy"] = order_by
         params["details"] = details
         params["boostMatches"] = boost_matches
+        return self._get_paged(url, params=params)
+
+    def _get_cloud_branches(self, workspace, repository_slug, base, filter, limit, order_by):
+        if base:
+            raise ValueError("base is not supported in Bitbucket Cloud")
+        params = {}
+        if filter:
+            params["q"] = 'name ~ "{}"'.format(filter.replace("\\", "\\\\").replace('"', '\\"'))
+        if order_by:
+            params["sort"] = {"MODIFICATION": "-target.date", "ALPHABETICAL": "name"}.get(order_by.upper(), order_by)
+        if limit:
+            # Bitbucket Cloud rejects page sizes above 100.
+            params["pagelen"] = min(limit, 100)
+        url = self.resource_url(f"repositories/{workspace}/{repository_slug}/refs/branches")
         return self._get_paged(url, params=params)
 
     def _url_repo_default_branche(self, project_key, repository_slug):
