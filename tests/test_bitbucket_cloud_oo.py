@@ -3,12 +3,14 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from requests import Response
 
 from atlassian import Bitbucket
 from atlassian.bitbucket import Cloud
-from atlassian.bitbucket.cloud.common.users import User
+from atlassian.bitbucket.cloud.common.users import AppUser, User
 from atlassian.bitbucket.cloud.repositories import WorkspaceRepositories
 from atlassian.bitbucket.cloud.repositories.commits import Commit as RepositoryCommit
+from atlassian.bitbucket.cloud.repositories.downloads import Download
 from atlassian.bitbucket.cloud.repositories.pipelines import Pipeline
 from atlassian.bitbucket.cloud.repositories.refs import Branch, Tag
 from atlassian.bitbucket.cloud.repositories.pullRequests import (
@@ -386,6 +388,37 @@ class TestBasic:
             "account_id"
         ]
         assert result == "DefaultReviewer1AccountId", "Result of [delete_default_reviewer(...)]"
+
+    @pytest.mark.parametrize(
+        "user, user_class",
+        [
+            ({"type": "user", "display_name": "User01DisplayName"}, User),
+            ({"type": "app_user", "display_name": "Bitbucket Pipelines"}, AppUser),
+        ],
+    )
+    def test_download_user(self, user, user_class):
+        download = Download(
+            "https://api.bitbucket.org/2.0/repositories/workspace/repository/downloads/artifact.tar.gz",
+            {"type": "download", "name": "artifact.tar.gz", "user": user},
+            **CLOUD._new_session_args,
+        )
+
+        assert isinstance(download.user, user_class)
+        assert download.user.display_name == user["display_name"]
+
+    @pytest.mark.parametrize("content", [b"\x1f\x8b\x08\x00\xff\xfe", b'{"version": 42}'])
+    def test_download_get_content_returns_bytes(self, monkeypatch, content):
+        download = Download(
+            "https://api.bitbucket.org/2.0/repositories/workspace/repository/downloads/artifact",
+            {"type": "download", "name": "artifact"},
+            **CLOUD._new_session_args,
+        )
+        response = Response()
+        response.status_code = 200
+        response._content = content
+        monkeypatch.setattr(download, "request", lambda *args, **kwargs: response)
+
+        assert download.get_content() == content
 
 
 @pytest.mark.skipif(sys.version_info < (3, 4), reason="requires python3.4")
