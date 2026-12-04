@@ -383,6 +383,56 @@ class Repository(BitbucketCloudBase):
         """The repository avatar"""
         return self.get(self.get_link("avatar"), absolute=True)
 
+    def fork(self, name=None, workspace=None, project_key=None, is_private=None, description=None):
+        """
+        Fork the repository.
+
+        :param name: string (default is None): Name of the fork. Default: the name of this repository.
+        :param workspace: string (default is None): Workspace slug of the fork. Default: the
+                                                    authenticated user's workspace.
+        :param project_key: string (default is None): Project key in the target workspace.
+        :param is_private: boolean (default is None): Whether the fork is private. A fork of a
+                                                      private repository must stay private.
+        :param description: string (default is None): Description of the fork.
+
+        :return: The forked Repository object
+
+        API docs:
+        https://developer.atlassian.com/cloud/bitbucket/rest/api-group-repositories/#api-repositories-workspace-repo-slug-forks-post
+        """
+        data = {}
+        if name is not None:
+            data["name"] = name
+        if workspace is not None:
+            data["workspace"] = {"slug": workspace}
+        if project_key is not None:
+            data["project"] = {"key": project_key}
+        if is_private is not None:
+            data["is_private"] = is_private
+        if description is not None:
+            data["description"] = description
+        return Repository(self.post("forks", data=data), **self._new_session_args)
+
+    def each_fork(self, q=None, sort=None):
+        """
+        Return the forks of the repository.
+
+        :param q: string: Query string to narrow down the response.
+        :param sort: string: Name of a response property to sort results.
+
+        :return: A generator for the forked Repository objects
+
+        API docs:
+        https://developer.atlassian.com/cloud/bitbucket/rest/api-group-repositories/#api-repositories-workspace-repo-slug-forks-get
+        """
+        params = {}
+        if q is not None:
+            params["q"] = q
+        if sort is not None:
+            params["sort"] = sort
+        for fork in self._get_paged("forks", params=params):
+            yield Repository(fork, **self._new_session_args)
+
     def get_source_file(self, commit, path):
         """Return the raw bytes of a file at a branch, tag, or commit.
 

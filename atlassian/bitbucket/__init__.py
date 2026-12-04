@@ -1158,11 +1158,15 @@ class Bitbucket(BitbucketBase):
     def fork_repository(self, project_key, repository_slug, new_repository_slug):
         """
         Forks a repository within the same project.
+        On Bitbucket Cloud (``cloud=True``) ``project_key`` is the workspace and the fork is
+        created in that workspace.
         :param project_key:
         :param repository_slug:
         :param new_repository_slug:
         :return:
         """
+        if self.cloud:
+            return self._fork_cloud_repository(project_key, repository_slug, new_repository_slug)
         url = self._url_repo(project_key, repository_slug)
         body = {}
         if new_repository_slug is not None:
@@ -1179,16 +1183,29 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Forks a repository to a separate project.
+        On Bitbucket Cloud (``cloud=True``) ``project_key`` is the workspace and ``new_project_key``
+        is the key of a project in that workspace.
         :param project_key: Origin Project Key
         :param repository_slug: Origin repository slug
         :param new_project_key: Project Key of target project
         :param new_repository_slug: Target Repository slug
         :return:
         """
+        if self.cloud:
+            return self._fork_cloud_repository(project_key, repository_slug, new_repository_slug, new_project_key)
         url = self._url_repo(project_key, repository_slug)
         body = {}
         if new_repository_slug is not None and new_project_key is not None:
             body["name"] = new_repository_slug
+            body["project"] = {"key": new_project_key}
+        return self.post(url, data=body)
+
+    def _fork_cloud_repository(self, workspace, repository_slug, new_repository_slug, new_project_key=None):
+        url = self.resource_url(f"repositories/{workspace}/{repository_slug}/forks")
+        body = {}
+        if new_repository_slug is not None:
+            body["name"] = new_repository_slug
+        if new_project_key is not None:
             body["project"] = {"key": new_project_key}
         return self.post(url, data=body)
 
