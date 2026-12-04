@@ -35,7 +35,7 @@ setup(
         "requests_oauthlib",
         "typing-extensions",
     ],
-    extras_require={"kerberos": ["requests-kerberos"]},
+    extras_require={"kerberos": ["requests-kerberos"], "oauth": ["oauthlib[signedtoken]"]},
     platforms="Platform Independent",
     python_requires='>=3.9',
     classifiers=[
