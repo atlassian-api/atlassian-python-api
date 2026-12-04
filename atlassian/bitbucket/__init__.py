@@ -2723,10 +2723,15 @@ class Bitbucket(BitbucketBase):
         :param repository_slug: my_shiny_repo
         :param pr_id: 2341
         :param merge_message: "feat: add new file handler"
-        :param pr_version:
-        :param close_source_branch: True
+        :param pr_version: the current version of the pull request (Server/Data Center)
+        :param close_source_branch: True to delete the source branch after the merge.
+            Bitbucket Cloud does this as part of the merge. The Server/Data Center merge endpoint
+            has no such option, so the branch is deleted with ``delete_branch`` once the merge
+            succeeded, at the commit that was merged. When that fails, e.g. because the branch
+            received new commits or the user cannot delete it, a warning is logged and the
+            branch is kept; the merge itself has already happened.
         :param merge_strategy:  "squash"
-        :return:
+        :return: the merged pull request
         """
         url = f"{self._url_pull_request(project_key, repository_slug, pr_id)}/merge"
         params = {}
@@ -2738,7 +2743,21 @@ class Bitbucket(BitbucketBase):
         }
         if not self.cloud:
             params["version"] = pr_version
-        return self.post(url, data=data, params=params)
+        response = self.post(url, data=data, params=params)
+        if close_source_branch and not self.cloud:
+            merged = response.json() if self.advanced_mode else response
+            source = merged["fromRef"]
+            source_repository = source["repository"]
+            try:
+                self.delete_branch(
+                    source_repository["project"]["key"],
+                    source_repository["slug"],
+                    source["id"],
+                    end_point=source["latestCommit"],
+                )
+            except HTTPError as e:
+                log.warning("Pull request %s was merged, but its source branch %s was kept: %s", pr_id, source["id"], e)
+        return response
 
     def reopen_pull_request(self, project_key, repository_slug, pr_id, pr_version):
         """
