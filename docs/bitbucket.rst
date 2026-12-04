@@ -366,6 +366,10 @@ Manage code
     # The authenticated user must have REPO_WRITE permission for the context repository to call this resource.
     bitbucket.create_branch(project_key, repository, name, start_point, message)
 
+    # On Bitbucket(..., cloud=True) pass the workspace as project_key and a commit hash as start_point.
+    # The Cloud object model equivalent returns a Branch object:
+    branch = repository.branches.create("feature/x", commit_hash)
+
     # Delete branch from related repo
     bitbucket.delete_branch(project, repository, name, end_point=None)
 
