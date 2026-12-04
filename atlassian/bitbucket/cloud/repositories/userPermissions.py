@@ -9,7 +9,11 @@ class UserPermissions(BitbucketCloudBase):
         super(UserPermissions, self).__init__(url, *args, **kwargs)
 
     def __get_object(self, data):
-        return UserPermission(self.url, data, **self._new_session_args)  # fmt: skip
+        return UserPermission(
+            self.url_joiner(self.url, data["user"]["account_id"]),
+            data,
+            **self._new_session_args
+        )  # fmt: skip
 
     def each(self, q=None, sort=None):
         """

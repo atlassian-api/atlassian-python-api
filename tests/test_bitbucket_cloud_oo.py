@@ -354,6 +354,20 @@ class TestBasic:
         repository = CLOUD.workspaces.get("TestWorkspace1").repositories.get("testrepository1")
         assert repository.group_permissions.revoke("developers") == {}
 
+    def test_user_permission_update_and_delete(self):
+        repository = CLOUD.workspaces.get("TestWorkspace1").repositories.get("testrepository1")
+        permission = repository.user_permissions.get("557058:ba8948b2-49da-43a9-9e8b-e7249b8e324a")
+        assert permission.url.endswith("/permissions-config/users/557058:ba8948b2-49da-43a9-9e8b-e7249b8e324a")
+        assert permission.update("admin").permission == "admin", "Result of [UserPermission.update(...)]"
+        assert permission.delete() == {}, "Result of [UserPermission.delete()]"
+
+    def test_group_permission_update_and_delete(self):
+        repository = CLOUD.workspaces.get("TestWorkspace1").repositories.get("testrepository1")
+        permission = list(repository.group_permissions.each())[0]
+        assert permission.url.endswith("/permissions-config/groups/developers")
+        assert permission.update("write").permission == "write", "Result of [GroupPermission.update(...)]"
+        assert permission.delete() == {}, "Result of [GroupPermission.delete()]"
+
     def test_legacy_repo_grant_user_permissions_cloud(self):
         result = BITBUCKET.repo_grant_user_permissions(
             "TestWorkspace1",
