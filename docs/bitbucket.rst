@@ -684,6 +684,13 @@ the use case.
     repository.branches.get("main")
     repository.tags.create("v1.0.0", commit_hash)
 
+    # Check a pull request for Git conflicts and other merge blockers
+    pull_request = repository.pullrequests.get(pull_request_id)
+    if pull_request.has_conflict:
+        for conflict in pull_request.conflicts():
+            print(conflict["path"], conflict["scenario"])
+    blocking = [check["type"] for check in pull_request.mergeability_checks() if check["blocking"]]
+
     # Commit text or binary files, optionally deleting others, and get the new commit hash
     commit_hash = repository.commit_files(
         {"newfile.txt": "Contents of the new file", "img/logo.png": open("logo.png", "rb")},
