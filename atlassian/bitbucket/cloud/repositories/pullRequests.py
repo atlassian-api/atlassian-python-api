@@ -222,11 +222,41 @@ class PullRequest(BitbucketCloudBase):
 
     @property
     def has_conflict(self):
-        """Returns True if any of the changes in the PR cause conflicts."""
-        for diffstat in self.diffstat():
-            if diffstat.has_conflict:
-                return True
+        """
+        Returns True if merging the PR would cause Git conflicts.
+
+        Uses the pull request conflicts endpoint; the diffstat of a pull request does not
+        report conflicts.
+        """
+        for _ in self.conflicts():
+            return True
         return False
+
+    def conflicts(self):
+        """
+        Returns a generator of the file conflicts that merging the PR would cause.
+
+        Each conflict is a dict with ``path``, ``scenario`` (e.g. ``content``, ``delete_modify``,
+        ``rename``) and ``message``.
+
+        API docs: https://developer.atlassian.com/cloud/bitbucket/rest/api-group-pullrequests/#api-repositories-workspace-repo-slug-pullrequests-pull-request-id-conflicts-get
+        """
+        return self._get_paged("conflicts")
+
+    def mergeability_checks(self, include_git_check=True):
+        """
+        Returns the checks Bitbucket runs before merging the PR, as a list of dicts.
+
+        Each check has ``type`` (e.g. ``git_mergeability_check``, ``standard_merge_check``),
+        ``status`` (PASSED, FAILED, PENDING, SKIPPED or UNKNOWN), ``required`` and ``blocking``.
+        The ``git_mergeability_check`` has ``reason``: clean, conflicts or merge_impossible.
+
+        :param include_git_check: bool: False skips the Git conflict evaluation, which is expensive.
+
+        API docs: https://developer.atlassian.com/cloud/bitbucket/rest/api-group-pullrequests/#api-repositories-workspace-repo-slug-pullrequests-pull-request-id-mergeability-checks-get
+        """
+        params = {} if include_git_check else {"q": 'type!="git_mergeability_check"'}
+        return self.get("mergeability/checks", params=params).get("values", [])
 
     def diffstat(self):
         """
