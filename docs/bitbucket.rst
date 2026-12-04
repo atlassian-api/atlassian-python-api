@@ -511,6 +511,16 @@ Pull Request management
     # Get blocker comments for a pull request
     bitbucket.search_pull_request_blocker_comment(project_key, repository, pr_id)
 
+    # Add a task to a pull request (Bitbucket Server / Data Center 7.2+).
+    # The text is markdown, so line breaks are kept. parent_id attaches the task to a comment.
+    task = bitbucket.add_pull_request_task(project_key, repository, pr_id, "line1\nline2\nline3", parent_id=None)
+
+    # Resolve or reopen a pull request task
+    bitbucket.set_pull_request_task_state(project_key, repository, pr_id, task["id"], "RESOLVED", task["version"])
+
+    # Legacy tasks API, deprecated since 7.2: line breaks are not shown
+    bitbucket.add_task(comment_id, "Task text")
+
 Conditions-Reviewers management
 -------------------------------
 

@@ -2526,6 +2526,43 @@ class Bitbucket(BitbucketBase):
         url = self._url_pull_request_blocker_comments(project_key, repository_slug, pull_request_id)
         return self.get(url)
 
+    def add_pull_request_task(self, project_key, repository_slug, pull_request_id, text, parent_id=None):
+        """
+        Add a task to a pull request (Bitbucket Server / Data Center 7.2+).
+        Since 7.2 a task is a comment with ``severity=BLOCKER``. Its text is markdown,
+        so line breaks are kept, unlike tasks created with the legacy ``add_task``.
+        :param project_key: The project key
+        :param repository_slug: The repository slug
+        :param pull_request_id: The pull request id
+        :param text: The task text (markdown)
+        :param parent_id: OPTIONAL: id of the comment to attach the task to
+        :return: The created task (comment) object
+        """
+        if self.cloud:
+            raise ValueError("add_pull_request_task is not supported in Bitbucket Cloud")
+        url = self._url_pull_request_comments(project_key, repository_slug, pull_request_id)
+        data = {"text": text, "severity": "BLOCKER"}
+        if parent_id is not None:
+            data["parent"] = {"id": parent_id}
+        return self.post(url, data=data)
+
+    def set_pull_request_task_state(self, project_key, repository_slug, pull_request_id, task_id, state, task_version):
+        """
+        Resolve or reopen a pull request task created by ``add_pull_request_task``.
+        :param project_key: The project key
+        :param repository_slug: The repository slug
+        :param pull_request_id: The pull request id
+        :param task_id: The task (comment) id
+        :param state: ``RESOLVED`` or ``OPEN``
+        :param task_version: The current version of the task (comment)
+        :return: The updated task (comment) object
+        """
+        state = state.upper()
+        if state not in ("OPEN", "RESOLVED"):
+            raise ValueError("state must be 'OPEN' or 'RESOLVED'")
+        url = self._url_pull_request_comment(project_key, repository_slug, pull_request_id, task_id)
+        return self.put(url, data={"version": task_version, "state": state})
+
     def decline_pull_request(self, project_key, repository_slug, pr_id, pr_version):
         """
         Decline a pull request.
@@ -2564,7 +2601,9 @@ class Bitbucket(BitbucketBase):
 
     def add_task(self, anchor, text):
         """
-        Add task to the comment
+        Add task to the comment using the legacy tasks API.
+        The tasks API is deprecated since Bitbucket Server 7.2 and shows the text
+        without line breaks. Use ``add_pull_request_task`` on 7.2 and later.
         :param anchor: ID of the comment,
         :param text: task text
         :return:
