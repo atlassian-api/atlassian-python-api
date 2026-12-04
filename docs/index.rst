@@ -279,6 +279,7 @@ Add a connection:
    bitbucket
    bamboo
    service_desk
+   portfolio
     xray
     yogi
    cloud_admin
