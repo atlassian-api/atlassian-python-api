@@ -690,6 +690,22 @@ the use case.
     for fork in repository.each_fork():
         print(fork.name)
 
+    # Configure merge checks and merge conditions of a branch (the branch permission dialog).
+    # None leaves a check unchanged, False/0 removes it, True or a count adds or updates it.
+    repository.branch_restrictions.set_merge_checks(
+        branch_pattern="main",
+        approvals=2,
+        default_reviewer_approvals=1,
+        no_changes_requested=True,
+        tasks_completed=True,
+        passing_builds=1,
+        reset_changes_requested_on_change=True,
+        auto_merge_when_builds_pass=False,
+    )
+
+    # Any restriction kind from BranchRestrictions.KINDS can also be created directly
+    repository.branch_restrictions.create("require_commits_behind", branch_pattern="main", value=10)
+
     # Get a list of deployment environments from a repository
     repository.deployment_environments.each()
 
