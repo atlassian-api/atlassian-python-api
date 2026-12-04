@@ -555,50 +555,65 @@ Pull Request management
     # Legacy tasks API, deprecated since 7.2: line breaks are not shown
     bitbucket.add_task(comment_id, "Task text")
 
-Conditions-Reviewers management
--------------------------------
+Default reviewers
+-----------------
+
+On Bitbucket Server/Data Center, default reviewers are configured as
+**conditions**: pull requests from a source branch matcher to a target branch
+matcher get the listed reviewers, and the condition can require a number of
+approvals. Conditions exist on a project (inherited by its repositories) and on
+a single repository. The methods below wrap
+``rest/default-reviewers/1.0`` and are therefore named after conditions.
+Bitbucket Cloud uses a flat list of reviewers instead, see the Cloud example
+at the end of this section.
+
+A condition looks like this. Matcher types are ``ANY_REF``, ``BRANCH``,
+``PATTERN`` and ``MODEL_BRANCH``/``MODEL_CATEGORY`` (branching model);
+reviewers are user ids:
 
 .. code-block:: python
 
-    # Get all project conditions with reviewers list for specific project
+    condition = {
+        "sourceMatcher": {"id": "any", "type": {"id": "ANY_REF"}},
+        "targetMatcher": {"id": "refs/heads/master", "type": {"id": "BRANCH"}},
+        "reviewers": [{"id": 12}, {"id": 34}],
+        "requiredApprovals": 1,
+    }
+
+.. code-block:: python
+
+    # Project conditions: apply to every repository of the project
     bitbucket.get_project_conditions(project_key)
-
-    # Get a project condition with reviewers list for specific project
     bitbucket.get_project_condition(project_key, id_condition)
+    created = bitbucket.create_project_condition(project_key, condition)
+    bitbucket.update_project_condition(project_key, condition, created["id"])
+    bitbucket.delete_project_condition(project_key, created["id"])
 
-    # Create project condition with reviewers for specific project
-    # :example condition: '{"sourceMatcher":{"id":"any","type":{"id":"ANY_REF"}},"targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},"reviewers":[{"id": 12}],"requiredApprovals":"0"}'
-    bitbucket.create_project_condition(project_key, condition)
-
-    # Update a project condition with reviewers for specific project
-    # :example condition: '{"sourceMatcher":{"id":"any","type":{"id":"ANY_REF"}},"targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},"reviewers":[{"id": 12}],"requiredApprovals":"0"}'
-    bitbucket.update_project_condition(project_key, condition, id_condition)
-
-    # Delete a project condition for specific project
-    bitbucket.delete_project_condition(project_key, id_condition)
-
-    # Get all repository conditions with reviewers list for specific repository in project
-    bitbucket.get_repo_conditions(project_key, repo_key)
-
-    # Get repository conditions with reviewers list only only conditions type PROJECT for specific repository in project
-    bitbucket.get_repo_project_conditions(project_key, repo_key)
-
-    # Get repository conditions with reviewers list only conditions type REPOSITORY for specific repository in project
-    bitbucket.get_repo_repo_conditions(project_key, repo_key)
-
-    # Get a project condition with reviewers list for specific repository in project
+    # Repository conditions
+    bitbucket.get_repo_conditions(project_key, repo_key)          # inherited project conditions + own conditions
+    bitbucket.get_repo_project_conditions(project_key, repo_key)  # only the inherited project conditions
+    bitbucket.get_repo_repo_conditions(project_key, repo_key)     # only the repository's own conditions
     bitbucket.get_repo_condition(project_key, repo_key, id_condition)
+    created = bitbucket.create_repo_condition(project_key, repo_key, condition)
+    bitbucket.update_repo_condition(project_key, repo_key, condition, created["id"])
+    bitbucket.delete_repo_condition(project_key, repo_key, created["id"])
 
-    # Create project condition with reviewers for specific repository in project
-    # :example condition: '{"sourceMatcher":{"id":"any","type":{"id":"ANY_REF"}},"targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},"reviewers":[{"id": 12}],"requiredApprovals":"0"}'
-    bitbucket.create_repo_condition(project_key, repo_key, condition)
+    # Default reviewers Bitbucket would add to a pull request between two branches
+    reviewers = bitbucket.get_required_reviewers_for_pull_request(
+        source_project, source_repo, dest_project, dest_repo,
+        "refs/heads/feature/x", "refs/heads/master",
+    )
+    print([reviewer["name"] for reviewer in reviewers])
 
-    # Update a project condition with reviewers for specific repository in project
-    # :example condition: '{"sourceMatcher":{"id":"any","type":{"id":"ANY_REF"}},"targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},"reviewers":[{"id": 12}],"requiredApprovals":"0"}'
-    bitbucket.update_repo_condition(project_key, repo_key, condition, id_condition)
+On Bitbucket Cloud, use the repository object model:
 
-    # Delete a project condition for specific repository in project
-    bitbucket.delete_repo_condition(project_key, repo_key, id_condition)
+.. code-block:: python
+
+    repository = cloud.repositories.get(workspace, repository_slug)
+    repository.default_reviewers.add(account_id)
+    for reviewer in repository.default_reviewers.each():
+        print(reviewer.display_name)
+    repository.default_reviewers.get(account_id).delete()
 
 For Bitbucket Server/Data Center, administrators can inspect cluster node
 information with the legacy client:
