@@ -126,6 +126,16 @@ class Ref(BitbucketCloudBase):
         """Commit hash."""
         return self.get_data("target")["hash"]
 
+    def _get_user(self, author):
+        """User object of a commit author or tagger, None if it isn't linked to a Bitbucket account."""
+        user = (author or {}).get("user")
+        if user is None:
+            return None
+        if user["type"] == "app_user":
+            # If the author is an app user, return an AppUser instance
+            return AppUser(None, user, **self._new_session_args)
+        return User(None, user)
+
 
 class Branch(Ref):
     """
@@ -140,11 +150,8 @@ class Branch(Ref):
 
     @property
     def author(self):
-        """User object of the author."""
-        if self.get_data("author")["type"] == "app_user":
-            # If the author is an app user, return an AppUser instance
-            return AppUser(None, self.get_data("author"), **self._new_session_args)
-        return User(None, self.get_data("author"))
+        """User object of the author of the latest commit, None if the author isn't linked to a Bitbucket account."""
+        return self._get_user(self.get_data("target").get("author"))
 
 
 class Tag(Ref):
@@ -160,5 +167,5 @@ class Tag(Ref):
 
     @property
     def author(self):
-        """User object of the author."""
-        return User(None, self.get_data("tagger"))
+        """User object of the tagger, None if the tagger isn't linked to a Bitbucket account."""
+        return self._get_user(self.get_data("tagger"))

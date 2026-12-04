@@ -98,11 +98,14 @@ class Commit(BitbucketCloudBase):
 
     @property
     def author(self):
-        """User object of the author."""
-        if self.get_data("author")["type"] == "app_user":
+        """User object of the author, None if the author isn't linked to a Bitbucket account."""
+        user = self.get_data("author").get("user")
+        if user is None:
+            return None
+        if user["type"] == "app_user":
             # If the author is an app user, return an AppUser instance
-            return AppUser(None, self.get_data("author").get("user"), **self._new_session_args)
-        return User(None, self.get_data("author").get("user"))
+            return AppUser(None, user, **self._new_session_args)
+        return User(None, user)
 
     def parents(self):
         """Return a generator object of parent commits."""
