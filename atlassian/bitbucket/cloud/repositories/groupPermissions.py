@@ -9,7 +9,7 @@ class GroupPermissions(BitbucketCloudBase):
 
     def __get_object(self, data):
         return GroupPermission(
-            self.url,
+            self.url_joiner(self.url, data["group"]["slug"]),
             data,
             **self._new_session_args
         )  # fmt: skip
