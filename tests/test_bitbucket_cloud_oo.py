@@ -153,6 +153,59 @@ class TestBasic:
         assert ref.name == "fix#123"
         assert ref.hash == "1fbd047cd99a"
 
+    @pytest.mark.parametrize(
+        "author, user_class",
+        [
+            (
+                {
+                    "type": "author",
+                    "raw": "User01 <user01@example.com>",
+                    "user": {"type": "user", "display_name": "User01DisplayName"},
+                },
+                User,
+            ),
+            (
+                {
+                    "type": "author",
+                    "raw": "Bitbucket Pipelines <pipelines@example.com>",
+                    "user": {"type": "app_user", "display_name": "Bitbucket Pipelines"},
+                },
+                AppUser,
+            ),
+            ({"type": "author", "raw": "CI Bot <ci@example.com>"}, None),
+        ],
+        ids=["user", "app_user", "unlinked"],
+    )
+    @pytest.mark.parametrize(
+        "make_object",
+        [
+            lambda author: RepositoryCommit(
+                {"type": "commit", "hash": "1fbd047cd99a", "author": author}, **CLOUD._new_session_args
+            ),
+            lambda author: Branch(
+                {
+                    "type": "branch",
+                    "name": "main",
+                    "target": {"type": "commit", "hash": "1fbd047cd99a", "author": author},
+                },
+                **CLOUD._new_session_args,
+            ),
+            lambda author: Tag(
+                {"type": "tag", "name": "v1.0", "tagger": author, "target": {"type": "commit", "hash": "1fbd047cd99a"}},
+                **CLOUD._new_session_args,
+            ),
+        ],
+        ids=["commit", "branch", "tag"],
+    )
+    def test_commit_branch_tag_author(self, make_object, author, user_class):
+        result = make_object(author).author
+
+        if user_class is None:
+            assert result is None
+        else:
+            assert isinstance(result, user_class)
+            assert result.display_name == author["user"]["display_name"]
+
     def test_repository_commits_each_uses_paged_commit_data(self, monkeypatch):
         repository = CLOUD.workspaces.get("TestWorkspace1").repositories.get("testrepository1")
         commits = repository.commits
