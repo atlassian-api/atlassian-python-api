@@ -562,6 +562,44 @@ Manage issues
     field_name = "Custom Field"
     jira.get_autocomplete_suggestion(field_name, field_value=None, predicate_name=None, predicate_value=None)
 
+Dates, times and time zones
+---------------------------
+
+Jira returns date-time fields (``created``, ``updated``, ``resolutiondate``,
+worklog ``started``, custom date-time fields, ...) as ISO-8601 strings with the
+offset of the Jira instance (Server/Data Center) or of the site default time
+zone (Cloud), e.g. ``2024-07-08T10:15:30.000+0300``. The time zone in the
+user's profile is applied only to the user interface and to the display
+strings of ``expand="renderedFields"``; the library returns the values
+unchanged.
+
+The value is the correct point in time, so it can be converted to the user's
+time zone, which ``myself()`` returns as an IANA name such as
+``Europe/Berlin``:
+
+.. code-block:: python
+
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    user_tz = ZoneInfo(jira.myself()["timeZone"])
+
+    def to_user_tz(value):
+        # Jira omits the milliseconds in some fields
+        for fmt in ("%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S%z"):
+            try:
+                return datetime.strptime(value, fmt).astimezone(user_tz)
+            except ValueError:
+                pass
+        raise ValueError(f"Not a Jira date-time: {value!r}")
+
+    issue = jira.issue("ABC-1", fields="created,updated")
+    print(to_user_tz(issue["fields"]["created"]))
+
+On Python 3.11 and later, ``datetime.fromisoformat(value)`` parses these values
+as well. Date-only fields such as ``duedate`` (``2024-07-08``) have no time and
+no time zone.
+
 Epic Issues
 -------------
 
