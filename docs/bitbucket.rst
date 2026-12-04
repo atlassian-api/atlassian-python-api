@@ -667,6 +667,15 @@ the use case.
     # List directory entries at a branch, tag, or commit SHA
     source_entries = repository.get_source_directory("main", "src")["values"]
 
+    # Commit text or binary files, optionally deleting others, and get the new commit hash
+    commit_hash = repository.commit_files(
+        {"newfile.txt": "Contents of the new file", "img/logo.png": open("logo.png", "rb")},
+        message="ABC-123 doing stuff",
+        branch="feature/abc-123",
+        author="Jane Doe <jane@example.com>",
+        delete=["old.txt"],
+    )
+
     # Get a list of deployment environments from a repository
     repository.deployment_environments.each()
 

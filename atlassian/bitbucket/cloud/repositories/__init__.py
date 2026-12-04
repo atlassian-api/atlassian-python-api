@@ -414,6 +414,53 @@ class Repository(BitbucketCloudBase):
             endpoint = f"{endpoint}/{source_path}"
         return self.get(endpoint)
 
+    def commit_files(self, files=None, message=None, branch=None, author=None, parent=None, delete=None):
+        """Create a commit that adds, updates or deletes files.
+
+        :param files: dict: repository-relative path -> new content (str, bytes or a binary file object).
+        :param message: string (default is None): The commit message.
+        :param branch: string (default is None): The branch to commit to. A new branch is created
+                                                 when it does not exist. Default: the main branch.
+        :param author: string (default is None): ``"Name <email>"``. Default: the authenticated user.
+        :param parent: string (default is None): Hash of the parent commit. On an existing branch
+                                                 Bitbucket answers 409 when it is not the branch head.
+        :param delete: list (default is None): Repository-relative paths to delete.
+
+        :return: The hash of the new commit, or None if Bitbucket did not report it.
+
+        API docs:
+        https://developer.atlassian.com/cloud/bitbucket/rest/api-group-source/#api-repositories-workspace-repo-slug-src-post
+        """
+        if not files and not delete and branch is None:
+            raise ValueError("files, delete or branch is required")
+        if isinstance(delete, str):
+            raise TypeError("delete must be a list of paths")
+        data = {}
+        for key, value in (
+            ("message", message),
+            ("branch", branch),
+            ("author", author),
+            ("parents", parent),
+            ("files", list(delete) if delete else None),
+        ):
+            if value is not None:
+                data[key] = value
+
+        # The field name is the file path. A leading slash keeps a file called
+        # e.g. "message" from being read as the commit message.
+        uploads = {}
+        for path, content in (files or {}).items():
+            if isinstance(content, str):
+                content = content.encode("utf-8")
+            uploads["/" + path.lstrip("/")] = (path.lstrip("/").rsplit("/", 1)[-1], content)
+
+        if uploads:
+            response = self.post("src", data=data, files=uploads, advanced_mode=True)
+        else:
+            response = self.post("src", data=data, headers=self.form_token_headers, advanced_mode=True)
+        location = response.headers.get("Location")
+        return location.rstrip("/").rsplit("/", 1)[-1] if location else None
+
     @property
     def branch_restrictions(self):
         """The repository branch restrictions"""
