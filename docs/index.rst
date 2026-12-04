@@ -62,7 +62,12 @@ Add a connection:
 Other authentication methods
 ----------------------------
 
-Further authentication methods are available. For example OAuth can be used:
+Further authentication methods are available. For example OAuth 1.0a
+(application links on Jira, Confluence and Bitbucket Server/Data Center)
+can be used. Requests are signed with RSA-SHA1, as application links
+require; ``key_cert`` is the PEM private key of the consumer. RSA signing
+needs extra packages, install them with
+``pip install 'atlassian-python-api[oauth]'``:
 
 .. code-block:: python
 

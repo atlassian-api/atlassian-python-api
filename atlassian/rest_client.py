@@ -29,10 +29,8 @@ else:
 
 from atlassian.typehints import T_resp_json
 
-try:
-    from oauthlib.oauth1.rfc5849 import SIGNATURE_RSA_SHA512 as SIGNATURE_RSA
-except ImportError:
-    from oauthlib.oauth1 import SIGNATURE_RSA
+# Jira, Confluence and Bitbucket application links sign OAuth 1.0a requests with RSA-SHA1.
+from oauthlib.oauth1 import SIGNATURE_RSA
 
 from requests import HTTPError, Response, Session
 from requests.auth import AuthBase
@@ -152,7 +150,9 @@ class AtlassianRestAPI(object):
         :param api_version: Version of the API to use. Defaults to "latest".
         :param verify_ssl: Turn on / off SSL verification. Defaults to True.
         :param session: Pass an existing Python requests session object. Defaults to None.
-        :param oauth: oauth. Defaults to None.
+        :param oauth: OAuth 1.0a dictionary with "access_token", "access_token_secret", "consumer_key"
+            and "key_cert" (the private key). Requests are signed with RSA-SHA1, as Atlassian
+            application links require; set "signature_method" to override. Defaults to None.
         :param oauth2: oauth2. Defaults to None.
         :param cookies: Cookies to send with the request. Defaults to None.
         :param advanced_mode: Return results in advanced mode. Defaults to None.
