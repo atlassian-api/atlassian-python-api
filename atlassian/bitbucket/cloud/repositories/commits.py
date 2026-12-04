@@ -1,5 +1,7 @@
 # coding=utf-8
 
+import warnings
+
 from ..base import BitbucketCloudBase
 from ..common.builds import Build
 from ..common.comments import Comment
@@ -20,13 +22,14 @@ class Commits(BitbucketCloudBase):
         Return the list of commits in this repository.
 
         :param top: string: Hash of commit to get the history for.
-        :param q: string: Legacy query expression. Bitbucket Cloud does not
-                          support arbitrary ``q`` filtering for commits; it is
-                          retained for compatibility and passed to the API.
+        :param q: string: Deprecated. The commits endpoint does not support ``q``: Bitbucket ignores it
+                          and returns every commit, so passing it emits a DeprecationWarning. Filter with
+                          ``include``, ``exclude`` and ``path``, or filter the returned commits, e.g. by
+                          ``commit.date``. It is still sent for compatibility.
         :param sort: string: Name of a response property to sort results.
                              See https://developer.atlassian.com/bitbucket/api/2/reference/meta/filtering for details.
-        :param include: string: Commit or ref to include in the history.
-        :param exclude: string: Commit or ref to exclude from the history.
+        :param include: string or list: Commits or refs to include in the history.
+        :param exclude: string or list: Commits or refs to exclude from the history.
         :param path: string: File path used to filter commits.
 
         :return: A generator for the Commit objects
@@ -38,6 +41,12 @@ class Commits(BitbucketCloudBase):
         if sort is not None:
             params["sort"] = sort
         if q is not None:
+            warnings.warn(
+                "Bitbucket Cloud ignores q on the commits endpoint and returns every commit. "
+                "Use include, exclude and path, or filter the returned commits (e.g. by commit.date).",
+                DeprecationWarning,
+                stacklevel=2,
+            )
             params["q"] = q
         if include is not None:
             params["include"] = include
