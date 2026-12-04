@@ -1567,14 +1567,17 @@ class Bitbucket(BitbucketBase):
 
         The authenticated user must have REPO_WRITE permission for the context repository to call this resource.
 
+        On Bitbucket Cloud (``cloud=True``) ``project_key`` is the workspace, ``start_point`` must be
+        a commit hash (preferably the full hash) and ``message`` is not supported.
+
         :param project_key: The project matching the projectKey supplied in the resource path as shown in URL.
         :type project_key: str
         :param repository_slug: Name of repository where branch is created (i.e. "my_repo").
         :param name: Name of branch to create (i.e. "my_branch").
         :type name: str
-        :param start_point: Name of branch to branch from.
+        :param start_point: Name of branch to branch from (commit hash on Bitbucket Cloud).
         :type start_point: str
-        :param message: Branch message.
+        :param message: Branch message (Server/Data Center only).
         :type message: str
         :return:
             200 - application/json (repository)
@@ -1582,6 +1585,9 @@ class Bitbucket(BitbucketBase):
             404 - application/json (errors)
         :rtype: requests.Response
         """
+        if self.cloud:
+            url = self.resource_url(f"repositories/{project_key}/{repository_slug}/refs/branches")
+            return self.post(url, data={"name": name, "target": {"hash": start_point}})
         url = self._url_repo_branches(project_key, repository_slug)
         data = {"name": name, "startPoint": start_point, "message": message}
         return self.post(url, data=data)
