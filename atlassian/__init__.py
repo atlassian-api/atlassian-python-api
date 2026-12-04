@@ -2,6 +2,7 @@
 Atlassian Python API
 """
 
+from .async_client import AsyncClient
 from .bamboo import Bamboo
 from .bitbucket import Bitbucket
 from .bitbucket import Bitbucket as Stash
@@ -32,6 +33,7 @@ def create_confluence(url, *args, api_version=1, **kwargs):
 
 
 __all__ = [
+    "AsyncClient",
     "Confluence",
     "ConfluenceBase",
     "ConfluenceCloud",

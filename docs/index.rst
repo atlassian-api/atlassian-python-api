@@ -285,6 +285,7 @@ Add a connection:
    bamboo
    service_desk
    portfolio
+   async
     xray
     yogi
    cloud_admin
