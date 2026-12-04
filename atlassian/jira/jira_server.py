@@ -2572,20 +2572,27 @@ class Jira(AtlassianRestAPI):
         fields.pop("issuekey", None)
         return self.issue_update(issue_key, fields)
 
-    def issue_add_comment(self, issue_key: str, comment: str, visibility: Optional[dict] = None):
+    def issue_add_comment(self, issue_key: str, comment: str, visibility: Optional[dict] = None, pin: bool = False):
         """
         Add comment into Jira issue
         :param issue_key:
         :param comment:
         :param visibility: OPTIONAL
-        :return:
+        :param pin: OPTIONAL: pin the new comment to the top of the issue, see issue_pin_comment
+            (Jira Data Center versions with pinned comments). The comment is created first; if pinning
+            fails the error is raised and the comment stays unpinned.
+        :return: the created comment
         """
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_key}/comment"
         data: dict = {"body": comment}
         if visibility:
             data["visibility"] = visibility
-        return self.post(url, data=data)
+        created = self.post(url, data=data)
+        if pin:
+            comment_data = created.json() if self.advanced_mode else created
+            self.issue_pin_comment(issue_key, comment_data["id"])
+        return created
 
     def issue_edit_comment(
         self,
@@ -2614,7 +2621,8 @@ class Jira(AtlassianRestAPI):
 
     def issue_pin_comment(self, issue_key: str, comment_id: T_id) -> T_resp_json:
         """
-        Pin a comment on a Jira issue
+        Pin a comment to the top of a Jira issue (Data Center versions with pinned comments;
+        Jira Cloud has no REST endpoint for this).
         :param issue_key: str
         :param comment_id: int or str
         :return:
