@@ -15,7 +15,9 @@ single_permission = bitbucket.set_branches_permissions(
     matcher_value="master",
     permission_type="no-deletes",
     repository_slug="repository_name",
-    except_users=["user1", "user2"],
+    except_users=["user1", "user2"],  # list of user names (slugs)
+    except_groups=["release-managers"],  # list of group names
+    except_access_keys=[123],  # list of SSH access key ids
 )
 print(single_permission)
 pid = single_permission.json().get("id")

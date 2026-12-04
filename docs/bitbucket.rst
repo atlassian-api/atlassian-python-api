@@ -266,6 +266,10 @@ Manage repositories
     # Delete a repository (DANGER!)
     bitbucket.delete_repo(project_key, repository_slug)
 
+    # Bitbucket Server/Data Center: watch or stop watching a repository
+    bitbucket.watch_repo(project_key, repository_slug)
+    bitbucket.unwatch_repo(project_key, repository_slug)
+
     # Fork repo inside same project
     fork_repository(project_key, repository_slug, new_repository_slug)
 
@@ -374,6 +378,10 @@ Manage code
     # Reply to a comment of a pull request
     bitbucket.add_pull_request_comment(project, repository, pull_request_id, text, parent_id=None)
 
+    # Bitbucket Cloud (cloud=True): the same call sends {"content": {"raw": text}}
+    bitbucket = Bitbucket(url="https://api.bitbucket.org", username=username, password=app_password, cloud=True)
+    bitbucket.add_pull_request_comment(workspace, repository, pull_request_id, text)
+
     # Get required reviewers for PR creation
     bitbucket.get_required_reviewers_for_pull_request(source_project, source_repo, dest_project, dest_repo, source_branch, dest_branch)
 
@@ -388,6 +396,10 @@ Manage code
 
     # Create a new pull request between two branches with required reviewers.
     bitbucket.open_pull_request(source_project, source_repo, dest_project, dest_repo, source_branch, destination_branch, title, description, include_required_reviewers=True)
+
+    # Edit title, description, reviewers or target branch of a pull request (Server/Data Center).
+    # Omitted fields keep their current value; the current version is fetched unless given.
+    bitbucket.edit_pull_request(project, repository, pull_request_id, title="New title", reviewers=['name1', 'name2'], destination_branch='develop')
 
     # Delete a pull request
     bitbucket.delete_pull_request(project, repository, pull_request_id, pull_request_version)
@@ -410,7 +422,7 @@ Manage code
     # Get diff
     bitbucket.get_diff(project, repository, path, hash_oldest, hash_newest)
 
-    # Get commit list from repo
+    # Get commit list from repo; limit caps the total number of returned commits
     bitbucket.get_commits(project, repository, hash_oldest, hash_newest, limit=99999)
 
     # Get change log between 2 refs
@@ -423,6 +435,28 @@ Manage code
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
     """
 
+    # Bitbucket Server/Data Center: browse a directory or a file (all pages are followed)
+    # Returns {"type": "DIRECTORY" | "FILE", "entries": [...], "lines": [...]}
+    listing = bitbucket.browse(project, repository, path="src", at="refs/heads/master")
+    for entry in listing["entries"]:
+        print(entry["type"], entry["path"]["toString"])
+
+    # Get the text content of a file; raises ApiNotFoundError for a missing path
+    # and ApiValueError when the path is a directory
+    text = bitbucket.get_file(project, repository, "src/app.py", at="master")
+
+    # Create or update a file with a commit on the given branch. content may be str, bytes or a binary file.
+    # Raises ApiConflictError (409) when source_commit_id is stale.
+    commit = bitbucket.set_file(project, repository, "src/app.py", text, branch="master",
+                                message="Update app", source_commit_id=last_commit_id)
+
+    # Get commit comments (generator over all pages)
+    for comment in bitbucket.get_commit_comments(project, repository, commit_id):
+        print(comment["text"])
+
+    # Add a comment to a commit
+    bitbucket.add_commit_comment(project, repository, commit_id, "Looks good")
+
 Branch permissions
 ------------------
 
@@ -430,6 +464,20 @@ Branch permissions
 
     # Set branches permissions
     bitbucket.set_branches_permissions(project_key, multiple_permissions=False, matcher_type=None, matcher_value=None, permission_type=None, repository_slug=None, except_users=[], except_groups=[], except_access_keys=[], start=0, limit=25)
+
+    # Prevent deletion of master for everyone except the listed users, groups and access keys.
+    # except_users: list of user names (slugs), except_groups: list of group names,
+    # except_access_keys: list of SSH access key ids (int). Each must be a list, not a bare string.
+    bitbucket.set_branches_permissions(
+        "PROJECT_KEY",
+        matcher_type="branch",
+        matcher_value="master",
+        permission_type="no-deletes",
+        repository_slug="repository_slug",
+        except_users=["jsmith", "admin"],
+        except_groups=["release-managers"],
+        except_access_keys=[123],
+    )
 
     # Delete a single branch permission by permission id
     bitbucket.delete_branch_permission(project_key, permission_id, repository_slug=None)

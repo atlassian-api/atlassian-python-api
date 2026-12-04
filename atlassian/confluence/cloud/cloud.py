@@ -523,20 +523,25 @@ class ConfluenceCloud(
 
         API Version: 2 (Cloud only)
 
-        Compatibility: This method is equivalent to update_page in v1, but requires
-        the version number and uses a simplified body format. The v2 update requires
-        at least one field (title, body, or status) to be provided.
+        Compatibility: This method is equivalent to update_page in v1, but uses a
+        simplified body format. The v2 endpoint requires ``id``, ``status``, ``title``,
+        ``body`` and ``version`` in every request; any of ``status``, ``title``, ``body``
+        or ``version`` that is not passed is taken from the current page, which is
+        fetched once. No extra request is made when all four are passed.
 
         Args:
             page_id: The ID of the page to update
-            title: (optional) The new title of the page
-            body: (optional) The new content of the page
+            title: (optional) The new title of the page. Defaults to the current title.
+            body: (optional) The new content of the page. Defaults to the current body,
+                  fetched in ``body_format`` ('storage' when ``body_format`` is 'wiki').
             body_format: (optional) The format of the body. Default is 'storage'.
                          Valid values: 'storage', 'atlas_doc_format', 'wiki'
             status: (optional) The new status of the page.
-                    Valid values: 'current', 'draft', 'archived'
-            version: (optional) The version number for concurrency control
-                     If not provided, the current version will be incremented
+                    Valid values: 'current', 'draft', 'archived'.
+                    Defaults to the current status of the page ('current' if unknown).
+            version: (optional) The page's current version number. The request sends
+                     ``version + 1`` as the new version. If not provided, the current
+                     version number is read from the page.
             representation: (optional) The content representation - used only for wiki format.
                            Valid value: 'wiki'
             parent_id: (optional) The ID of the new parent page. Moves the page under
@@ -561,26 +566,35 @@ class ConfluenceCloud(
         if body_format == "wiki" and representation != "wiki":
             raise ValueError("representation must be 'wiki' when body_format is 'wiki'")
 
-        # First, get the current page to get its version
-        if version is None:
-            current_page = self.get_page_by_id(page_id, get_body=False)
-            version = current_page.get("version", {}).get("number", 1)
+        body_data = None
+        if body:
+            body_data = {body_format: {"value": body, "representation": representation or body_format}}
 
-        # Prepare update data
+        # The v2 PUT requires id, status, title, body and version: fill the
+        # missing ones from the current page with a single request.
+        if version is None or not status or not title or body_data is None:
+            # Wiki markup cannot be read back, so keep the current body as storage.
+            current_format = body_format if body_format in ("storage", "atlas_doc_format") else "storage"
+            if body_data is None:
+                current_page = self.get_page_by_id(page_id, body_format=current_format)
+                current_body = (current_page.get("body") or {}).get(current_format) or {}
+                if "value" in current_body:
+                    body_data = {current_format: {"value": current_body["value"], "representation": current_format}}
+            else:
+                current_page = self.get_page_by_id(page_id, get_body=False)
+            if version is None:
+                version = current_page.get("version", {}).get("number", 1)
+            status = status or current_page.get("status") or "current"
+            title = title or current_page.get("title")
+
         data = {
             "id": page_id,
-            "version": {"number": version + 1, "message": "Updated via Python API"},  # Increment the version
+            "status": status,
+            "title": title,
+            "version": {"number": version + 1, "message": "Updated via Python API"},
         }
-
-        # Add optional fields
-        if title:
-            data["title"] = title
-
-        if status:
-            data["status"] = status
-
-        if body:
-            data["body"] = {body_format: {"value": body, "representation": representation or body_format}}
+        if body_data is not None:
+            data["body"] = body_data
 
         if parent_id:
             data["parentId"] = parent_id

@@ -61,8 +61,21 @@ The Request actions
 .. code-block:: python
 
     # Create customer request. ``values_dict`` must contain the fields required
-    # by the request type (for example, summary and description).
-    sd.create_customer_request(service_desk_id, request_type_id, values_dict, raise_on_behalf_of=None, request_participants=None)
+    # by the request type (for example, summary and description). It may be a
+    # dict or a JSON string.
+    sd.create_customer_request(service_desk_id, request_type_id, values_dict, raise_on_behalf_of=None, request_participants=None,
+                               form=None, is_adf_request=None, channel=None)
+
+    # Create customer request and fill the JSM form attached to the request type (Cloud).
+    # ``values_dict`` may be None when ``form`` is provided.
+    sd.create_customer_request(
+        service_desk_id,
+        request_type_id,
+        {"summary": "Laptop request"},
+        form={"answers": {"1": {"text": "MacBook Pro"}, "2": {"choices": ["5"]}, "3": {"date": "2026-12-24"}}},
+        is_adf_request=False,
+        channel="portal",
+    )
 
     # Get customer request by ID
     sd.get_customer_request(issue_id_or_key)

@@ -54,6 +54,14 @@ def _curl_quote(value: str) -> str:
     return "'" + value.replace("'", "'\"'\"'") + "'"
 
 
+def _is_form_urlencoded(headers: Optional[dict]) -> bool:
+    """Return whether ``headers`` declare an ``application/x-www-form-urlencoded`` body."""
+    for key, value in (headers or {}).items():
+        if key.lower() == "content-type" and isinstance(value, str):
+            return value.split(";", 1)[0].strip().lower() == "application/x-www-form-urlencoded"
+    return False
+
+
 def _merge_extra_kwargs_into_params(kwargs: Optional[dict], params: Optional[dict]) -> Optional[dict]:
     """Fold extra keyword arguments into query parameters.
 
@@ -437,6 +445,8 @@ class AtlassianRestAPI(object):
         :return:
         """
         headers = headers or self.default_headers
+        if isinstance(data, (dict, list, tuple)) and _is_form_urlencoded(headers):
+            data = urlencode(data, doseq=True)
         payload = None if data is None else (data if isinstance(data, str) else dumps(data))
         message = "curl --show-error -X {method} -H {headers} {data} {url}".format(
             method=method,
@@ -527,13 +537,17 @@ class AtlassianRestAPI(object):
             url += urlencode((params or {}), safe=",", doseq=True)
         if flags:
             url += ("&" if params or params_already_in_url else "") + "&".join(flags or [])
+        headers = headers or self.default_headers
         json_dump = None
         if files is None:
+            if isinstance(data, (dict, list, tuple)) and _is_form_urlencoded(headers):
+                # A form Content-Type promises ``key=value&...``; JSON here would
+                # be rejected or misread by form endpoints.
+                data = urlencode(data, doseq=True)
             # Only JSON-encode structured payloads; a plain string body is sent as-is.
             data = None if data is None else (data if isinstance(data, str) else dumps(data))
             json_dump = None if json is None else dumps(json)
 
-        headers = headers or self.default_headers
         if files and any(key.lower() == "content-type" for key in headers):
             # ``requests`` builds the multipart/form-data body and its
             # Content-Type (with boundary) itself. Passing the JSON default

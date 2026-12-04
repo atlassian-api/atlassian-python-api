@@ -379,13 +379,15 @@ Manage issues
     # Get status ID from name
     jira.get_status_id_from_name(status_name)
 
-    # Get transition id to status name
+    # Get transition id to status name (matches target status, then transition name;
+    # case-insensitive, surrounding whitespace ignored). Returns None if nothing matches
     jira.get_transition_id_to_status_name(issue_key, status_name)
 
     # Transition issue
     jira.issue_transition(issue_key, status)
 
-    # Set issue status
+    # Set issue status (status_name may be the target status or the transition name);
+    # raises ValueError if no available transition matches
     jira.set_issue_status(issue_key, status_name, fields=None)
 
     # Set issue status by transition_id
@@ -488,8 +490,15 @@ Manage issues
     # Get comments over all issues by ids
     jira.issues_get_comments_by_id(comment_id, [comment_id...])
 
+    # Newest comments by a user across issues (Jira Server/Data Center), newest first.
+    # user=None means the current user; days filters issue update time, not comment time;
+    # text is a case-insensitive regex on the comment body.
+    jira.recent_comments(user=None, days=90, limit=10, text=None, project=None)
+
     # Get change history for an issue
-    jira.get_issue_changelog(issue_key)
+    # On Jira Server/Data Center start/limit are applied to the returned histories;
+    # advanced_mode=True returns the raw requests.Response
+    jira.get_issue_changelog(issue_key, start=None, limit=None, advanced_mode=None)
 
     # Get property keys from an issue
     jira.get_issue_property_keys(issue_key)
@@ -504,12 +513,30 @@ Manage issues
     # Delete issue property
     jira.delete_issue_property(issue_key, property_key)
 
-    # Get worklog for an issue
-    jira.issue_get_worklog(issue_key)
+    # Get one page of worklogs for an issue (startAt, maxResults, total, worklogs)
+    # started_after/started_before are UNIX timestamps in milliseconds (Jira Cloud)
+    jira.issue_get_worklog(issue_key, start=None, limit=None, started_after=None, started_before=None)
+
+    # Get all worklogs for an issue, following the pages
+    jira.issue_get_all_worklogs(issue_key, started_after=None, started_before=None)
 
     # Create a new worklog entry for an issue
     # started is a date string in the format %Y-%m-%dT%H:%M:%S.000+0000%z
     jira.issue_worklog(issue_key, started, time_in_sec)
+
+    # Development information (commits, branches, pull requests, builds) of an issue.
+    # Uses the internal dev-status API of the Jira UI; a key is resolved to the numeric issue id.
+    jira.get_issue_dev_status_summary(issue_key)
+    # application_type: stash (Bitbucket Server/DC), bitbucket, github, githube, gitlab, ...
+    # data_type: repository (commits, default), pullrequest, branch, build
+    jira.get_issue_dev_status_detail(issue_key, application_type, data_type="repository")
+
+    # Example: list the commits linked to an issue from Bitbucket Server/Data Center
+    detail = jira.get_issue_dev_status_detail(issue_key, "stash", data_type="repository")
+    for instance in detail["detail"]:
+        for repository in instance["repositories"]:
+            for commit in repository["commits"]:
+                print(repository["name"], commit["displayId"], commit["message"])
 
     # Scrap regex matches from issue description and comments:
     jira.scrap_regex_from_issue(issue_key, regex)
@@ -545,8 +572,8 @@ Epic Issues
     # Get agile board by filter id
     jira.get_agile_board_by_filter_id(filter_id)
 
-    # Issues within an Epic
-    jira.epic_issues(epic_key)
+    # Issues within an Epic (one page; page with start/limit, filter with jql)
+    jira.epic_issues(epic_key, fields="*all", expand=None, start=0, limit=None, jql=None)
 
     # Returns all epics from the board, for the given board Id.
     # This only includes epics that the user has permission to view.

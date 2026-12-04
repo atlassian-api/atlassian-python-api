@@ -215,6 +215,13 @@ Get page info
     #                   for the resolution status of each comment in the results
     confluence.get_page_by_id(page_id, expand=None, status=None, version=None)
 
+    # Generic content helpers send extra keyword arguments as query parameters
+    # (None values are skipped); request options such as params, headers and advanced_mode are passed through
+    confluence.get_content(content_id, expand='body.storage,version', status='current')
+    confluence.get_content_children(content_id, expand='page', start=0, limit=25)
+    confluence.get_content_descendants(content_id, expand='page')
+    confluence.get_descendant_pages(content_id, limit=50)
+
     # The list of labels on a piece of Content
     confluence.get_page_labels(page_id, prefix=None, start=None, limit=None)
 
@@ -270,6 +277,11 @@ Page actions
 
     # Cloud V2: pass parent_id to move the page under another parent in the same space.
     cloud.update_page(page_id, title=title, body=body, parent_id=parent_id)
+
+    # Cloud V2: status, title, body and version not passed are taken from the current page
+    # (one extra GET). ``version`` is the page's current version; the request sends version + 1.
+    cloud.update_page(page_id, body=body)
+    cloud.update_page(page_id, title=title, body=body, status='current', version=current_version)
 
     # Server/Data Center: retain template macros and replace explicit placeholders.
     confluence.create_page_from_template(

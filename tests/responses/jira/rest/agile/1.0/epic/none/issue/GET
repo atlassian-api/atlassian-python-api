@@ -1,4 +1,4 @@
-responses["fields=*all"] = {
+responses["fields=%2Aall"] = {
     "expand": "schema,names",
     "startAt": 0,
     "maxResults": 50,

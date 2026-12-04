@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import zipfile
+from datetime import datetime
 from json import dumps
 from typing import Any, BinaryIO, Dict, List, Optional, Union, cast
 from warnings import warn
@@ -735,6 +736,170 @@ class Jira(AtlassianRestAPI):
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_id}/comment/{comment_id}"
         return self.get(url)
+
+    def recent_comments(
+        self,
+        user: Optional[str] = None,
+        *,
+        days: int = 90,
+        limit: int = 10,
+        text: Optional[str] = None,
+        project: Optional[str] = None,
+    ) -> List[dict]:
+        """
+        Get the newest comments written by a user across issues.
+
+        Issues are read via one ``search`` request per 100 issues with ``fields=summary,comment,updated``;
+        comment threads are fetched separately only when the search result truncates them.
+        Comments are filtered client-side (JQL has no commenter field on Jira Server).
+
+        :param user: OPTIONAL: login (``name``), user key or display name of the comment author.
+                Default: the current user. A display name matching several accounts raises ``ValueError``.
+        :param days: OPTIONAL: only issues **updated** in the last ``days`` days are searched.
+                This filters issue update time, not comment time. Default: 90.
+        :param limit: OPTIONAL: maximum number of comments to return. Default: 10.
+        :param text: OPTIONAL: case-insensitive regular expression the comment body must match.
+        :param project: OPTIONAL: project key to restrict the search to.
+        :raises ValueError: on invalid arguments or an ambiguous ``user``.
+        :return: list of dicts with ``key``, ``comment_id``, ``created``, ``author``, ``summary``, ``body``
+                and ``url`` (deep link to the comment), newest first.
+        """
+        if self.cloud:
+            raise ValueError("``recent_comments`` method is only available for Jira Server/Data Center")
+        if user is not None and (not isinstance(user, str) or not user.strip()):
+            raise ValueError("user must be a non-empty string or None")
+        for name, value in (("days", days), ("limit", limit)):
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError(f"{name} must be a positive integer, got {value!r}")
+        if project is not None and (
+            not isinstance(project, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", project)
+        ):
+            raise ValueError(f"Invalid project key: {project!r}")
+        pattern = re.compile(text, re.IGNORECASE) if text is not None else None
+
+        identity = self._resolve_comment_author(user)
+        jql = f"updated >= -{days}d"
+        if project is not None:
+            jql += f' AND project = "{project}"'
+        jql += " ORDER BY updated DESC"
+
+        base_url = self.url.rstrip("/")
+        search_url = self.resource_url("search")
+        found: List[tuple] = []
+        seen_ids = set()
+        start = 0
+        while True:
+            page = (
+                self.get(
+                    search_url,
+                    params={"jql": jql, "startAt": start, "maxResults": 100, "fields": "summary,comment,updated"},
+                )
+                or {}
+            )
+            issues = page.get("issues") or []
+            oldest_updated = None
+            for issue in issues:
+                fields = issue.get("fields") or {}
+                updated = fields.get("updated")
+                if updated:
+                    updated_at = self._parse_jira_datetime(updated)
+                    if oldest_updated is None or updated_at < oldest_updated:
+                        oldest_updated = updated_at
+                comment_field = fields.get("comment") or {}
+                comments = comment_field.get("comments") or []
+                if comment_field.get("total", 0) > len(comments):
+                    comments = self._get_all_issue_comments(issue["key"])
+                for comment in comments:
+                    comment_id = str(comment.get("id"))
+                    if comment_id in seen_ids or not self._is_comment_author(comment.get("author"), identity):
+                        continue
+                    body = comment.get("body") or ""
+                    if pattern is not None and not pattern.search(body):
+                        continue
+                    seen_ids.add(comment_id)
+                    found.append(
+                        (
+                            self._parse_jira_datetime(comment["created"]),
+                            {
+                                "key": issue["key"],
+                                "comment_id": comment_id,
+                                "created": comment["created"],
+                                "author": (comment.get("author") or {}).get("displayName"),
+                                "summary": fields.get("summary"),
+                                "body": body,
+                                "url": f"{base_url}/browse/{issue['key']}"
+                                f"?focusedCommentId={comment_id}#comment-{comment_id}",
+                            },
+                        )
+                    )
+            found.sort(key=lambda item: item[0], reverse=True)
+            del found[limit:]
+            start += len(issues)
+            # Issues are sorted by update time and a comment cannot be newer than its issue's update,
+            # so later pages cannot hold a comment newer than the oldest one kept.
+            if len(found) >= limit and oldest_updated is not None and found[-1][0] >= oldest_updated:
+                break
+            if not issues or page.get("isLast") or start >= page.get("total", 0):
+                break
+        return [row for _, row in found]
+
+    def _get_all_issue_comments(self, issue_key: str) -> List[dict]:
+        """
+        Read the whole comment thread of an issue, page by page.
+        :param issue_key: issue key
+        :return: list of comments
+        """
+        url = f"{self.resource_url('issue')}/{issue_key}/comment"
+        comments: List[dict] = []
+        start = 0
+        while True:
+            page = self.get(url, params={"startAt": start, "maxResults": 100}) or {}
+            values = page.get("comments") or []
+            comments.extend(values)
+            start += len(values)
+            if not values or start >= page.get("total", 0):
+                return comments
+
+    def _resolve_comment_author(self, user: Optional[str]) -> dict:
+        """
+        Resolve a login, user key or display name to the identifiers used to match comment authors.
+        :param user: login, key or display name; None for the current user
+        :return: dict with ``name``, ``key`` and ``accountId`` (values may be None)
+        """
+        if user is None:
+            account = self.myself()
+        else:
+            candidates = self.user_find_by_user_string(username=user)
+            if not isinstance(candidates, list):
+                candidates = []
+            exact = [c for c in candidates if user in (c.get("name"), c.get("key"))]
+            if exact:
+                account = exact[0]
+            elif len(candidates) == 1:
+                account = candidates[0]
+            elif candidates:
+                logins = ", ".join(sorted(str(c.get("name")) for c in candidates))
+                raise ValueError(f"User {user!r} is ambiguous, candidate logins: {logins}")
+            else:
+                # Unknown to user search (e.g. deleted user): match the string as a login or key.
+                account = {"name": user, "key": user}
+        return {field: account.get(field) for field in ("name", "key", "accountId")}
+
+    @staticmethod
+    def _is_comment_author(author: Optional[dict], identity: dict) -> bool:
+        if not author:
+            return False
+        return any(value is not None and author.get(field) == value for field, value in identity.items())
+
+    @staticmethod
+    def _parse_jira_datetime(value: str) -> datetime:
+        """
+        Parse a Jira timestamp such as ``2026-11-16T18:37:49.444+0300`` (milliseconds optional).
+        """
+        try:
+            return datetime.strptime(value, "%Y-%m-%dT%H:%M:%S.%f%z")
+        except ValueError:
+            return datetime.strptime(value, "%Y-%m-%dT%H:%M:%S%z")
 
     """
     Comments properties
@@ -1521,23 +1686,48 @@ class Jira(AtlassianRestAPI):
         params["updateHistory"] = str(update_history).lower()
         return self.get(url, params=params)
 
-    def epic_issues(self, epic: str, fields: Union[str, list] = "*all", expand: Optional[str] = None):
+    def epic_issues(
+        self,
+        epic: str,
+        fields: Union[str, list] = "*all",
+        expand: Optional[str] = None,
+        start: int = 0,
+        limit: Optional[int] = None,
+        jql: Optional[str] = None,
+    ):
         """
-        Given an epic return all child issues
+        Given an epic return one page of its child issues
         By default, all fields are returned in this get-issue resource
         Cloud Software API
 
+        The response is paginated (Jira returns 50 issues per page by default). To fetch all issues,
+        repeat the call with ``start`` increased by the number of issues received until
+        ``start + len(response["issues"]) >= response["total"]``.
+
         :param epic: str
-        :param fields: list of fields, for example: ['priority', 'summary', 'customfield_10007']
+        :param fields: list of fields, for example: ['priority', 'summary', 'customfield_10007'],
+                       or a comma-separated string
         :param expand: str: A comma-separated list of the parameters to expand.
+        :param start: int: The index of the first issue to return (startAt). Base index: 0.
+        :param limit: int, optional: The maximum number of issues to return per page (maxResults).
+                      Defaults to the server default (50).
+        :param jql: str, optional: JQL to filter the issues of the epic.
         :returns: Issues within the epic
-        :rtype: list
+        :rtype: dict
         """
         base_url = self.resource_url("epic", api_root="rest/agile", api_version="1.0")
-        url = f"{base_url}/{epic}/issue?fields={fields}"
+        url = f"{base_url}/{epic}/issue"
         params: dict = {}
+        if fields:
+            params["fields"] = fields if isinstance(fields, str) else ",".join(fields)
         if expand:
             params["expand"] = expand
+        if start:
+            params["startAt"] = start
+        if limit is not None:
+            params["maxResults"] = limit
+        if jql:
+            params["jql"] = jql
         return self.get(url, params=params)
 
     def bulk_issue(
@@ -1688,27 +1878,54 @@ class Jira(AtlassianRestAPI):
         url = f"{base_url}/{key}/editmeta"
         return self.get(url)
 
-    def get_issue_changelog(self, issue_key: str, start: Optional[int] = None, limit: Optional[int] = None):
+    def get_issue_changelog(
+        self,
+        issue_key: str,
+        start: Optional[int] = None,
+        limit: Optional[int] = None,
+        advanced_mode: Optional[bool] = None,
+    ):
         """
         Get issue related change log
+        On Jira Cloud the paged ``issue/{key}/changelog`` resource is used and the page is returned as is.
+        On Jira Server/Data Center the changelog is read with ``expand=changelog`` (not paged by Jira);
+        ``start`` and ``limit`` are applied to its ``histories``.
         :param issue_key:
         :param start: start index, usually 0
         :param limit: limit of the results, usually 50
-        :return:
+        :param advanced_mode: Return the raw response for this call only. When None (default),
+                              the client-level ``advanced_mode`` decides. In advanced mode the
+                              ``requests.Response`` is returned unchanged on Cloud and Server
+                              (on Server it is the issue response with the expanded changelog).
+        :return: changelog page (``startAt``, ``maxResults``, ``total`` and ``values``/``histories``)
         """
         base_url = self.resource_url("issue")
-        params: dict = {}
-        if start:
-            params["startAt"] = start
-        if limit:
-            params["maxResults"] = limit
+        get_kwargs: dict = {}
+        if advanced_mode is not None:
+            get_kwargs["advanced_mode"] = advanced_mode
 
         if self.cloud:
+            params: dict = {}
+            if start:
+                params["startAt"] = start
+            if limit:
+                params["maxResults"] = limit
             url = f"{base_url}/{issue_key}/changelog"
-            return self.get(url, params=params)
-        else:
-            url = f"{base_url}/{issue_key}?expand=changelog"
-            return self._get_response_content(url, fields=[("changelog", params)])
+            return self.get(url, params=params, **get_kwargs)
+
+        url = f"{base_url}/{issue_key}"
+        response = self.get(url, params={"expand": "changelog"}, **get_kwargs)
+        if self.advanced_mode or advanced_mode:
+            return response
+        changelog = (response or {}).get("changelog") or {}
+        if start is None and limit is None:
+            return changelog
+        begin = start or 0
+        end = None if limit is None else begin + limit
+        changelog = dict(changelog, startAt=begin, histories=(changelog.get("histories") or [])[begin:end])
+        if limit is not None:
+            changelog["maxResults"] = limit
+        return changelog
 
     def get_changelogs_bulk(
         self,
@@ -1768,17 +1985,75 @@ class Jira(AtlassianRestAPI):
             data["comment"] = comment
         return self.issue_add_json_worklog(key=key, worklog=data)
 
-    def issue_get_worklog(self, issue_id_or_key: str):
+    def issue_get_worklog(
+        self,
+        issue_id_or_key: str,
+        start: Optional[int] = None,
+        limit: Optional[int] = None,
+        started_after: Optional[int] = None,
+        started_before: Optional[int] = None,
+    ):
         """
-        Returns all work logs for an issue.
+        Returns one page of work logs for an issue.
+        The response contains ``startAt``, ``maxResults``, ``total`` and ``worklogs``;
+        use ``issue_get_all_worklogs`` to collect every page.
         Note: Work logs won't be returned if the Log work field is hidden for the project.
-        :param issue_id_or_key:
-        :return:
+        :param issue_id_or_key: Issue id or key
+        :param start: OPTIONAL: index of the first work log to return (startAt)
+        :param limit: OPTIONAL: maximum number of work logs to return (maxResults)
+        :param started_after: OPTIONAL: only work logs started on or after this time,
+                              in UNIX milliseconds (startedAfter, Jira Cloud)
+        :param started_before: OPTIONAL: only work logs started before this time,
+                               in UNIX milliseconds (startedBefore, Jira Cloud)
+        :return: the raw worklog page response
         """
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_id_or_key}/worklog"
+        params: dict = {}
+        if start is not None:
+            params["startAt"] = start
+        if limit is not None:
+            params["maxResults"] = limit
+        if started_after is not None:
+            params["startedAfter"] = started_after
+        if started_before is not None:
+            params["startedBefore"] = started_before
 
-        return self.get(url)
+        return self.get(url, params=params)
+
+    def issue_get_all_worklogs(
+        self,
+        issue_id_or_key: str,
+        started_after: Optional[int] = None,
+        started_before: Optional[int] = None,
+    ) -> list:
+        """
+        Returns all work logs for an issue, following the ``startAt`` paging until ``total`` is reached.
+        Note: Work logs won't be returned if the Log work field is hidden for the project.
+        :param issue_id_or_key: Issue id or key
+        :param started_after: OPTIONAL: only work logs started on or after this time,
+                              in UNIX milliseconds (startedAfter, Jira Cloud)
+        :param started_before: OPTIONAL: only work logs started before this time,
+                               in UNIX milliseconds (startedBefore, Jira Cloud)
+        :return: list of work logs
+        """
+        worklogs: list = []
+        while True:
+            page = self.issue_get_worklog(
+                issue_id_or_key,
+                start=len(worklogs),
+                started_after=started_after,
+                started_before=started_before,
+            )
+            if isinstance(page, Response):
+                page = page.json()
+            page = page or {}
+            values = page.get("worklogs") or []
+            worklogs.extend(values)
+            total = page.get("total")
+            if not values or total is None or len(worklogs) >= total:
+                break
+        return worklogs
 
     def issue_archive(self, issue_id_or_key: str, notify_users: Optional[bool] = None):
         """
@@ -1804,6 +2079,65 @@ class Jira(AtlassianRestAPI):
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_id_or_key}/restore"
         return self.put(url)
+
+    def _dev_status_issue_id(self, issue_id_or_key: T_id) -> str:
+        """
+        Resolve the numeric issue id required by the dev-status API.
+        :param issue_id_or_key: Issue id or key
+        :return: numeric issue id as a string
+        """
+        issue_id = str(issue_id_or_key)
+        if issue_id.isdigit():
+            return issue_id
+        issue = self.get_issue(issue_id, fields="id", update_history=False)
+        if isinstance(issue, Response):
+            issue = issue.json()
+        return str(issue["id"])
+
+    def get_issue_dev_status_summary(self, issue_id_or_key: T_id):
+        """
+        Get the development information summary of an issue: the counts of linked
+        repositories (commits), branches, pull requests and builds per application type,
+        as shown in the Development panel of the issue.
+        Note: dev-status is an internal API used by the Jira UI; it is not part of the
+        documented REST API.
+        :param issue_id_or_key: Issue id or key. A key is resolved to its numeric id
+                                with an additional request.
+        :return: dev-status summary
+        """
+        api_root = self.api_root.replace("rest/api", "rest/dev-status")
+        url = self.resource_url("issue/summary", api_root=api_root, api_version="latest")
+        return self.get(url, params={"issueId": self._dev_status_issue_id(issue_id_or_key)})
+
+    def get_issue_dev_status_detail(
+        self,
+        issue_id_or_key: T_id,
+        application_type: str,
+        data_type: str = "repository",
+    ):
+        """
+        Get the development information details of an issue for one application type,
+        e.g. commits (``repository``), ``pullrequest``, ``branch`` or ``build``.
+        Note: dev-status is an internal API used by the Jira UI; it is not part of the
+        documented REST API.
+        :param issue_id_or_key: Issue id or key. A key is resolved to its numeric id
+                                with an additional request.
+        :param application_type: Source of the development information, e.g. ``stash``
+                                 (Bitbucket Server/Data Center), ``bitbucket``, ``github``,
+                                 ``githube`` (GitHub Enterprise), ``gitlab``, ``fecru``.
+                                 The available types are listed in
+                                 ``get_issue_dev_status_summary``.
+        :param data_type: ``repository`` (commits, default), ``pullrequest``, ``branch`` or ``build``
+        :return: dev-status detail
+        """
+        api_root = self.api_root.replace("rest/api", "rest/dev-status")
+        url = self.resource_url("issue/detail", api_root=api_root, api_version="latest")
+        params = {
+            "issueId": self._dev_status_issue_id(issue_id_or_key),
+            "applicationType": application_type,
+            "dataType": data_type,
+        }
+        return self.get(url, params=params)
 
     def issue_field_value(self, key: str, field: str):
         """Perform the Jira issue field value operation.
@@ -2536,17 +2870,27 @@ class Jira(AtlassianRestAPI):
         If there are mandatory fields for the transition, these can be set using a dict in 'fields'.
         For updating screen properties that cannot be set/updated via the fields properties,
         they can set using a dict through 'update'
+        ``status_name`` is matched case-insensitively, ignoring surrounding whitespace, first against
+        the target status of each available transition and then against the transition name.
         Example:
             jira.set_issue_status('MY-123','Resolved',{'myfield': 'myvalue'},
             {"comment": [{"add": { "body": "Issue Comments"}}]})
         :param issue_key: str
-        :param status_name: str
+        :param status_name: str: target status name or transition name
         :param fields: dict, optional
         :param update: dict, optional
+        :raises ValueError: if no available transition matches ``status_name``
         """
+        transitions = self.get_issue_transitions(issue_key)
+        transition_id = self._find_transition_id(transitions, status_name)
+        if transition_id is None:
+            available = ", ".join(f"{t['name']!r} -> {t['to']!r}" for t in transitions) or "none"
+            raise ValueError(
+                f"No transition of issue {issue_key} matches status or transition name {status_name!r}. "
+                f"Available transitions: {available}"
+            )
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_key}/transitions"
-        transition_id = self.get_transition_id_to_status_name(issue_key, status_name)
         data: dict = {"transition": {"id": transition_id}}
         if fields is not None:
             data["fields"] = fields
@@ -3945,17 +4289,24 @@ class Jira(AtlassianRestAPI):
         return self.get(url)
 
     def get_transition_id_to_status_name(self, issue_key: str, status_name: str) -> Optional[int]:
-        """Perform the Jira get transition id to status name operation.
+        """Get the id of the issue transition matching ``status_name``.
 
-        Args:
-            See the method signature for API request parameters.
+        The name is compared case-insensitively, ignoring surrounding whitespace, first against the
+        target status of each available transition and then against the transition name.
 
-        Returns:
-            Decoded Jira REST response.
+        :param issue_key: str
+        :param status_name: str: target status name or transition name
+        :returns: the transition id, or None if no available transition matches
         """
-        for transition in self.get_issue_transitions(issue_key):
-            if status_name.lower() == transition["to"].lower():
-                return int(transition["id"])
+        return self._find_transition_id(self.get_issue_transitions(issue_key), status_name)
+
+    @staticmethod
+    def _find_transition_id(transitions: List[dict], status_name: str) -> Optional[int]:
+        wanted = status_name.strip().lower()
+        for key in ("to", "name"):
+            for transition in transitions:
+                if wanted == transition[key].strip().lower():
+                    return int(transition["id"])
         return None
 
     """

@@ -441,8 +441,10 @@ class TestConfluenceV2(unittest.TestCase):
         response = self.confluence_v2.update_page(page_id="123", title="Updated Page", body="<p>Updated content</p>")
 
         # Assertions
+        mock_get_page.assert_called_once_with("123", get_body=False)
         expected_data = {
             "id": "123",
+            "status": "current",
             "title": "Updated Page",
             "version": {"number": 2, "message": "Updated via Python API"},
             "body": {"storage": {"value": "<p>Updated content</p>", "representation": "storage"}},
@@ -450,9 +452,17 @@ class TestConfluenceV2(unittest.TestCase):
         mock_put.assert_called_once_with("api/v2/pages/123", data=expected_data)
         self.assertEqual(response, mock_response)
 
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get_page_by_id")
     @patch("atlassian.confluence.cloud.ConfluenceCloud.put")
-    def test_update_page_with_explicit_version(self, mock_put):
+    def test_update_page_with_explicit_version(self, mock_put, mock_get_page):
         # Setup the mock
+        mock_get_page.return_value = {
+            "id": "123",
+            "status": "current",
+            "title": "Existing Page",
+            "version": {"number": 9},
+            "body": {"storage": {"value": "<p>Existing</p>", "representation": "storage"}},
+        }
         mock_response = {"id": "123", "title": "Updated Page", "version": {"number": 5}}
         mock_put.return_value = mock_response
 
@@ -461,11 +471,13 @@ class TestConfluenceV2(unittest.TestCase):
             page_id="123", title="Updated Page", version=4  # Explicitly set version
         )
 
-        # Assertions
+        # Assertions: the explicit version wins over the fetched one
         expected_data = {
             "id": "123",
+            "status": "current",
             "title": "Updated Page",
             "version": {"number": 5, "message": "Updated via Python API"},
+            "body": {"storage": {"value": "<p>Existing</p>", "representation": "storage"}},
         }
         mock_put.assert_called_once_with("api/v2/pages/123", data=expected_data)
         self.assertEqual(response, mock_response)
@@ -477,13 +489,17 @@ class TestConfluenceV2(unittest.TestCase):
         mock_put.return_value = mock_response
 
         # Call the method to update status
-        response = self.confluence_v2.update_page(page_id="123", status="archived", version=1)
+        response = self.confluence_v2.update_page(
+            page_id="123", title="Page", body="<p>Content</p>", status="archived", version=1
+        )
 
         # Assertions
         expected_data = {
             "id": "123",
             "status": "archived",
+            "title": "Page",
             "version": {"number": 2, "message": "Updated via Python API"},
+            "body": {"storage": {"value": "<p>Content</p>", "representation": "storage"}},
         }
         mock_put.assert_called_once_with("api/v2/pages/123", data=expected_data)
         self.assertEqual(response, mock_response)
@@ -494,11 +510,12 @@ class TestConfluenceV2(unittest.TestCase):
         mock_put.return_value = mock_response
 
         response = self.confluence_v2.update_page(
-            page_id="123", title="Moved Page", body="<p>Content</p>", version=3, parent_id="456"
+            page_id="123", title="Moved Page", body="<p>Content</p>", status="current", version=3, parent_id="456"
         )
 
         expected_data = {
             "id": "123",
+            "status": "current",
             "title": "Moved Page",
             "version": {"number": 4, "message": "Updated via Python API"},
             "body": {"storage": {"value": "<p>Content</p>", "representation": "storage"}},
@@ -511,10 +528,19 @@ class TestConfluenceV2(unittest.TestCase):
     def test_update_page_body_representation_follows_body_format(self, mock_put):
         mock_put.return_value = {"id": "123"}
 
-        self.confluence_v2.update_page(page_id="123", body='{"type": "doc"}', body_format="atlas_doc_format", version=1)
+        self.confluence_v2.update_page(
+            page_id="123",
+            title="Page",
+            body='{"type": "doc"}',
+            body_format="atlas_doc_format",
+            status="current",
+            version=1,
+        )
 
         expected_data = {
             "id": "123",
+            "status": "current",
+            "title": "Page",
             "version": {"number": 2, "message": "Updated via Python API"},
             "body": {"atlas_doc_format": {"value": '{"type": "doc"}', "representation": "atlas_doc_format"}},
         }
