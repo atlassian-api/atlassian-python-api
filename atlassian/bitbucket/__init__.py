@@ -3269,16 +3269,17 @@ class Bitbucket(BitbucketBase):
     def get_branches_permissions(
         self,
         project_key,
-        permission_id,
+        permission_id=None,
         repository_slug=None,
         start=0,
         limit=25,
     ):
         """
-        Get branches permissions from a given repo
+        Get one page of branch permissions of a repository, or of a project when repository_slug is None.
+        Project branch permissions apply to every repository in the project.
         :param project_key:
-        :param permission_id:
-        :param repository_slug:
+        :param permission_id: OPTIONAL: id of a single restriction; None lists the restrictions
+        :param repository_slug: OPTIONAL: None for the project-level branch permissions
         :param start:
         :param limit:
         :return:
@@ -3321,7 +3322,8 @@ class Bitbucket(BitbucketBase):
         limit=25,
     ):
         """
-        Create a restriction for the supplied branch or set of branches to be applied to the given repository.
+        Create a restriction for the supplied branch or set of branches to be applied to the given repository,
+        or to every repository of the project when repository_slug is None (project branch permissions).
         Allows creating multiple restrictions at once.
         To use multiple restrictions you should format payload manually -
         see the bitbucket-branch-restrictions.py example.
@@ -3392,7 +3394,7 @@ class Bitbucket(BitbucketBase):
         The authenticated user must have REPO_ADMIN permission or higher to call this resource.
 
         :param project_key:
-        :param repository_slug:
+        :param repository_slug: OPTIONAL: None for a project branch permission
         :param permission_id:
         :return:
         """
@@ -3405,20 +3407,20 @@ class Bitbucket(BitbucketBase):
         The authenticated user must have REPO_ADMIN permission or higher to call this resource.
 
         :param project_key:
-        :param repository_slug:
+        :param repository_slug: OPTIONAL: None for a project branch permission
         :param permission_id:
-        :return:
+        :return: the restriction
         """
         url = self._url_branches_permissions(project_key, permission_id, repository_slug)
-        return self._get_paged(url)
+        return self.get(url)
 
-    def all_branches_permissions(self, project_key, permission_id, repository_slug=None):
+    def all_branches_permissions(self, project_key, permission_id=None, repository_slug=None):
         """
-        Get branches permissions from a given repo
+        Get all branch permissions of a repository, or of a project when repository_slug is None.
         :param project_key:
-        :param permission_id
-        :param repository_slug:
-        :return:
+        :param permission_id: OPTIONAL: id of a single restriction; None lists every restriction
+        :param repository_slug: OPTIONAL: None for the project branch permissions
+        :return: generator over the restrictions, following all pages
         """
         url = self._url_branches_permissions(project_key, permission_id, repository_slug)
         return self._get_paged(url)
