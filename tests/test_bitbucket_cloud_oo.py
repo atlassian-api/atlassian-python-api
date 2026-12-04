@@ -563,6 +563,24 @@ class TestPullRequests:
         assert merge["closed_by"]["uuid"] == "{User04UUID}"
         assert merge["merge_commit"]["hash"] == "36bb9607a8c9e0c6222342486e3393ae154b46c0"
 
+    @pytest.mark.parametrize("merge_strategy", ["squash_fast_forward", "rebase_fast_forward", "rebase_merge"])
+    def test_merge_accepts_merge_strategy(self, tc1, monkeypatch, merge_strategy):
+        posts = []
+        monkeypatch.setattr(tc1, "post", lambda path, data: posts.append((path, data)))
+
+        tc1.merge(merge_strategy=merge_strategy)
+
+        assert posts == [("merge", {"close_source_branch": True, "merge_strategy": merge_strategy})]
+
+    def test_merge_keeps_source_branch_when_close_source_branch_is_false(self, tc1, monkeypatch):
+        assert tc1.close_source_branch is True
+        posts = []
+        monkeypatch.setattr(tc1, "post", lambda path, data: posts.append((path, data)))
+
+        tc1.merge(close_source_branch=False)
+
+        assert posts == [("merge", {"close_source_branch": False, "merge_strategy": None})]
+
     def test_each(self, tc2):
         prs = list(tc2.each())
         assert len(prs) == 2

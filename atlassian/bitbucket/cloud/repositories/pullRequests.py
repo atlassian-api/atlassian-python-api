@@ -103,10 +103,16 @@ class PullRequest(BitbucketCloudBase):
     MERGE_COMMIT = "merge_commit"
     MERGE_SQUASH = "squash"
     MERGE_FF = "fast_forward"
+    MERGE_SQUASH_FF = "squash_fast_forward"
+    MERGE_REBASE_FF = "rebase_fast_forward"
+    MERGE_REBASE = "rebase_merge"
     MERGE_STRATEGIES = [
         MERGE_COMMIT,
         MERGE_SQUASH,
         MERGE_FF,
+        MERGE_SQUASH_FF,
+        MERGE_REBASE_FF,
+        MERGE_REBASE,
     ]
     STATE_OPEN = "OPEN"
     STATE_DECLINED = "DECLINED"
@@ -401,8 +407,8 @@ class PullRequest(BitbucketCloudBase):
     def merge(self, merge_strategy=None, close_source_branch=None):
         """
         Merges the pull request if it's open
-        :param merge_strategy: string:  Merge strategy (one of PullRequest.MERGE_COMMIT, PullRequest.MERGE_SQUASH, PullRequest.MERGE_FF), if None default merge strategy will be used
-        :param close_source_branch: boolean: Close the source branch after merge, default PR option
+        :param merge_strategy: string:  Merge strategy (one of PullRequest.MERGE_STRATEGIES), if None default merge strategy will be used
+        :param close_source_branch: boolean: Close the source branch after merge, if None the pull request's option is used
 
         API docs: https://developer.atlassian.com/bitbucket/api/2/reference/resource/repositories/%7Bworkspace%7D/%7Brepo_slug%7D/pullrequests/%7Bpull_request_id%7D/merge
         """
@@ -412,7 +418,7 @@ class PullRequest(BitbucketCloudBase):
             raise ValueError(f"merge_strategy must be {self.MERGE_STRATEGIES}")
 
         data = {
-            "close_source_branch": close_source_branch or self.close_source_branch,
+            "close_source_branch": self.close_source_branch if close_source_branch is None else close_source_branch,
             "merge_strategy": merge_strategy,
         }
 
