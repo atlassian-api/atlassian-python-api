@@ -3624,6 +3624,10 @@ class Bitbucket(BitbucketBase):
                 ) from e
             raise
 
+    @deprecated(
+        version="2.0.2",
+        reason="Use atlassian.bitbucket.cloud instead of atlassian.bitbucket",
+    )
     def search_code(self, team, search_query, page=1, limit=10):
         """
         Search repositories for matching code
