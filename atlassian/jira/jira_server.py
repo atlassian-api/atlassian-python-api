@@ -7394,3 +7394,185 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
             data = {"enabled": "false"}
         response = self.put(f"/rest/internal/1.0/darkFeatures/{key}", data=data)
         return response
+
+    # --------------------------------------------------------------- RAB-discovered endpoints
+
+    def set_my_preferences(self, data: dict, **kwargs) -> T_resp_json:
+        """
+        Sets the preferences of the current user.
+        :param data: key/value pairs to set, e.g. {"key": "timezone", "value": "Europe/Berlin"}
+        """
+        return self.put(self.resource_url("mypreferences"), data=data, **kwargs)
+
+    def get_my_preferences(self, key: str, **kwargs) -> T_resp_json:
+        """
+        Returns the value of a preference of the current user.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/mypreferences
+        :param key: the preference key, e.g. ``timezone``
+        """
+        params = kwargs.pop("params", {})
+        params["key"] = key
+        return self.get(self.resource_url("mypreferences"), params=params, **kwargs)
+
+    def get_issue_types_paginated(self, start_at: int = 0, max_results: int = 50, **kwargs) -> T_resp_json:
+        """
+        Returns a paginated list of issue types visible to the user.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/issuetype
+        """
+        params = kwargs.pop("params", {})
+        params.update({"startAt": start_at, "maxResults": max_results})
+        return self.get(self.resource_url("issuetype/page"), params=params, **kwargs)
+
+    def get_priorities_paginated(self, start_at: int = 0, max_results: int = 50, **kwargs) -> T_resp_json:
+        """Returns a paginated list of priorities."""
+        params = kwargs.pop("params", {})
+        params.update({"startAt": start_at, "maxResults": max_results})
+        return self.get(self.resource_url("priority/page"), params=params, **kwargs)
+
+    def get_statuses_paginated(self, start_at: int = 0, max_results: int = 50, **kwargs) -> T_resp_json:
+        """Returns a paginated list of statuses."""
+        params = kwargs.pop("params", {})
+        params.update({"startAt": start_at, "maxResults": max_results})
+        return self.get(self.resource_url("status/page"), params=params, **kwargs)
+
+    def get_resolutions_paginated(self, start_at: int = 0, max_results: int = 50, **kwargs) -> T_resp_json:
+        """Returns a paginated list of resolutions."""
+        params = kwargs.pop("params", {})
+        params.update({"startAt": start_at, "maxResults": max_results})
+        return self.get(self.resource_url("resolution/page"), params=params, **kwargs)
+
+    def get_components_paginated(
+        self, project_id_or_key: T_id, start_at: int = 0, max_results: int = 50, **kwargs
+    ) -> T_resp_json:
+        """
+        Returns a paginated list of all components in a project.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/component
+        """
+        params = kwargs.pop("params", {})
+        params.update({"startAt": start_at, "maxResults": max_results, "projectIds": project_id_or_key})
+        return self.get(self.resource_url("component/page"), params=params, **kwargs)
+
+    def get_email_templates(self, **kwargs) -> bytes:
+        """
+        Returns a ZIP archive with the email templates of the instance.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/email-templates
+        """
+        kwargs.setdefault("not_json_response", True)
+        headers = kwargs.pop("headers", {})
+        headers.setdefault("Accept", "application/zip")
+        kwargs["headers"] = headers
+        return self.get(self.resource_url("email-templates"), **kwargs)
+
+    def get_email_template_types(self, **kwargs) -> T_resp_json:
+        """Returns a page of email template types."""
+        return self.get(self.resource_url("email-templates/types"), **kwargs)
+
+    def get_pinned_comments(self, issue_id_or_key: str, **kwargs) -> T_resp_json:
+        """
+        Returns all pinned comments on an issue.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/issue
+        """
+        return self.get(self.resource_url(f"issue/{issue_id_or_key}/pinned-comments"), **kwargs)
+
+    def get_subtasks(self, issue_id_or_key: str, **kwargs) -> T_resp_json:
+        """Returns the subtasks of an issue."""
+        return self.get(self.resource_url(f"issue/{issue_id_or_key}/subtask"), **kwargs)
+
+    def get_search_limit_max_result_window(self, **kwargs) -> T_resp_json:
+        """
+        Returns the maximum number of results a search request can return.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/searchLimits
+        """
+        return self.get(self.resource_url("searchLimits/maxResultWindow"), **kwargs)
+
+    def get_search_limit_max_aggregation_buckets(self, **kwargs) -> T_resp_json:
+        """Returns the maximum number of aggregation buckets a search request can return."""
+        return self.get(self.resource_url("searchLimits/maxAggregationBuckets"), **kwargs)
+
+    def get_user_avatars(self, username: Optional[str] = None, key: Optional[str] = None, **kwargs) -> T_resp_json:
+        """
+        Returns the avatars of a user.
+        :param username: OPTIONAL: the username
+        :param key: OPTIONAL: the user key
+        """
+        params = kwargs.pop("params", {})
+        if username is not None:
+            params["username"] = username
+        if key is not None:
+            params["key"] = key
+        return self.get(self.resource_url("user/avatars"), params=params, **kwargs)
+
+    def get_user_list(self, cursor: Optional[str] = None, max_results: int = 100, **kwargs) -> T_resp_json:
+        """
+        Returns a list of all users (cursor-based pagination).
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/user
+        """
+        params = kwargs.pop("params", {})
+        params["maxResults"] = max_results
+        if cursor is not None:
+            params["cursor"] = cursor
+        return self.get(self.resource_url("user/list"), params=params, **kwargs)
+
+    def get_password_policy(self, **kwargs) -> T_resp_json:
+        """
+        Returns the password policy for the instance.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/password
+        """
+        return self.get(self.resource_url("password/policy"), **kwargs)
+
+    def get_index_summary(self, **kwargs) -> T_resp_json:
+        """Returns the indexing summary for the node."""
+        return self.get(self.resource_url("index/summary"), **kwargs)
+
+    def get_projects_picker(self, **kwargs) -> T_resp_json:
+        """
+        Returns a list of projects the user is allowed to see, for the project picker.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/projects
+        """
+        return self.get(self.resource_url("projects/picker"), **kwargs)
+
+    def get_version_remote_links(self, version_id: T_id, **kwargs) -> T_resp_json:
+        """
+        Returns the remote version links for a version.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/version
+        """
+        return self.get(self.resource_url(f"version/{version_id}/remotelink"), **kwargs)
+
+    def get_version_remote_link(self, version_id: T_id, link_id: T_id, **kwargs) -> T_resp_json:
+        """Returns a specific remote version link."""
+        return self.get(self.resource_url(f"version/{version_id}/remotelink/{link_id}"), **kwargs)
+
+    def create_version_remote_link(self, version_id: T_id, global_id: str, relationship: str, obj: dict, **kwargs) -> T_resp_json:
+        """
+        Creates a remote version link for a version.
+        :param global_id: global id of the link
+        :param relationship: relationship of the link
+        :param obj: application-specific link payload
+        """
+        data = {"globalId": global_id, "relationship": relationship, "object": obj}
+        return self.post(self.resource_url(f"version/{version_id}/remotelink"), data=data, **kwargs)
+
+    def delete_version_remote_link(self, version_id: T_id, link_id: T_id, **kwargs) -> T_resp_json:
+        """Deletes a remote version link."""
+        return self.delete(self.resource_url(f"version/{version_id}/remotelink/{link_id}"), **kwargs)
+
+    def get_reindex_progress(self, **kwargs) -> T_resp_json:
+        """
+        Returns information about the reindex progress (404 when no reindex is running).
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/reindex
+        """
+        return self.get(self.resource_url("reindex/progress"), **kwargs)
+
+    def get_reindex_request(self, request_id: T_id, **kwargs) -> T_resp_json:
+        """Returns the status of a reindex request."""
+        return self.get(self.resource_url(f"reindex/request/{request_id}"), **kwargs)
+
+    def get_search_error_lookup(self, query: Optional[str] = None, **kwargs) -> T_resp_json:
+        """
+        Looks up search errors for the JQL snippets.
+        Reference: https://docs.atlassian.com/software/jira/docs/api/REST/8.5.0/#api/2/search
+        """
+        params = kwargs.pop("params", {})
+        if query is not None:
+            params["query"] = query
+        return self.get(self.resource_url("search/error/lookup"), params=params, **kwargs)
