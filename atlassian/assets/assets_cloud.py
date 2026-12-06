@@ -442,7 +442,7 @@ class AssetsCloud(AtlassianRestAPI):
         if extended:
             data["extended"] = extended
         url = self.url_joiner(self.api_root, "object/navlist/aql")
-        return self.get(url, data=data)
+        return self.post(url, data=data)
 
     # Object
     def get_object(self, object_id):

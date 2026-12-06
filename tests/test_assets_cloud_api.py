@@ -53,3 +53,16 @@ def test_assets_aql_and_iql_collection_endpoints_forward_query_parameters():
         "rest/assets/1.0/iql/objects",
         params={"iql": "objectType = Server", "page": 2, "resultPerPage": 50},
     )
+
+
+def test_assets_navlist_aql_posts_the_query():
+    """navlist_aql must POST: the documented route is POST /rest/assets/1.0/object/navlist/aql."""
+    assets = AssetsCloud("https://example.atlassian.net")
+
+    with patch.object(assets, "post", return_value={}) as post:
+        assets.navlist_aql(query="Name LIKE \"srv\"", object_schema_id=1)
+
+    assert post.call_count == 1
+    url, data = post.call_args.args[0], post.call_args.kwargs.get("data", {})
+    assert url.endswith("object/navlist/aql")
+    assert data["qlQuery"] == 'Name LIKE "srv"'
