@@ -1037,6 +1037,75 @@ class Bitbucket(BitbucketBase):
         url = self._url_repo(project_key, repository_slug)
         return self.get(url)
 
+    def get_repo_readme(self, project_key, repository_slug, at=None, markup_format=None):
+        """
+        Retrieve the README content for a repository.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        :param at: OPTIONAL: ref (branch/tag) to read the README from
+        :param markup_format: OPTIONAL: markup render format (e.g. ``markdown``)
+        """
+        url = f"{self._url_repo(project_key, repository_slug)}/readme"
+        params = {k: v for k, v in {"at": at, "markupFormat": markup_format}.items() if v is not None}
+        return self.get(url, params=params or None)
+
+    def get_repo_related(self, project_key, repository_slug):
+        """
+        Retrieve repositories related to the given repository.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        """
+        url = f"{self._url_repo(project_key, repository_slug)}/related"
+        return self.get(url)
+
+    def get_repo_forks(self, project_key, repository_slug, start=0, limit=25):
+        """
+        Retrieve forks of the given repository.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        """
+        url = f"{self._url_repo(project_key, repository_slug)}/forks"
+        params = {"start": start, "limit": limit}
+        return self.get(url, params=params)
+
+    def get_repo_license(self, project_key, repository_slug, at=None):
+        """
+        Retrieve the LICENSE content of a repository.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        :param at: OPTIONAL: ref to read the LICENSE from
+        """
+        url = f"{self._url_repo(project_key, repository_slug)}/license"
+        params = {"at": at} if at else None
+        return self.get(url, params=params)
+
+    def get_repo_contributing(self, project_key, repository_slug, at=None):
+        """
+        Retrieve the CONTRIBUTING content of a repository.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        :param at: OPTIONAL: ref to read the file from
+        """
+        url = f"{self._url_repo(project_key, repository_slug)}/contributing"
+        params = {"at": at} if at else None
+        return self.get(url, params=params)
+
+    def get_repo_participants(self, project_key, repository_slug, start=0, limit=25):
+        """
+        Retrieve the participants (users with activity) of a repository.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        """
+        url = f"{self._url_repo(project_key, repository_slug)}/participants"
+        params = {"start": start, "limit": limit}
+        return self.get(url, params=params)
+
     def repo_exists(self, project_key, repository_slug):
         """
         Check if given combination of project and repository exists and available.
@@ -1548,6 +1617,66 @@ class Bitbucket(BitbucketBase):
         """
         url = self._url_repo_default_branche(project_key, repository_slug)
         return self.get(url)
+
+    def get_build_capabilities(self, **kwargs):
+        """
+        Retrieve the capabilities of the build integration (keys used by build status objects).
+        """
+        url = self.resource_url("build/capabilities")
+        return self.get(url, **kwargs)
+
+    def get_deployment_capabilities(self, **kwargs):
+        """
+        Retrieve the capabilities of the deployment integration (keys used by deployment objects).
+        """
+        url = self.resource_url("deployment/capabilities")
+        return self.get(url, **kwargs)
+
+    def get_labels(self, start=0, limit=25, **kwargs):
+        """
+        Retrieve a page of labels defined for the instance.
+
+        :param start: OPTIONAL: pagination start
+        :param limit: OPTIONAL: pagination limit
+        """
+        url = self.resource_url("labels")
+        params = {k: v for k, v in {"start": start, "limit": limit}.items() if v is not None}
+        return self.get(url, params=params, **kwargs)
+
+    def get_label(self, label_name, start=0, limit=25, **kwargs):
+        """
+        Retrieve a single label by name.
+
+        :param label_name: the label name
+        """
+        url = self.resource_url("labels/{label_name}".format(label_name=label_name))
+        params = {k: v for k, v in {"start": start, "limit": limit}.items() if v is not None}
+        return self.get(url, params=params, **kwargs)
+
+    def get_label_usage(self, label_name, start=0, limit=25, **kwargs):
+        """
+        Retrieve the repositories and pull requests labeled with the given label.
+
+        :param label_name: the label name
+        """
+        url = self.resource_url("labels/{label_name}/labeled".format(label_name=label_name))
+        params = {k: v for k, v in {"start": start, "limit": limit}.items() if v is not None}
+        return self.get(url, params=params, **kwargs)
+
+    def get_recent_repositories(self, start=0, limit=25, **kwargs):
+        """
+        Retrieve the most recently viewed repositories of the current user.
+        """
+        url = self.resource_url("profile/recent/repos")
+        params = {k: v for k, v in {"start": start, "limit": limit}.items() if v is not None}
+        return self.get(url, params=params, **kwargs)
+
+    def get_application_properties(self, **kwargs):
+        """
+        Retrieve the application properties (version, build number) of the instance.
+        """
+        url = self.resource_url("application-properties")
+        return self.get(url, **kwargs)
 
     def set_default_branch(self, project_key, repository_slug, ref_branch_name):
         """
@@ -2920,6 +3049,40 @@ class Bitbucket(BitbucketBase):
         if hash_newest:
             params["until"] = hash_newest
         return self.get(url, params=params)
+
+    def get_commit_diff(self, project_key, repository_slug, commit_id, with_comments=True, context_lines=None, since=None, binary=None, **kwargs):
+        """
+        Get the diff of a commit.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        :param commit_id: the commit id (SHA)
+        :param with_comments: OPTIONAL: include inline comments in the diff
+        :param context_lines: OPTIONAL: number of context lines
+        :param since: OPTIONAL: base commit for the diff
+        :param binary: OPTIONAL: include base64-encoded binary diffs
+        """
+        url = "{}/commits/{}/diff".format(self._url_repo(project_key, repository_slug), commit_id)
+        params = {k: v for k, v in {
+            "withComments": with_comments,
+            "contextLines": context_lines,
+            "since": since,
+            "binary": binary,
+        }.items() if v is not None}
+        return self.get(url, params=params, **kwargs)
+
+    def get_commit_comment_page(self, project_key, repository_slug, commit_id, path=None, start=0, limit=25, **kwargs):
+        """
+        Get the comments of a commit.
+
+        :param project_key: Key of the project
+        :param repository_slug: url-compatible repository identifier
+        :param commit_id: the commit id (SHA)
+        :param path: OPTIONAL: the file path the comment relates to
+        """
+        url = "{}/commits/{}/comments".format(self._url_repo(project_key, repository_slug), commit_id)
+        params = {k: v for k, v in {"path": path, "start": start, "limit": limit}.items() if v is not None}
+        return self.get(url, params=params, **kwargs)
 
     def _url_commit_c(self, project_key, repository_slug, api_root=None, api_version=None, commit_id=None):
         return "{}/commits/{}/changes".format(
