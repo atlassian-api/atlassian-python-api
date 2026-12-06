@@ -3,10 +3,11 @@ from unittest.mock import patch
 from atlassian.crowd import Crowd
 
 
-@patch.object(Crowd, "delete")
-@patch.object(Crowd, "get")
+@patch.object(Crowd, "post")
 @patch.object(Crowd, "put")
-def test_crowd_user_group_and_attribute_helpers(mock_put, mock_get, mock_delete):
+@patch.object(Crowd, "get")
+@patch.object(Crowd, "delete")
+def test_crowd_user_group_and_attribute_helpers(mock_delete, mock_get, mock_put, mock_post):
     crowd = Crowd("https://crowd.example.test", "application", "password")
     mock_get.return_value = {"users": [{"name": "ada"}]}
 
@@ -17,7 +18,7 @@ def test_crowd_user_group_and_attribute_helpers(mock_put, mock_get, mock_delete)
 
     assert mock_delete.call_args_list[0].kwargs["params"] == {"username": "ada", "groupname": "engineering"}
     assert mock_put.call_args_list[0].kwargs["data"] == {"value": "new-secret"}
-    assert mock_put.call_args_list[1].kwargs["params"] == {"groupname": "engineering"}
+    assert mock_post.call_args_list[0].kwargs["params"] == {"groupname": "engineering"}
 
 
 @patch.object(Crowd, "post")
@@ -148,7 +149,7 @@ def test_user_password_and_reminder_methods(mock_get, mock_delete, mock_post):
     crowd.user_rename("ada", "ada2")
     assert mock_post.call_args.args[0].endswith("usermanagement/latest/user/rename")
     assert mock_post.call_args.kwargs["params"] == {"username": "ada"}
-    assert mock_post.call_args.kwargs["data"] == {"newName": "ada2"}
+    assert mock_post.call_args.kwargs["data"] == {"new-name": "ada2"}
 
     crowd.user_expire_all_passwords(confirm=True)
     assert mock_post.call_args.args[0].endswith("usermanagement/latest/user/expire-all-passwords")
