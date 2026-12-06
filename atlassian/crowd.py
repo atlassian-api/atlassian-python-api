@@ -180,8 +180,8 @@ class Crowd(AtlassianRestAPI):
         :return:
         """
 
-        params = {"groupname": groupname}
-        data = {"name": username}
+        params = {"username": username, "groupname": groupname}
+        data = {"name": groupname}
 
         return self.post(
             self._crowd_api_url("usermanagement", "user/group/direct"),

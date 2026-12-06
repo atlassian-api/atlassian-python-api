@@ -198,8 +198,8 @@ class TestCrowdUserManagement(unittest.TestCase):
         self.crowd.group_add_user("john", "admins")
         mock_post.assert_called_once_with(
             "/rest/usermanagement/latest/user/group/direct",
-            params={"groupname": "admins"},
-            data={"name": "john"},
+            params={"username": "john", "groupname": "admins"},
+            data={"name": "admins"},
         )
 
     @patch.object(Crowd, "delete")

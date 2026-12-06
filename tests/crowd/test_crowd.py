@@ -21,13 +21,13 @@ def test_crowd_user_group_and_attribute_helpers(mock_put, mock_get, mock_delete)
 
 
 @patch.object(Crowd, "post")
-def test_group_add_user_sends_group_in_query_and_username_in_body(mock_post):
+def test_group_add_user_sends_username_and_group_in_query_and_group_in_body(mock_post):
     crowd = Crowd("https://crowd.example.test", "application", "password")
 
     crowd.group_add_user("ada", "engineering")
 
-    assert mock_post.call_args.kwargs["params"] == {"groupname": "engineering"}
-    assert mock_post.call_args.kwargs["data"] == {"name": "ada"}
+    assert mock_post.call_args.kwargs["params"] == {"username": "ada", "groupname": "engineering"}
+    assert mock_post.call_args.kwargs["data"] == {"name": "engineering"}
     assert mock_post.call_args.args[0].endswith("usermanagement/latest/user/group/direct")
 
 
