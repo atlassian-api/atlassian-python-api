@@ -22,7 +22,7 @@ class TestTempoCloud:
         """Test TempoCloud client initialization with default values."""
         tempo = TempoCloud(url="https://test.atlassian.net", token="test-token")
         assert tempo.api_version == "1"
-        assert tempo.api_root == "rest/tempo-timesheets/4"
+        assert tempo.api_root == "4"
 
     def test_init_custom_values(self):
         """Test TempoCloud client initialization with custom values."""

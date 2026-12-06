@@ -5,6 +5,8 @@ import re
 import time
 import warnings
 from urllib.parse import quote
+
+from deprecated import deprecated
 from .base import ConfluenceCloudBase
 from requests import HTTPError
 from atlassian import utils
@@ -154,6 +156,10 @@ class Cloud(ConfluenceCloudBase):
         """Alias for :meth:`get_page_as_pdf`."""
         return self.get_page_as_pdf(page_id)
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 pages/blogposts endpoints",
+    )
     # Content Management
     def get_content(self, content_id, **kwargs):
         """Get content by ID."""
@@ -186,6 +192,10 @@ class Cloud(ConfluenceCloudBase):
     def remove_content_history_in_cloud(self, page_id, version_id):
         """Backward-compatible alias for removing a Cloud page version."""
         return self.remove_content_history(page_id, version_id)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 pages/blogposts endpoints",
+    )
 
     def get_content_by_type(self, content_type, **kwargs):
         """Get content by type (page, blogpost, etc.)."""
@@ -208,18 +218,34 @@ class Cloud(ConfluenceCloudBase):
     def get_all_blog_posts_from_space(self, space_key, **kwargs):
         """Get all blog posts from space."""
         return self._get_paged("rest/api/content", params={"spaceKey": space_key, "type": "blogpost", **kwargs})
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud create_page / create_blogpost",
+    )
 
     def create_content(self, data, **kwargs):
         """Create new content."""
         return self.post("rest/api/content", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 page/blogpost update",
+    )
 
     def update_content(self, content_id, data, **kwargs):
         """Update existing content."""
         return self.put(f"rest/api/content/{content_id}", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 DELETE /pages/{id} or /blogposts/{id}",
+    )
 
     def delete_content(self, content_id, **kwargs):
         """Delete content."""
         return self.delete(f"rest/api/content/{content_id}", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud get_page_children (v2 /pages/{id}/children)",
+    )
 
     def get_content_children(self, content_id, **kwargs):
         """Get child content."""
@@ -228,14 +254,26 @@ class Cloud(ConfluenceCloudBase):
     def get_content_descendants(self, content_id, **kwargs):
         """Get descendant content."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/descendant", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud get_page_children (v2 /pages/{id}/children)",
+    )
 
     def get_child_pages(self, content_id, **kwargs):
         """Get child pages of a content item."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/child/page", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 /pages/{id}/children",
+    )
 
     def get_descendant_pages(self, content_id, **kwargs):
         """Get all descendant pages of a content item."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/descendant/page", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 /pages/{id}/ancestors",
+    )
 
     def get_content_ancestors(self, content_id, **kwargs):
         """Get ancestor content.
@@ -248,10 +286,18 @@ class Cloud(ConfluenceCloudBase):
         params = {**(kwargs.pop("params", None) or {}), "expand": "ancestors"}
         content = self._get_with_query_kwargs(f"rest/api/content/{content_id}", params=params, **kwargs)
         return (content or {}).get("ancestors", [])
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud get_pages (title filter) or CQL search",
+    )
 
     def get_page_by_title(self, space_key, title, **kwargs):
         """Get page by title and space key."""
         return self.get("rest/api/content", params={"spaceKey": space_key, "title": title, "type": "page", **kwargs})
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 /blogposts (title filter)",
+    )
 
     def get_blog_post_by_title(self, space_key, title, **kwargs):
         """Get blog post by title and space key."""
@@ -359,15 +405,27 @@ class Cloud(ConfluenceCloudBase):
                 )
 
             raise
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud get_page_by_id (v2 /pages/{id})",
+    )
 
     def get_page_by_id(self, page_id, **kwargs):
         """Get a page (or other content) by ID from the Cloud V1 content API."""
         return self._get_with_query_kwargs(f"rest/api/content/{page_id}", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use read spaceId from the v2 page payload",
+    )
 
     def get_page_space(self, page_id):
         """Get the space key of a page (or other content) by ID."""
         page = self.get(f"rest/api/content/{page_id}", params={"expand": "space"})
         return page.get("space", {}).get("key")
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud create_page (v2 /pages)",
+    )
 
     def create_page(
         self,
@@ -409,6 +467,10 @@ class Cloud(ConfluenceCloudBase):
         if editor in ("v1", "v2"):
             data["metadata"]["properties"]["editor"] = {"value": editor}
         return self.post("rest/api/content", data=data)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud update_page (v2 /pages/{id})",
+    )
 
     def update_page(
         self,
@@ -460,6 +522,10 @@ class Cloud(ConfluenceCloudBase):
         if version_comment:
             data["version"]["message"] = version_comment
         return self.put(f"rest/api/content/{page_id}", data=data, params={"status": "current"})
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud delete_page (v2 DELETE /pages/{id})",
+    )
 
     def remove_page(self, page_id, status=None, recursive=False):
         """
@@ -526,6 +592,10 @@ class Cloud(ConfluenceCloudBase):
         :return: the same value as :meth:`remove_page`
         """
         return self.remove_page(page_id=page_id, status="draft")
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 DELETE /pages/{id} or /blogposts/{id}",
+    )
 
     def remove_content(self, content_id):
         """
@@ -742,6 +812,10 @@ class Cloud(ConfluenceCloudBase):
     def get_labels(self, **kwargs):
         """Get all labels."""
         return self._get_with_query_kwargs("rest/api/label", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud get_page_labels (v2 /pages/{id}/labels)",
+    )
 
     def get_content_labels(self, content_id, **kwargs):
         """Get content labels."""
@@ -811,10 +885,18 @@ class Cloud(ConfluenceCloudBase):
 
         return response
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 /pages/{id}/attachments",
+    )
     # Attachment Management
     def get_attachments(self, content_id, **kwargs):
         """Get content attachments."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/child/attachment", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 /attachments/{id}",
+    )
 
     def get_attachment(self, attachment_id, **kwargs):
         """Get attachment by ID."""
@@ -823,31 +905,59 @@ class Cloud(ConfluenceCloudBase):
     def create_attachment(self, content_id, data, **kwargs):
         """Create new attachment."""
         return self.post(f"rest/api/content/{content_id}/child/attachment", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 PUT /attachments/{id}",
+    )
 
     def update_attachment(self, attachment_id, data, **kwargs):
         """Update existing attachment."""
         return self.put(f"rest/api/content/{attachment_id}", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 DELETE /attachments/{id}",
+    )
 
     def delete_attachment(self, attachment_id, **kwargs):
         """Delete attachment."""
         return self.delete(f"rest/api/content/{attachment_id}", **kwargs)
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 footer/inline comments endpoints",
+    )
     # Comment Management
     def get_comments(self, content_id, **kwargs):
         """Get content comments."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/child/comment", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 GET /comments/{id}",
+    )
 
     def get_comment(self, comment_id, **kwargs):
         """Get comment by ID."""
         return self._get_with_query_kwargs(f"rest/api/content/{comment_id}", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud create_page_footer_comment (v2)",
+    )
 
     def create_comment(self, content_id, data, **kwargs):
         """Create new comment."""
         return self.post(f"rest/api/content/{content_id}/child/comment", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 PUT /comments/{id}",
+    )
 
     def update_comment(self, comment_id, data, **kwargs):
         """Update existing comment."""
         return self.put(f"rest/api/content/{comment_id}", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 DELETE /comments/{id}",
+    )
 
     def delete_comment(self, comment_id, **kwargs):
         """Delete comment."""
@@ -872,32 +982,60 @@ class Cloud(ConfluenceCloudBase):
         Prefer :meth:`iter_cql` for large result sets.
         """
         return list(self.iter_cql(cql, **kwargs))
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud get_spaces (v2 /spaces)",
+    )
 
     def search_spaces(self, query, **kwargs):
         """Search spaces."""
         return self.get("rest/api/space/search", params={"query": query, **kwargs})
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 /pages/{id}/properties",
+    )
     # Page Properties
     def get_content_properties(self, content_id, **kwargs):
         """Get content properties."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/property", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 /pages/{id}/properties/{key}",
+    )
 
     def get_content_property(self, content_id, property_key, **kwargs):
         """Get content property by key."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/property/{property_key}", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud create_page_property (v2)",
+    )
 
     def create_content_property(self, content_id, data, **kwargs):
         """Create new content property."""
         return self.post(f"rest/api/content/{content_id}/property", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud update_page_property (v2)",
+    )
 
     def update_content_property(self, content_id, property_key, data, **kwargs):
         """Update existing content property."""
         return self.put(f"rest/api/content/{content_id}/property/{property_key}", data=data, **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud delete_page_property (v2)",
+    )
 
     def delete_content_property(self, content_id, property_key, **kwargs):
         """Delete content property."""
         return self.delete(f"rest/api/content/{content_id}/property/{property_key}", **kwargs)
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use no v2 replacement for global template listing yet",
+    )
     # Templates
     def get_templates(self, **kwargs):
         """Get all templates."""
@@ -907,28 +1045,52 @@ class Cloud(ConfluenceCloudBase):
         """Get template by ID."""
         return self._get_with_query_kwargs(f"rest/api/template/{template_id}", **kwargs)
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v1 analytics endpoints were removed without a v2 replacement",
+    )
     # Analytics
     def get_content_analytics(self, content_id, **kwargs):
         """Get content analytics."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/analytics", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v1 analytics endpoints were removed without a v2 replacement",
+    )
 
     def get_space_analytics(self, space_id, **kwargs):
         """Get space analytics."""
         return self._get_with_query_kwargs(f"rest/api/space/{space_id}/analytics", **kwargs)
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 long-running PDF export task (create_pdf_export_task)",
+    )
     # Export
     def export_content(self, content_id, **kwargs):
         """Export content."""
         return self._get_with_query_kwargs(f"rest/api/content/{content_id}/export", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use v2 long-running export; no direct space export replacement",
+    )
 
     def export_space(self, space_id, **kwargs):
         """Export space."""
         return self._get_with_query_kwargs(f"rest/api/space/{space_id}/export", **kwargs)
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use removed with the v1 content APIs; no v2 replacement",
+    )
     # Utility Methods
     def get_metadata(self, **kwargs):
         """Get API metadata."""
         return self._get_with_query_kwargs("rest/api/metadata", **kwargs)
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use no cloud replacement (was v1-only)",
+    )
 
     def get_health(self, **kwargs):
         """Get API health status."""
