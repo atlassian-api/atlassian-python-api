@@ -214,8 +214,10 @@ class Crowd(AtlassianRestAPI):
 
     def user_store_attributes(self, username, attributes):
         """Store user attributes using Crowd's attribute request body."""
-        return self.put(
-            self._crowd_api_url("usermanagement", "user/attribute"), params={"username": username}, data=attributes
+        return self.post(
+            self._crowd_api_url("usermanagement", "user/attribute"),
+            params={"username": username},
+            data=self._wrap_attributes(attributes),
         )
 
     def user_remove_attribute(self, username, attribute_name):
@@ -243,9 +245,18 @@ class Crowd(AtlassianRestAPI):
 
     def group_store_attributes(self, groupname, attributes):
         """Store group attributes using Crowd's attribute request body."""
-        return self.put(
-            self._crowd_api_url("usermanagement", "group/attribute"), params={"groupname": groupname}, data=attributes
+        return self.post(
+            self._crowd_api_url("usermanagement", "group/attribute"),
+            params={"groupname": groupname},
+            data=self._wrap_attributes(attributes),
         )
+
+    @staticmethod
+    def _wrap_attributes(attributes):
+        """Accept a plain {name: values} dict or Crowd's wrapped attribute body."""
+        if "attributes" in attributes:
+            return attributes
+        return {"attributes": [{"name": name, "values": values} for name, values in attributes.items()]}
 
     def group_remove_attribute(self, groupname, attribute_name):
         """Delete one group attribute."""
@@ -498,7 +509,7 @@ class Crowd(AtlassianRestAPI):
         :return:
         """
         params = {"username": username}
-        data = {"newName": new_name}
+        data = {"new-name": new_name}
         return self.post(self._crowd_api_url("usermanagement", "user/rename"), params=params, data=data)
 
     def user_expire_all_passwords(self, confirm=False):

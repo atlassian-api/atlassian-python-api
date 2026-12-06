@@ -246,15 +246,15 @@ class TestCrowdUserManagement(unittest.TestCase):
         )
         self.assertEqual(result["email"], "john@example.com")
 
-    @patch.object(Crowd, "put")
-    def test_user_store_attributes(self, mock_put):
-        """Test user_store_attributes method."""
-        mock_put.return_value = {}
-        self.crowd.user_store_attributes("john", {"department": "Sales"})
-        mock_put.assert_called_once_with(
+    @patch.object(Crowd, "post")
+    def test_user_store_attributes(self, mock_post):
+        """Test user_store_attributes method (plain dict is wrapped for Crowd)."""
+        mock_post.return_value = {}
+        self.crowd.user_store_attributes("john", {"department": ["Sales"]})
+        mock_post.assert_called_once_with(
             "/rest/usermanagement/latest/user/attribute",
             params={"username": "john"},
-            data={"department": "Sales"},
+            data={"attributes": [{"name": "department", "values": ["Sales"]}]},
         )
 
     @patch.object(Crowd, "delete")
@@ -305,7 +305,7 @@ class TestCrowdUserManagement(unittest.TestCase):
         mock_post.assert_called_once_with(
             "/rest/usermanagement/latest/user/rename",
             params={"username": "john"},
-            data={"newName": "jdoe"},
+            data={"new-name": "jdoe"},
         )
 
     @patch.object(Crowd, "post")
@@ -458,15 +458,15 @@ class TestCrowdGroupManagement(unittest.TestCase):
         )
         self.assertEqual(result["description"], "Admin group")
 
-    @patch.object(Crowd, "put")
-    def test_group_store_attributes(self, mock_put):
-        """Test group_store_attributes method."""
-        mock_put.return_value = {}
-        self.crowd.group_store_attributes("admins", {"description": "Updated"})
-        mock_put.assert_called_once_with(
+    @patch.object(Crowd, "post")
+    def test_group_store_attributes(self, mock_post):
+        """Test group_store_attributes method (plain dict is wrapped for Crowd)."""
+        mock_post.return_value = {}
+        self.crowd.group_store_attributes("admins", {"description": ["Updated"]})
+        mock_post.assert_called_once_with(
             "/rest/usermanagement/latest/group/attribute",
             params={"groupname": "admins"},
-            data={"description": "Updated"},
+            data={"attributes": [{"name": "description", "values": ["Updated"]}]},
         )
 
     @patch.object(Crowd, "delete")
