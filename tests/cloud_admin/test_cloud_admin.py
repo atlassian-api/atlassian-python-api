@@ -23,6 +23,23 @@ class TestCloudAdmin:
             ("admin/v2/orgs/org/directories/directory/users/search", {"data": {"searchTerm": "ada", "limit": 50}}),
         ]
 
+    def test_domains_and_events_use_v1_endpoints(self, monkeypatch):
+        admin = CloudAdmin(admin_api_key="test_api_key")
+        calls = []
+        monkeypatch.setattr(admin, "get", lambda path, **kwargs: calls.append(path) or {})
+
+        admin.get_domains("org")
+        admin.get_domain("org", "domain")
+        admin.get_events("org")
+        admin.get_event("org", "event")
+
+        assert calls == [
+            "admin/v1/orgs/org/domains",
+            "admin/v1/orgs/org/domains/domain",
+            "admin/v1/orgs/org/events",
+            "admin/v1/orgs/org/events/event",
+        ]
+
     def test_user_management_uses_users_api_surface(self, monkeypatch):
         admin = CloudAdmin(admin_api_key="test_api_key")
         calls = []

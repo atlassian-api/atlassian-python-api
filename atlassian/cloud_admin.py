@@ -1,6 +1,8 @@
 # coding=utf-8
 import logging
 
+from deprecated import deprecated
+
 from .rest_client import AtlassianRestAPI
 
 log = logging.getLogger(__name__)
@@ -71,20 +73,20 @@ class CloudAdmin(AtlassianRestAPI):
         return self.get(f"admin/v2/orgs/{org_id}/directories/{directory_id}/groups/{group_id}")
 
     def get_domains(self, org_id, cursor=None, limit=None):
-        """Return verified domains for an organization."""
-        return self.get(f"admin/v2/orgs/{org_id}/domains", params=self._params(cursor=cursor, limit=limit))
+        """Return verified domains for an organization (``/admin/v1/orgs/{org_id}/domains``)."""
+        return self.get(f"admin/v1/orgs/{org_id}/domains", params=self._params(cursor=cursor, limit=limit))
 
     def get_domain(self, org_id, domain_id):
-        """Return one verified domain."""
-        return self.get(f"admin/v2/orgs/{org_id}/domains/{domain_id}")
+        """Return one verified domain (``/admin/v1/orgs/{org_id}/domains/{domain_id}``)."""
+        return self.get(f"admin/v1/orgs/{org_id}/domains/{domain_id}")
 
     def get_events(self, org_id, cursor=None, limit=None):
-        """Return organization audit events."""
-        return self.get(f"admin/v2/orgs/{org_id}/events", params=self._params(cursor=cursor, limit=limit))
+        """Return organization audit events (``/admin/v1/orgs/{org_id}/events``)."""
+        return self.get(f"admin/v1/orgs/{org_id}/events", params=self._params(cursor=cursor, limit=limit))
 
     def get_event(self, org_id, event_id):
-        """Return one organization audit event."""
-        return self.get(f"admin/v2/orgs/{org_id}/events/{event_id}")
+        """Return one organization audit event (``/admin/v1/orgs/{org_id}/events/{event_id}``)."""
+        return self.get(f"admin/v1/orgs/{org_id}/events/{event_id}")
 
     @staticmethod
     def _user_management_url(account_id, suffix=""):
@@ -463,6 +465,10 @@ class CloudAdminOrgs(AtlassianRestAPI):
             params["cursor"] = cursor
         return self.get(url, params=params)
 
+    @deprecated(
+        version="5.0.7",
+        reason="admin/v1/orgs/{org_id}/users/search is not a valid Organizations API route; use search_directory_users (POST /admin/v2/orgs/{org_id}/directories/{directory_id}/users/search)",
+    )
     def search_users_in_organization(
         self,
         org_id,
