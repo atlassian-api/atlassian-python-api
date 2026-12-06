@@ -105,16 +105,12 @@ class ConfluenceCloud(
         raise AttributeError(f"'{self.__class__.__name__}' object has no attribute '{name}'")
 
     def get_page_space(self, page_id: str) -> Dict[str, Any]:
-        """Return the space associated with a page (V1 compatibility helper)."""
-        if self.api_version == 1:
-            return self.get(self.get_endpoint("page_by_id", id=page_id), params={"expand": "space"})
+        """Return the space associated with a page."""
         page = self.get_page_by_id(page_id)
         return page.get("space", page)
 
     def add_label(self, page_id: str, label: str) -> Dict[str, Any]:
-        """Add a label to a page using the selected API version."""
-        if self.api_version == 1:
-            return self.post(self.get_endpoint("page_labels", id=page_id), data=[{"name": label}])
+        """Add a label to a page."""
         return self.add_page_label(page_id, label)
 
     def create_space(self, key: str, name: str, **kwargs) -> Dict[str, Any]:
@@ -2521,6 +2517,12 @@ class ConfluenceCloud(
         )
 
     def get_custom_content_ancestors(self, custom_content_id: str):
+        """Get the ancestors of a custom-content object.
+
+        Note: the Confluence Cloud v2 API defines no ancestors route for
+        custom-content (only ``/custom-content/{id}/children``); this call
+        returns 404 on Confluence Cloud. Retained for other deployments.
+        """
         response = self.get(self.get_endpoint("custom_content_ancestors", id=custom_content_id))
         return response.get("results", []) if response else []
 
