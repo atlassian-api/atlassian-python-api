@@ -366,6 +366,10 @@ class Cloud(ConfluenceCloudBase):
             return str(results[0]["id"])
         return None
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud get_page_children (v2 /pages/{id}/children)",
+    )
     def get_page_child_by_type(self, page_id, type="page", start=None, limit=None, expand=None):
         """
         Provide content by type (page, blog, comment)
@@ -527,6 +531,10 @@ class Cloud(ConfluenceCloudBase):
         reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud delete_page (v2 DELETE /pages/{id})",
     )
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud delete_page (v2 DELETE /pages/{id})",
+    )
     def remove_page(self, page_id, status=None, recursive=False):
         """
         Remove a page and optionally its child pages.
@@ -597,6 +605,10 @@ class Cloud(ConfluenceCloudBase):
         reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 DELETE /pages/{id} or /blogposts/{id}",
     )
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Cloud removed the v1 route from service (March 31, 2025); use ConfluenceCloud v2 DELETE /pages/{id} or /blogposts/{id}",
+    )
     def remove_content(self, content_id):
         """
         Remove any content (page, blog post, comment, attachment, ...).

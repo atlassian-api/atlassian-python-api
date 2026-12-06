@@ -1,6 +1,8 @@
 # coding=utf-8
 import logging
 
+from deprecated import deprecated
+
 from .rest_client import AtlassianRestAPI
 
 log = logging.getLogger(__name__)
@@ -463,6 +465,10 @@ class CloudAdminOrgs(AtlassianRestAPI):
             params["cursor"] = cursor
         return self.get(url, params=params)
 
+    @deprecated(
+        version="5.0.7",
+        reason="admin/v1/orgs/{org_id}/users/search is not a valid Organizations API route; use search_directory_users (POST /admin/v2/orgs/{org_id}/directories/{directory_id}/users/search)",
+    )
     def search_users_in_organization(
         self,
         org_id,
