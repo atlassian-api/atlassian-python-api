@@ -2835,6 +2835,10 @@ class Server(ConfluenceServerBase):
         """
         return self.get_space(space_key, expand="homepage").get("homepage")
 
+    @deprecated(
+        version="5.0.7",
+        reason="Endpoint space/{key}/settings does not exist on Confluence Server/Data Center (Cloud v2 only); no DC replacement",
+    )
     def get_space_settings(self, space_key, **kwargs):
         """Get space settings."""
         return self._get_with_query_kwargs(f"space/{space_key}/settings", **kwargs)
@@ -3114,6 +3118,10 @@ class Server(ConfluenceServerBase):
         return self.delete(f"content/{content_id}/property/{property_key}", **kwargs)
 
     # Templates
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Server/Data Center removed the /rest/api/template endpoints; no replacement REST route exists",
+    )
     def create_or_update_template(
         self,
         name,
@@ -3199,6 +3207,10 @@ class Server(ConfluenceServerBase):
             raise
         return response
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Server/Data Center removed the /rest/api/template endpoints; no replacement REST route exists",
+    )
     def get_content_template(self, template_id):
         """
         Get a content template.
@@ -3278,6 +3290,10 @@ class Server(ConfluenceServerBase):
 
         return response.get("results") or []
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Server/Data Center removed the /rest/api/template endpoints; no replacement REST route exists",
+    )
     def get_blueprint_templates(self, space=None, start=0, limit=None, expand=None):
         """
         Gets all templates provided by blueprints.
@@ -3349,6 +3365,10 @@ class Server(ConfluenceServerBase):
 
         return response.get("results") or []
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Server/Data Center removed the /rest/api/template endpoints; no replacement REST route exists",
+    )
     def get_content_templates(self, space=None, start=0, limit=None, expand=None):
         """
         Get all content templates.
@@ -3385,6 +3405,10 @@ class Server(ConfluenceServerBase):
 
         return response.get("results") or []
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Server/Data Center removed the /rest/api/template endpoints; no replacement REST route exists",
+    )
     def remove_template(self, template_id):
         """
         Deletes a template.
@@ -3402,10 +3426,18 @@ class Server(ConfluenceServerBase):
         """
         return self.delete(f"rest/api/template/{template_id}")
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Server/Data Center removed the /rest/api/template endpoints; no replacement REST route exists",
+    )
     def get_templates(self, **kwargs):
         """Get all templates."""
         return self._get_with_query_kwargs("template", **kwargs)
 
+    @deprecated(
+        version="5.0.7",
+        reason="Confluence Server/Data Center removed the /rest/api/template endpoints; no replacement REST route exists",
+    )
     def get_template(self, template_id, **kwargs):
         """Get template by ID."""
         return self._get_with_query_kwargs(f"template/{template_id}", **kwargs)
@@ -4138,16 +4170,22 @@ class Server(ConfluenceServerBase):
 
     def add_user(self, email, fullname, username, password):
         """
-        That method related to creating user via json rpc for Confluence Server
+        Create a user.
+        Uses ``POST /rest/api/admin/user`` (the legacy JSON-RPC plugin was removed in
+        Confluence 9 and silently returned an HTML page instead of creating the user).
+        Requires Confluence administrator permissions.
+        :param email: str - email address of the user
+        :param fullname: str - full name of the user
+        :param username: str - username of the user
+        :param password: str - initial password of the user
+        :return: Creation result with the new user key
         """
-        params = {"email": email, "fullname": fullname, "name": username}
-        url = "rpc/json-rpc/confluenceservice-v2"
-        data = {
-            "jsonrpc": "2.0",
-            "method": "addUser",
-            "params": [params, password],
-        }
-        self.post(url, data=data)
+        data = {"userName": username, "fullName": fullname, "email": email, "password": password}
+        return self.post(
+            "rest/api/admin/user",
+            data=data,
+            headers={"X-Atlassian-Token": "no-check", "Content-Type": "application/json"},
+        )
 
     def change_user_password(self, username, password):
         """
@@ -4176,23 +4214,29 @@ class Server(ConfluenceServerBase):
 
     def add_user_to_group(self, group_name, username, **kwargs):
         """
-        Add given user to a group
+        Add given user to a group.
+        Uses the documented endpoint ``PUT /rest/api/user/{username}/group/{groupName}``
+        (the former ``POST group/{name}/member`` route was never a valid Confluence
+        Server/Data Center endpoint and returns 405).
         :param group_name: str - name of group to add user to
         :param username: str - username of user to add to group
         :return: Current state of the group
         """
-        return self.post(f"group/{group_name}/member", data={"name": username}, **kwargs)
+        return self.put(f"user/{username}/group/{group_name}", **kwargs)
 
     def remove_user_from_group(self, group_name, username, **kwargs):
         """
         Remove the given {@link User} identified by username from the given {@link Group} identified by groupName.
+        Uses the documented endpoint ``DELETE /rest/api/user/{username}/group/{groupName}``
+        (the former ``DELETE group/{name}/member/{username}`` route does not exist on
+        Confluence Server/Data Center and returns 404).
         This method is idempotent i.e. if the membership is not present then no action will be taken.
 
         :param username: str - username of user to add to group
         :param group_name: str - name of group to add user to
         :return: Current state of the group
         """
-        return self.delete(f"group/{group_name}/member/{username}", **kwargs)
+        return self.delete(f"user/{username}/group/{group_name}", **kwargs)
 
     # Space Permissions
     def get_all_space_permissions(self, space_key):
@@ -4456,12 +4500,13 @@ class Server(ConfluenceServerBase):
         :param operation_target: str - target of operation to add permissions for
         :return: Current permissions of space
         """
-        url = f"rest/api/space/{space_key}/permission"
-        data = {
-            "subject": {"type": subject_type, "identifier": subject_id},
-            "operation": {"key": operation_key, "target": operation_target},
-            "_links": {},
-        }
+        url = f"rest/api/space/{space_key}/permissions"
+        data = [
+            {
+                ("userKey" if subject_type == "user" else "groupName"): subject_id,
+                "operations": [{"targetType": operation_target, "operationKey": operation_key}],
+            }
+        ]
 
         return self.post(url, data=data, headers=self.experimental_headers)
 
@@ -4501,7 +4546,7 @@ class Server(ConfluenceServerBase):
         """
         Get space permissions.
         """
-        return self._get_with_query_kwargs(f"space/{space_key}/permission", **kwargs)
+        return self._get_with_query_kwargs(f"space/{space_key}/permissions", **kwargs)
 
     def get_subtree_of_content_ids(self, page_id):
         """
