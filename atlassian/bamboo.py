@@ -1338,6 +1338,55 @@ class Bamboo(AtlassianRestAPI):
         """
         return self.get(self.resource_url("agent/remote"), params={"online": online})
 
+    def search_agent_assignments(
+        self,
+        assignment_type,
+        executor_type,
+        executor_id,
+        entity_type=None,
+        search_term=None,
+        start=None,
+        limit=None,
+    ):
+        """
+        Search agent-to-executable assignments.
+
+        :param assignment_type: assignment type (ENVIRONMENT, JOB)
+        :param executor_type: executor type (AGENT, ELASTIC_IMAGE, EPHEMERAL)
+        :param executor_id: id of the agent or elastic image
+        :param entity_type: OPTIONAL: entity type (ENVIRONMENT, JOB)
+        :param search_term: OPTIONAL: term to search for in assignment names
+        """
+        params = {"assignmentType": assignment_type, "executorType": executor_type, "executorId": executor_id}
+        if entity_type is not None:
+            params["entityType"] = entity_type
+        if search_term is not None:
+            params["searchTerm"] = search_term
+        if start is not None:
+            params["start"] = start
+        if limit is not None:
+            params["limit"] = limit
+        return self.get(self.resource_url("agent/assignment/search"), params=params)
+
+    def get_elastic_image_configurations_for_job(self, job_key, filter=None, start=None, limit=None):
+        """
+        List the elastic image configurations an executable job can be assigned to.
+
+        :param job_key: the job key (e.g. ``PROJ-PLAN-JOB1``)
+        :param filter: OPTIONAL: filter by configuration name
+        """
+        params = {}
+        if filter is not None:
+            params["filter"] = filter
+        if start is not None:
+            params["start"] = start
+        if limit is not None:
+            params["limit"] = limit
+        return self.get(
+            self.resource_url(f"executableJob/elasticImageConfiguration/{job_key}"),
+            params=params or None,
+        )
+
     def agent_details(self, agent_id, expand=None):
         """
         Provides details of an agent with given id.
@@ -4077,6 +4126,49 @@ class Bamboo(AtlassianRestAPI):
         :return:
         """
         return self.put(self.resource_url(f"clone/{project_key}-{build_key}:{to_project_key}-{to_build_key}"))
+
+    """Deployment project versioning"""
+
+    def get_deployment_project_versioning_variables(self, deployment_project_id):
+        """List the versioning variables configured for a deployment project.
+        :param deployment_project_id: deployment project id
+        """
+        return self.get(self.resource_url(f"deploy/projectVersioning/{deployment_project_id}/variables"))
+
+    def get_deployment_project_naming_preview(
+        self, deployment_project_id, next_version_name, increment_numbers=None, incrementable_variables=None
+    ):
+        """Preview how the next version name would look for a deployment project.
+        :param deployment_project_id: deployment project id
+        :param next_version_name: the release name to preview
+        :param increment_numbers: OPTIONAL: whether the numbers in the name are incremented
+        :param incrementable_variables: OPTIONAL: comma separated variable keys to increment
+        """
+        params = {"nextVersionName": next_version_name}
+        if increment_numbers is not None:
+            params["incrementNumbers"] = increment_numbers
+        if incrementable_variables is not None:
+            params["incrementableVariables"] = incrementable_variables
+        return self.get(
+            self.resource_url(f"deploy/projectVersioning/{deployment_project_id}/namingPreview"),
+            params=params,
+        )
+
+    def get_deployment_project_next_version(self, deployment_project_id):
+        """Get the next version number for a deployment project.
+        :param deployment_project_id: deployment project id
+        """
+        return self.get(self.resource_url(f"deploy/projectVersioning/{deployment_project_id}/nextVersion"))
+
+    def parse_deployment_project_version_variables(self, deployment_project_id, next_version_name):
+        """Parse the variable values that would be applied to the next version of a deployment project.
+        :param deployment_project_id: deployment project id
+        :param next_version_name: the release name to parse
+        """
+        return self.get(
+            self.resource_url(f"deploy/projectVersioning/{deployment_project_id}/parseVariables"),
+            params={"nextVersionName": next_version_name},
+        )
 
     """Server capabilities"""
 
