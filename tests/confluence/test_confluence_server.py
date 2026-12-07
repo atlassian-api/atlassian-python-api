@@ -1152,7 +1152,7 @@ class TestConfluenceServer:
         """Test get_space_permissions method."""
         mock_get.return_value = {"results": [{"userName": "test", "permission": "ADMIN"}]}
         result = confluence_server.get_space_permissions("TEST")
-        mock_get.assert_called_once_with("space/TEST/permission", **{})
+        mock_get.assert_called_once_with("space/TEST/permissions", **{})
         assert result == {"results": [{"userName": "test", "permission": "ADMIN"}]}
 
     @patch.object(ConfluenceServer, "get")
@@ -1242,12 +1242,12 @@ class TestConfluenceServer:
         ]
         assert mock_get_group_members.call_args_list[1].kwargs["start"] == 2
 
-    @patch.object(ConfluenceServer, "post")
-    def test_add_user_to_group(self, mock_post, confluence_server):
+    @patch.object(ConfluenceServer, "put")
+    def test_add_user_to_group(self, mock_put, confluence_server):
         """Test add_user_to_group method."""
-        mock_post.return_value = {"success": True}
+        mock_put.return_value = {"success": True}
         result = confluence_server.add_user_to_group("group1", "user1")
-        mock_post.assert_called_once_with("group/group1/member", data={"name": "user1"}, **{})
+        mock_put.assert_called_once_with("user/user1/group/group1", **{})
         assert result == {"success": True}
 
     @patch.object(ConfluenceServer, "delete")
@@ -1255,7 +1255,31 @@ class TestConfluenceServer:
         """Test remove_user_from_group method."""
         mock_delete.return_value = {"success": True}
         result = confluence_server.remove_user_from_group("group1", "user1")
-        mock_delete.assert_called_once_with("group/group1/member/user1", **{})
+        mock_delete.assert_called_once_with("user/user1/group/group1", **{})
+        assert result == {"success": True}
+
+    @patch.object(ConfluenceServer, "post")
+    def test_add_user_uses_admin_rest_api(self, mock_post, confluence_server):
+        """Test add_user posts to the admin user REST endpoint (JSON-RPC was removed in Confluence 9)."""
+        mock_post.return_value = {"userKey": "key-1"}
+        result = confluence_server.add_user("u@example.com", "User One", "user1", "pass-pass")
+        mock_post.assert_called_once_with(
+            "rest/api/admin/user",
+            data={"userName": "user1", "fullName": "User One", "email": "u@example.com", "password": "pass-pass"},
+            headers={"X-Atlassian-Token": "no-check", "Content-Type": "application/json"},
+        )
+        assert result == {"userKey": "key-1"}
+
+    @patch.object(ConfluenceServer, "post")
+    def test_add_space_permissions_sends_dc_payload(self, mock_post, confluence_server):
+        """Test add_space_permissions sends the SpacePermissionsForSubject payload."""
+        mock_post.return_value = {"success": True}
+        result = confluence_server.add_space_permissions("TEST", "user", "key-1", "read", "space")
+        mock_post.assert_called_once_with(
+            "rest/api/space/TEST/permissions",
+            data=[{"userKey": "key-1", "operations": [{"targetType": "space", "operationKey": "read"}]}],
+            headers=ConfluenceServer.experimental_headers,
+        )
         assert result == {"success": True}
 
     # Label Management Tests
