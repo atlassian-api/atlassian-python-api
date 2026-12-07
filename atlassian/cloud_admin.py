@@ -542,4 +542,4 @@ class CloudAdminUsers(AtlassianRestAPI):
 
     def update_profile(self, account_id, data):
         url = self.resource_url(f"{account_id}/manage/profile")
-        return self.patch(url, data)
+        return self.patch(url, data=data)
