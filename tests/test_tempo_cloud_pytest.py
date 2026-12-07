@@ -22,7 +22,7 @@ class TestTempoCloud:
         """Test TempoCloud client initialization with default values."""
         tempo = TempoCloud(url="https://test.atlassian.net", token="test-token")
         assert tempo.api_version == "1"
-        assert tempo.api_root == "rest/tempo-timesheets/4"
+        assert tempo.api_root == "4"
 
     def test_init_custom_values(self):
         """Test TempoCloud client initialization with custom values."""
@@ -31,6 +31,12 @@ class TestTempoCloud:
         )
         assert tempo.api_version == "2"
         assert tempo.api_root == "custom/api/root"
+
+    def test_api_root_is_tempo_v4_base(self):
+        """The default api_root must match the public Tempo API v4 base (api.tempo.io/4)."""
+        tempo = TempoCloud(url="https://api.tempo.io/", token="test-token")
+        assert tempo.api_root == "4"
+        assert "rest/tempo-timesheets" not in tempo.api_root
 
     # Account Management Tests
     @patch.object(TempoCloud, "get")
