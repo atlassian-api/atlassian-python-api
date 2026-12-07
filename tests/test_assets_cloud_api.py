@@ -60,7 +60,7 @@ def test_assets_navlist_aql_posts_the_query():
     assets = AssetsCloud("https://example.atlassian.net")
 
     with patch.object(assets, "post", return_value={}) as post:
-        assets.navlist_aql(query="Name LIKE \"srv\"", object_schema_id=1)
+        assets.navlist_aql(query='Name LIKE "srv"', object_schema_id=1)
 
     assert post.call_count == 1
     url, data = post.call_args.args[0], post.call_args.kwargs.get("data", {})
