@@ -7542,7 +7542,9 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
         """Returns a specific remote version link."""
         return self.get(self.resource_url(f"version/{version_id}/remotelink/{link_id}"), **kwargs)
 
-    def create_version_remote_link(self, version_id: T_id, global_id: str, relationship: str, obj: dict, **kwargs) -> T_resp_json:
+    def create_version_remote_link(
+        self, version_id: T_id, global_id: str, relationship: str, obj: dict, **kwargs
+    ) -> T_resp_json:
         """
         Creates a remote version link for a version.
         :param global_id: global id of the link

@@ -46,8 +46,10 @@ by each operation.
     admin.delete_user_api_token("<account-id>", "<token-id>")
 
 It also exposes directory user/group details and counts, verified domains, and
-individual audit events. ``CloudAdminOrgs`` and ``CloudAdminUsers`` remain for
-backwards compatibility with the older Administration API endpoints.
+individual audit events. Domains (``get_domains``, ``get_domain``) and events
+(``get_events``, ``get_event``) use the ``/admin/v1/orgs/{org_id}/...`` routes.
+``CloudAdminOrgs`` and ``CloudAdminUsers`` remain for backwards compatibility
+with the older Administration API endpoints.
 
 The User Management methods expose permissions, profile reads/updates, email
 updates, user API-token revocation, and deactivate/activate/delete/cancel-delete
@@ -136,12 +138,10 @@ CloudAdminOrgs
     # Returns a list of accounts managed by the organization
     cloud_admin_orgs.get_managed_accounts_in_organization(org_id, cursor=None)
 
-    # Returns a list of accounts in the organization that match the search criteria.
-    cloud_admin_orgs.search_users_in_organization(org_id, account_ids=None, account_types=None,account_statuses=None,
-                                     name_or_nicknames=None, email_usernames=None, email_domains=None, is_suspended=None,
-                                     cursor=None, limit=10000, expand=None)
-
-    #
+    # Deprecated since 5.0.7: admin/v1/orgs/{org_id}/users/search is not a valid
+    # Organizations API route. Use CloudAdmin.search_directory_users instead
+    # (POST /admin/v2/orgs/{org_id}/directories/{directory_id}/users/search).
+    admin.search_directory_users(org_id, directory_id, {"searchTerm": "ada", "limit": 50})
 
 CloudAdminUsers
 ---------------

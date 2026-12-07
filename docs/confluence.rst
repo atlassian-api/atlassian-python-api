@@ -149,8 +149,14 @@ The Server implementation includes additional features:
 - Draft content management
 - Trash content management
 - Reindex operations
-- Space permissions
-- Space settings
+- Space permissions and global permissions
+- Content and space watchers
+- Webhooks
+- Cluster nodes and color schemes
+
+``get_space_settings`` is deprecated on Server/Data Center (since 5.0.7):
+the ``space/{key}/settings`` endpoint exists only in Cloud V2 and has no
+Server/Data Center replacement.
 
 Legacy Implementation
 ---------------------
@@ -222,6 +228,9 @@ Get page info
     confluence.get_content_descendants(content_id, expand='page')
     confluence.get_descendant_pages(content_id, limit=50)
 
+    # Server/Data Center: count descendant pages of each type below the content
+    confluence.get_descendant_page_count(content_id)
+
     # The list of labels on a piece of Content
     confluence.get_page_labels(page_id, prefix=None, start=None, limit=None)
 
@@ -284,6 +293,8 @@ Page actions
     cloud.update_page(page_id, title=title, body=body, status='current', version=current_version)
 
     # Server/Data Center: retain template macros and replace explicit placeholders.
+    # The template is read with get_content_template(), which is deprecated on
+    # Server/Data Center (see "Template actions" below).
     confluence.create_page_from_template(
         space, title, template_id, replacements={"{{REPORT_MONTH}}": "August"}
     )
@@ -744,30 +755,45 @@ Confluence Cloud tasks
 Template actions
 ----------------
 
-The methods below use Confluence's supported template endpoints. They apply to
-Server/Data Center and to the legacy Cloud V1 template API; they are not part
-of ``ConfluenceV2``.
+Confluence Server/Data Center does not provide the ``/rest/api/template``
+endpoints. Since version 5.0.7 the Server/Data Center template methods are
+deprecated and emit a ``DeprecationWarning``; no replacement REST route
+exists:
 
-Migration from experimental template methods
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+* ``get_templates`` and ``get_template``
+* ``get_content_template`` and ``get_content_templates``
+* ``get_blueprint_templates``
+* ``create_or_update_template``
+* ``remove_template``
 
-The older experimental methods remain available for compatibility but emit a
-``DeprecationWarning``. Use their supported replacements in new code:
+``create_page_from_template`` reads its template through
+``get_content_template`` and is affected as well. The older experimental
+methods ``get_template_by_id``, ``get_all_templates_from_space`` and
+``get_all_blueprints_from_space`` (deprecated since 3.7.0) point to the
+methods above, so Server/Data Center has no supported template method to
+migrate to.
 
-* ``get_template_by_id(template_id)`` -> ``get_content_template(template_id)``
-* ``get_all_templates_from_space(space)`` -> ``get_content_templates(space)``
-* ``get_all_blueprints_from_space(space)`` ->
-  ``get_blueprint_templates(space)``
+The legacy Cloud V1 template API remains available through
+``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) for
+``get_templates``, ``get_template``, ``get_content_template`` and
+``create_or_update_template``. These methods are not part of
+``ConfluenceV2``.
 
 .. code-block:: python
 
-    # Read a content template. Requesting this supported method rather than
-    # get_template_by_id() avoids the experimental endpoint.
-    template = confluence.get_content_template(template_id)
+    from atlassian.confluence import ConfluenceCloud
+
+    cloud = ConfluenceCloud(url, username=email, password=api_token)
+
+    # List all templates
+    cloud.get_templates()
+
+    # Read a content template
+    template = cloud.get_content_template(template_id)
     storage_body = template['body']['storage']
 
     # Create a space template. Omit space to create a global template.
-    created = confluence.create_or_update_template(
+    created = cloud.create_or_update_template(
         name='Monthly report',
         body={'storage': {'value': '<p>{{SUMMARY}}</p>', 'representation': 'storage'}},
         description='Starting point for monthly reports',
@@ -777,32 +803,15 @@ The older experimental methods remain available for compatibility but emit a
 
     # Update an existing template. Use keyword arguments so template_id is
     # never confused with template_type or description.
-    updated = confluence.create_or_update_template(
+    updated = cloud.create_or_update_template(
         name=template['name'],
         body={'storage': storage_body},
         template_id=template_id,
         description=template.get('description'),
     )
 
-    # Get all global content templates
-    confluence.get_content_templates()
-
-    # Get content templates in a space
-    confluence.get_content_templates(space)
-
-    # Get all global blueprint templates
-    confluence.get_blueprint_templates()
-
-    # Get all blueprint templates in a space
-    confluence.get_blueprint_templates(space)
-
-    # Removing a template
-    confluence.remove_template(template_id)
-
 ``create_or_update_template`` supports content templates only. Confluence does
 not allow blueprint templates to be created or updated through this REST API.
-Use ``get_blueprint_templates`` to inspect blueprint templates; removing a
-modified blueprint resets it to its inherited/default version.
 
 Get spaces info
 ---------------
@@ -819,7 +828,7 @@ Get spaces info
     # Get space content (configuring by the expand property)
     confluence.get_space_content(space_key, depth="all", start=0, limit=500, content_type=None, expand="body.storage")
 
-    # Get Space permissions set based on json-rpc call
+    # Get space permissions (Server/Data Center: /rest/api/space/{key}/permissions)
     confluence.get_space_permissions(space_key)
 
     # Experimental UI export: returns a temporary download URL for HTML, CSV,
@@ -869,7 +878,7 @@ Get space permissions
     confluence.get_all_space_permissions(space_key)
 
     # Sets permissions to multiple users/groups in the given space.
-    confluence.set_permissions_to_multiple_items_for_space(self, space_key, user_key=None, group_name=None, operations=None)
+    confluence.set_permissions_to_multiple_items_for_space(space_key, user_key=None, group_name=None, operations=None)
 
     # Get permissions granted to anonymous user for the given space
     confluence.get_permissions_granted_to_anonymous_for_space(space_key)
@@ -899,7 +908,7 @@ Get space permissions
     confluence.remove_permissions_granted_to_anonymous_for_space(space_key)
 
     # Get permissions granted to group for the given space
-    confluence.get_permissions_granted_to_group_for_space(space_key, user_key)
+    confluence.get_permissions_granted_to_group_for_space(space_key, group_name)
 
     # Grant permissions to group in the given space.
     # Operation doesn't override existing permissions
@@ -920,7 +929,7 @@ Get space permissions
     #    comment delete
     #    attachment create
     #    attachment delete
-    confluence.set_permissions_to_group_for_space(space_key, user_key, operations=None)
+    confluence.set_permissions_to_group_for_space(space_key, group_name, operations=None)
 
     # Remove permissions granted to group for the given space
     confluence.remove_permissions_from_group_for_space(space_key, group_name)
@@ -934,11 +943,35 @@ Get space permissions
     # Remove permissions granted to user for the given space
     confluence.remove_permissions_from_user_for_space(space_key, user_key)
 
-    # Add permissions to a space
-    confluence.add_space_permissions(space_key, user_key, group_name, operations)
+    # Get permissions granted to a group or a user (by key) in the given space
+    confluence.get_space_group_permissions(space_key, group_name)
+    confluence.get_space_user_permissions(space_key, user_key)
 
-    # Remove permissions from a space
-    confluence.remove_space_permissions(space_key, user_key, group_name, permission)
+    # Add one permission for a user or group to a space.
+    # Server/Data Center POSTs a SpacePermissionsForSubject list to
+    # /rest/api/space/{key}/permissions. subject_type 'user' sends subject_id
+    # as userKey; any other subject_type sends it as groupName.
+    confluence.add_space_permissions(space_key, subject_type, subject_id, operation_key, operation_target)
+    confluence.add_space_permissions('TEAM', 'group', 'developers', 'create', 'page')
+
+    # Remove a permission from a space (JSON-RPC)
+    confluence.remove_space_permission(space_key, user, permission)
+
+Global permissions (Server/Data Center)
+---------------------------------------
+
+.. code-block:: python
+
+    # Global permissions granted to groups and users
+    confluence.get_global_permissions()
+
+    # Permissions granted to anonymous and to unlicensed users
+    confluence.get_anonymous_permissions()
+    confluence.get_unlicensed_permissions()
+
+    # Global permissions of a group, or of a user (by user key)
+    confluence.get_group_permissions(group_name)
+    confluence.get_user_permissions(user_key)
 
 Users and Groups
 ----------------
@@ -965,11 +998,88 @@ Users and Groups
     # Change calling user's password
     confluence.change_my_password(oldpass, newpass)
 
-    # Add given user to a group
-    confluence.add_user_to_group(username, group_name)
+    # Server/Data Center: change the current user's password
+    confluence.change_current_user_password(new_password)
 
-    # Remove given user from a group
-    confluence.remove_user_from_group(username, group_name)
+    # Server/Data Center: update the current user's details (full name, email)
+    confluence.update_current_user(data)
+
+    # Server/Data Center: create a user (requires administrator permissions).
+    # Uses POST /rest/api/admin/user; the JSON-RPC plugin used previously was
+    # removed in Confluence 9.
+    confluence.add_user(email, fullname, username, password)
+
+    # Server/Data Center: list all users known to Confluence
+    confluence.get_user_list(expand=None, start=None, limit=None)
+
+    # Server/Data Center: groups a user belongs to (key takes precedence over username)
+    confluence.get_user_group_memberships(key=None, username=None, expand=None, start=None, limit=None)
+
+    # Add given user to a group
+    # Server/Data Center: PUT /rest/api/user/{username}/group/{group_name}
+    confluence.add_user_to_group(group_name, username)
+
+    # Remove given user from a group (no action if the user is not a member)
+    # Server/Data Center: DELETE /rest/api/user/{username}/group/{group_name}
+    confluence.remove_user_from_group(group_name, username)
+
+    # Server/Data Center: get a group by name
+    confluence.get_group_by_name(group_name, expand=None)
+
+    # Server/Data Center: ancestor groups. Without group_name, all ancestor
+    # relationships are listed.
+    confluence.get_group_ancestors(group_name=None, start=None, limit=None)
+    confluence.get_group_ancestors_by_name(group_name, start=None, limit=None)
+
+    # Server/Data Center: direct parent groups. Without group_name, all parent
+    # relationships are listed.
+    confluence.get_group_parents(group_name=None, expand=None, start=None, limit=None)
+    confluence.get_group_parents_by_name(group_name, expand=None, start=None, limit=None)
+
+Watchers (Server/Data Center)
+-----------------------------
+
+``key`` and ``username`` select the user; without them the current user is
+used. ``content_type`` (``page`` or ``blogpost``) restricts a space watch to
+one content type.
+
+.. code-block:: python
+
+    # Check, start, and stop watching content
+    confluence.get_content_watcher(content_id, key=None, username=None)
+    confluence.watch_content(content_id, key=None, username=None)
+    confluence.stop_watching_content(content_id, key=None, username=None)
+
+    # Check, start, and stop watching a space
+    confluence.get_space_watcher(space_key, key=None, username=None, content_type=None)
+    confluence.watch_space(space_key, key=None, username=None, content_type=None)
+    confluence.stop_watching_space(space_key, key=None, username=None, content_type=None)
+
+    # List the users watching content or a space
+    confluence.get_content_watchers(content_id, start=None, limit=None)
+    confluence.get_space_watchers(space_key, start=None, limit=None)
+
+Labels (Server/Data Center)
+---------------------------
+
+.. code-block:: python
+
+    # Most popular (used by the most content) and most recently used labels
+    confluence.get_popular_labels(start=None, limit=None)
+    confluence.get_recently_used_labels(start=None, limit=None)
+
+    # Labels used together with the given label
+    confluence.get_related_labels(label_name, start=None, limit=None)
+
+    # Detailed label information; every filter is optional.
+    # namespace is e.g. 'my' or 'team'
+    confluence.get_labels_detailed(label_name=None, owner=None, namespace=None, space_key=None)
+
+    # Labels used in a space: all, most popular, most recent, and related
+    confluence.get_space_labels(space_key, start=None, limit=None)
+    confluence.get_space_popular_labels(space_key, start=None, limit=None)
+    confluence.get_space_recent_labels(space_key, start=None, limit=None)
+    confluence.get_space_related_labels(space_key, label_name, start=None, limit=None)
 
 CQL
 ---
@@ -1044,6 +1154,62 @@ Other actions
 
     # Add inline task setting checkbox method
     confluence.set_inline_tasks_checkbox(page_id, task_id, status)
+
+Webhooks (Server/Data Center)
+-----------------------------
+
+.. code-block:: python
+
+    # List webhooks; event is a comma separated filter
+    confluence.get_webhooks(event=None, statistics=None, start=None, limit=None)
+
+    # Create, read, update, and delete a webhook
+    webhook = confluence.create_webhook(
+        {"url": "https://example.com/hook", "events": ["page_created"], "name": "hook"}
+    )
+    confluence.get_webhook(webhook_id, statistics=None)
+    confluence.update_webhook(webhook_id, data)
+    confluence.delete_webhook(webhook_id)
+
+    # Latest invocations; outcome is SUCCESS or FAILURE
+    confluence.get_webhook_latest_invocations(webhook_id, event=None, outcome=None)
+
+    # Invocation counters, and a summary over successive periods
+    confluence.get_webhook_statistics(webhook_id, event=None)
+    confluence.get_webhook_statistics_summary(webhook_id)
+
+    # Send a test event to a webhook URL
+    confluence.test_webhook(url)
+
+Cluster (Server/Data Center)
+----------------------------
+
+.. code-block:: python
+
+    # List the nodes of the Confluence cluster
+    confluence.get_cluster_nodes(start=None, limit=None)
+
+Color schemes (Server/Data Center)
+----------------------------------
+
+.. code-block:: python
+
+    # Global custom color schemes and the default color scheme
+    confluence.get_color_schemes()
+    confluence.get_default_color_scheme()
+    confluence.update_color_schemes(data)
+
+    # Reset all custom color schemes to defaults
+    confluence.reset_color_schemes()
+
+    # Color scheme of a space; reset returns the space to the global scheme
+    confluence.get_space_color_scheme(space_key)
+    confluence.set_space_color_scheme(space_key, data)
+    confluence.reset_space_color_scheme(space_key)
+
+    # Whether a space uses the global or a custom color scheme
+    confluence.get_space_color_scheme_type(space_key)
+    confluence.set_space_color_scheme_type(space_key, data)
 
 Consistent return values
 ------------------------

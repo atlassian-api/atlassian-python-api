@@ -286,8 +286,12 @@ Add a connection:
    service_desk
    portfolio
    async
-    xray
-    yogi
+   xray
+   yogi
+   assets
+   tempo
+   compass
+   company_calendar
    cloud_admin
    rest_client
 

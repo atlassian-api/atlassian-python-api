@@ -33,17 +33,22 @@ and project management capabilities.
 
 Basic Usage
 -----------
-Initialize the Tempo Cloud client:
+Initialize the Tempo Cloud client against the public Tempo API v4 base:
 
 .. code-block:: python
 
     tempo = TempoCloud(
-        url="https://your-domain.atlassian.net",
+        url="https://api.tempo.io/4",
         token="your-tempo-api-token",
-        cloud=True
     )
 
-### Authentication
+The client defaults to the public v4 base ``url="https://api.tempo.io/4"``;
+the retired ``rest/tempo-timesheets/4`` root is no longer used. Method paths
+such as ``worklogs`` are joined to ``url``, so a custom ``url`` (for example
+a regional base, see below) must include the ``/4`` suffix.
+
+Authentication
+--------------
 
 Tempo Cloud uses API tokens for authentication. Generate a token from your
 Tempo Cloud settings:
@@ -53,11 +58,13 @@ Tempo Cloud settings:
 3. Create a new API key
 4. Use the generated token in your client initialization
 
-### API Endpoints
+API Endpoints
+-------------
 
-The Tempo Cloud client provides access to the following endpoints:
+The Tempo Cloud client provides access to the following endpoints.
 
-#### Account Management
+Account Management
+------------------
 
 .. code-block:: python
 
@@ -108,45 +115,21 @@ Worklog Management
     # Delete worklog
     tempo.delete_worklog(worklog_id)
 
-Schedule Management
--------------------
+Schedule and User Management
+----------------------------
+The schedule and user helpers (``get_schedules``, ``get_schedule``,
+``create_schedule``, ``update_schedule``, ``delete_schedule``, ``get_users``,
+``get_user``, ``get_user_schedule`` and ``get_user_worklogs``) are deprecated
+since 5.0.7: Tempo API v4 has no ``/4/schedules`` or ``/4/users`` routes. Use
+the v4 routes named in the deprecation messages instead:
+
 .. code-block:: python
 
-    # Get all schedules
-    schedules = tempo.get_schedules()
+    # User schedule (replaces get_user_schedule)
+    user_schedule = tempo.get("user-schedule")
 
-    # Get specific schedule
-    schedule = tempo.get_schedule(schedule_id)
-
-    # Create new schedule
-    new_schedule = tempo.create_schedule({
-        "name": "Flexible Schedule",
-        "type": "FLEXIBLE"
-    })
-
-    # Update schedule
-    updated_schedule = tempo.update_schedule(schedule_id, {
-        "name": "Updated Schedule Name"
-    })
-
-    # Delete schedule
-    tempo.delete_schedule(schedule_id)
-
-User Management
----------------
-.. code-block:: python
-
-    # Get all users
-    users = tempo.get_users()
-
-    # Get specific user
-    user = tempo.get_user(user_id)
-
-    # Get user's schedule
-    user_schedule = tempo.get_user_schedule(user_id)
-
-    # Get user's worklogs
-    user_worklogs = tempo.get_user_worklogs(user_id)
+    # Worklogs of one user (replaces get_user_worklogs)
+    user_worklogs = tempo.get(f"worklogs/user/{account_id}")
 
 Team Management
 ---------------
@@ -175,11 +158,13 @@ Team Management
     # Get team members
     team_members = tempo.get_team_members(team_id)
 
-    # Add member to team
-    tempo.add_team_member(team_id, user_id)
+``add_team_member`` and ``remove_team_member`` are deprecated since 5.0.7;
+manage memberships through the v4 ``team-memberships`` route instead:
 
-    # Remove member from team
-    tempo.remove_team_member(team_id, user_id)
+.. code-block:: python
+
+    # Team memberships (replaces add_team_member/remove_team_member)
+    memberships = tempo.get("team-memberships")
 
 Project Management
 ------------------
@@ -191,32 +176,8 @@ Project Management
     # Get specific project
     project = tempo.get_project(project_id)
 
-    # Get project worklogs
-    project_worklogs = tempo.get_project_worklogs(project_id)
-
-Activity Management
--------------------
-.. code-block:: python
-
-    # Get all activities
-    activities = tempo.get_activities()
-
-    # Get specific activity
-    activity = tempo.get_activity(activity_id)
-
-    # Create new activity
-    new_activity = tempo.create_activity({
-        "name": "Code Review",
-        "description": "Reviewing code changes and providing feedback"
-    })
-
-    # Update activity
-    updated_activity = tempo.update_activity(activity_id, {
-        "name": "Updated Activity Name"
-    })
-
-    # Delete activity
-    tempo.delete_activity(activity_id)
+    # Get project worklogs (replaces deprecated get_project_worklogs)
+    project_worklogs = tempo.get(f"worklogs/project/{project_id}")
 
 Customer Management
 -------------------
@@ -242,56 +203,40 @@ Customer Management
     # Delete customer
     tempo.delete_customer(customer_id)
 
-Holiday Management
+Holidays
+--------
+``get_holidays``, ``get_holiday``, ``create_holiday``, ``update_holiday`` and
+``delete_holiday`` are deprecated since 5.0.7: Tempo API v4 has no
+``/4/holidays`` route. Holidays are read per holiday scheme:
+
+.. code-block:: python
+
+    # Holidays of a holiday scheme (replaces get_holidays)
+    holidays = tempo.get(f"holiday-schemes/{scheme_id}/holidays")
+
+Deprecated Methods
 ------------------
-.. code-block:: python
+The following ``TempoCloud`` methods are deprecated since 5.0.7 because their
+routes do not exist in Tempo API v4. They are kept for backwards compatibility
+and emit a ``DeprecationWarning`` when called:
 
-    # Get all holidays
-    holidays = tempo.get_holidays()
-
-    # Get specific holiday
-    holiday = tempo.get_holiday(holiday_id)
-
-    # Create new holiday
-    new_holiday = tempo.create_holiday({
-        "name": "Christmas Day",
-        "date": "2024-12-25",
-        "description": "Company holiday"
-    })
-
-    # Update holiday
-    updated_holiday = tempo.update_holiday(holiday_id, {
-        "name": "Updated Holiday Name"
-    })
-
-    # Delete holiday
-    tempo.delete_holiday(holiday_id)
-
-Report Generation
------------------
-.. code-block:: python
-
-    # Generate report
-    report = tempo.generate_report("timesheet", {
-        "dateFrom": "2024-01-01",
-        "dateTo": "2024-01-31"
-    })
-
-    # Check report status
-    status = tempo.get_report_status(report_id)
-
-    # Download report
-    report_data = tempo.download_report(report_id)
-
-Utility Methods
----------------
-.. code-block:: python
-
-    # Get API metadata
-    metadata = tempo.get_metadata()
-
-    # Check API health
-    health = tempo.get_health()
+- Schedules: ``get_schedules``, ``get_schedule``, ``create_schedule``,
+  ``update_schedule``, ``delete_schedule`` (no ``/4/schedules`` route)
+- Users: ``get_users``, ``get_user`` (no ``/4/users`` route),
+  ``get_user_schedule`` (use ``/4/user-schedule``),
+  ``get_user_worklogs`` (use ``/4/worklogs/user/{accountId}``)
+- Teams: ``add_team_member``, ``remove_team_member``
+  (use ``/4/team-memberships``)
+- Projects: ``get_project_worklogs``
+  (use ``/4/worklogs/project/{projectId}``)
+- Activities: ``get_activities``, ``get_activity``, ``create_activity``,
+  ``update_activity``, ``delete_activity`` (no ``/4/activities`` route)
+- Holidays: ``get_holidays``, ``get_holiday``, ``create_holiday``,
+  ``update_holiday``, ``delete_holiday``
+  (use ``/4/holiday-schemes/{id}/holidays``)
+- Reports: ``generate_report`` (see ``/4/reports/costs-and-revenues``),
+  ``get_report_status``, ``download_report`` (no v4 route)
+- Utilities: ``get_metadata``, ``get_health`` (no v4 route)
 
 Tempo Server
 ------------
@@ -497,9 +442,8 @@ Both Cloud and Server clients support various configuration options:
 .. code-block:: python
 
     tempo = TempoCloud(
-        url="https://your-domain.atlassian.net",
+        url="https://api.tempo.io/4",
         token="your-tempo-api-token",
-        cloud=True,
         timeout=75,
         verify_ssl=True,
         proxies={"http": "http://proxy:8080"},
@@ -509,23 +453,23 @@ Both Cloud and Server clients support various configuration options:
 
 Regional Endpoints
 ------------------
-For Tempo Cloud, you can use regional endpoints:
+For Tempo Cloud, you can use regional v4 endpoints:
 
-- **Europe**: `https://api.eu.tempo.io`
-- **Americas**: `https://api.us.tempo.io`
-- **Global**: `https://api.tempo.io`
+- **Europe**: ``https://api.eu.tempo.io/4``
+- **Americas**: ``https://api.us.tempo.io/4``
+- **Global**: ``https://api.tempo.io/4``
 
 .. code-block:: python
 
     # For European clients
     tempo_eu = TempoCloud(
-        url="https://api.eu.tempo.io",
+        url="https://api.eu.tempo.io/4",
         token="your-tempo-api-token"
     )
 
     # For American clients
     tempo_us = TempoCloud(
-        url="https://api.us.tempo.io",
+        url="https://api.us.tempo.io/4",
         token="your-tempo-api-token"
     )
 

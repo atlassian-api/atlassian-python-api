@@ -10,7 +10,7 @@ class Cloud(TempoCloudBase):
     Tempo Cloud REST API wrapper
     """
 
-    def __init__(self, url="https://api.tempo.io/", *args, **kwargs):
+    def __init__(self, url="https://api.tempo.io/4", *args, **kwargs):
         # Set default API configuration for Tempo Cloud, but allow overrides
         if "cloud" not in kwargs:
             kwargs["cloud"] = True

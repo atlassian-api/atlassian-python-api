@@ -215,6 +215,24 @@ Manage repositories
     # Get single repository
     bitbucket.get_repo(project_key, repository_slug)
 
+    # Bitbucket Server/Data Center: read the README, LICENSE or CONTRIBUTING file of a repository.
+    # at is an optional ref (branch/tag); markup_format is the optional markup render format, e.g. "markdown"
+    bitbucket.get_repo_readme(project_key, repository_slug, at=None, markup_format=None)
+    bitbucket.get_repo_license(project_key, repository_slug, at=None)
+    bitbucket.get_repo_contributing(project_key, repository_slug, at=None)
+
+    # Bitbucket Server/Data Center: get repositories related to a repository
+    bitbucket.get_repo_related(project_key, repository_slug)
+
+    # Bitbucket Server/Data Center: get a page of forks of a repository
+    bitbucket.get_repo_forks(project_key, repository_slug, start=0, limit=25)
+
+    # Bitbucket Server/Data Center: get a page of participants (users with activity) of a repository
+    bitbucket.get_repo_participants(project_key, repository_slug, start=0, limit=25)
+
+    # Bitbucket Server/Data Center: get a page of the current user's most recently viewed repositories
+    bitbucket.get_recent_repositories(start=0, limit=25)
+
     # Update single repository
     bitbucket.update_repo(project_key, repository_slug, description="Repo description")
 
@@ -223,6 +241,15 @@ Manage repositories
 
     # Set label for a single repository
     bitbucket.set_repo_label(project_key, repository_slug, label_name)
+
+    # Bitbucket Server/Data Center: get a page of all labels defined on the instance
+    bitbucket.get_labels(start=0, limit=25)
+
+    # Bitbucket Server/Data Center: get a single label by name
+    bitbucket.get_label(label_name, start=0, limit=25)
+
+    # Bitbucket Server/Data Center: get the repositories and pull requests labeled with a label
+    bitbucket.get_label_usage(label_name, start=0, limit=25)
 
     # Disable branching model
     bitbucket.disable_branching_model(project_key, repo_key)
@@ -332,6 +359,20 @@ Groups and admins
 
     # Get users. Use 'user_filter' parameter to get specific users.
     bitbucket.get_users(user_filter="username", limit=25, start=0)
+
+Instance information (Server/Data Center)
+-----------------------------------------
+
+.. code-block:: python
+
+    # Get the application properties (version, build number) of the instance
+    bitbucket.get_application_properties()
+
+    # Get the capabilities of the build integration (keys used by build status objects)
+    bitbucket.get_build_capabilities()
+
+    # Get the capabilities of the deployment integration (keys used by deployment objects)
+    bitbucket.get_deployment_capabilities()
 
 Manage code
 -----------
@@ -470,6 +511,14 @@ Manage code
     # Get commit comments (generator over all pages)
     for comment in bitbucket.get_commit_comments(project, repository, commit_id):
         print(comment["text"])
+
+    # Get a single page of commit comments, optionally only those on a file path
+    bitbucket.get_commit_comment_page(project, repository, commit_id, path=None, start=0, limit=25)
+
+    # Get the diff of a commit. with_comments includes inline comments, context_lines sets the number
+    # of context lines, since is the base commit for the diff and binary includes base64-encoded binary diffs.
+    bitbucket.get_commit_diff(project, repository, commit_id, with_comments=True, context_lines=None,
+                              since=None, binary=None)
 
     # Add a comment to a commit
     bitbucket.add_commit_comment(project, repository, commit_id, "Looks good")
@@ -640,6 +689,10 @@ models. Use :class:`atlassian.bitbucket.cloud.Cloud` for Cloud: it starts from
 :class:`atlassian.bitbucket.server.Server` for Server/Data Center project
 endpoints. Do not pass a Cloud URL to the legacy Server/Data Center methods.
 
+``Bitbucket.search_code()`` is deprecated: it calls the Cloud-only
+``teams/{team}/search/code`` route, which does not exist on Server/Data
+Center. Use :class:`atlassian.bitbucket.cloud.Cloud` for Bitbucket Cloud.
+
 Use an Atlassian account email and a scoped Bitbucket API token with the
 required repository and workspace permissions. The client uses HTTP Basic
 authentication automatically. App passwords were retired by Bitbucket Cloud in
@@ -738,6 +791,15 @@ the use case.
         for conflict in pull_request.conflicts():
             print(conflict["path"], conflict["scenario"])
     blocking = [check["type"] for check in pull_request.mergeability_checks() if check["blocking"]]
+
+    # Participants of a pull request; avatar is the URL of the participant's user avatar
+    for participant in pull_request.participants():
+        print(participant.user.display_name, participant.has_approved, participant.avatar)
+
+    # Tasks of a pull request; resolved_by is None while the task is unresolved
+    for task in pull_request.tasks():
+        if task.is_resolved:
+            print(task.description, task.resolved_by.display_name)
 
     # Commit text or binary files, optionally deleting others, and get the new commit hash
     commit_hash = repository.commit_files(
@@ -931,6 +993,9 @@ Pipelines management
 
         # Stop specific Pipeline by UUID
         pl.stop()
+
+        # Get the PullRequest that triggered the Pipeline, or None if no pull request triggered it
+        pl.pullrequest
 
         # Get steps of Pipeline specified by UUID
         pl.steps()

@@ -21,9 +21,12 @@ class TestBitbucketRabEndpoints(TestCase):
 
     def test_get_repo_readme_with_params(self):
         with patch.object(self.bitbucket, "get", return_value={}) as get:
-            self.bitbucket.get_repo_readme(self.project_key, self.repo_slug, at="refs/heads/dev", markup_format="markdown")
+            self.bitbucket.get_repo_readme(
+                self.project_key, self.repo_slug, at="refs/heads/dev", markup_format="markdown"
+            )
         get.assert_called_once_with(
-            "rest/api/1.0/projects/PRJ/repos/my-repo/readme", params={"at": "refs/heads/dev", "markupFormat": "markdown"}
+            "rest/api/1.0/projects/PRJ/repos/my-repo/readme",
+            params={"at": "refs/heads/dev", "markupFormat": "markdown"},
         )
 
     def test_get_repo_related(self):
@@ -34,16 +37,15 @@ class TestBitbucketRabEndpoints(TestCase):
     def test_get_repo_forks(self):
         with patch.object(self.bitbucket, "get", return_value={}) as get:
             self.bitbucket.get_repo_forks(self.project_key, self.repo_slug, start=5, limit=10)
-        get.assert_called_once_with(
-            "rest/api/1.0/projects/PRJ/repos/my-repo/forks", params={"start": 5, "limit": 10}
-        )
+        get.assert_called_once_with("rest/api/1.0/projects/PRJ/repos/my-repo/forks", params={"start": 5, "limit": 10})
 
     def test_get_repo_license_and_contributing(self):
         with patch.object(self.bitbucket, "get", return_value={}) as get:
             self.bitbucket.get_repo_license(self.project_key, self.repo_slug, at="refs/heads/dev")
             self.bitbucket.get_repo_contributing(self.project_key, self.repo_slug)
         self.assertEqual(
-            get.call_args_list[0], (("rest/api/1.0/projects/PRJ/repos/my-repo/license",), {"params": {"at": "refs/heads/dev"}})
+            get.call_args_list[0],
+            (("rest/api/1.0/projects/PRJ/repos/my-repo/license",), {"params": {"at": "refs/heads/dev"}}),
         )
         self.assertEqual(
             get.call_args_list[1], (("rest/api/1.0/projects/PRJ/repos/my-repo/contributing",), {"params": None})

@@ -26,6 +26,15 @@ Get issues from jql search result with all related fields
     # Checks whether one or more issues would be returned by one or more JQL queries.
     jira.match_jql(issue_ids, jqls)
 
+    # Maximum number of results a search request can return
+    jira.get_search_limit_max_result_window()
+
+    # Maximum number of aggregation buckets a search request can return
+    jira.get_search_limit_max_aggregation_buckets()
+
+    # Look up search errors for a JQL snippet (Jira Server/Data Center)
+    jira.get_search_error_lookup(query=None)
+
 Reindex Jira
 ------------
 
@@ -46,6 +55,15 @@ Reindex Jira
     BACKGROUND_PREFERRED  - If possible do a background reindexing.
                             If it's not possible (due to an inconsistent index), do a foreground reindexing.
     """
+
+    # Reindex progress (Jira returns 404 when no reindex is running)
+    jira.get_reindex_progress()
+
+    # Status of a reindex request
+    jira.get_reindex_request(request_id)
+
+    # Indexing summary for the node
+    jira.get_index_summary()
 
 Workflow transition rule configurations (Server/Data Center)
 ------------------------------------------------------------
@@ -160,6 +178,21 @@ Manage users
     # Get groups of a user. This API is only available for Jira Cloud platform.
     jira.get_user_groups(account_id)
 
+    # Get a preference of the current user (Jira Server/Data Center)
+    jira.get_my_preferences(key="timezone")
+
+    # Set preferences of the current user
+    jira.set_my_preferences(data={"key": "timezone", "value": "Europe/Berlin"})
+
+    # Get the avatars of a user, by username or user key
+    jira.get_user_avatars(username=None, key=None)
+
+    # List all users with cursor-based pagination
+    jira.get_user_list(cursor=None, max_results=100)
+
+    # Get the password policy of the instance
+    jira.get_password_policy()
+
 Manage groups
 -------------
 
@@ -211,6 +244,9 @@ Manage projects
     # Returns all projects which are visible for the currently logged in user.
     jira.projects_from_server(included_archived=None, expand=None)
 
+    # Get projects the user is allowed to see, for the project picker
+    jira.get_projects_picker()
+
     # Delete project
     jira.delete_project(key)
 
@@ -254,6 +290,16 @@ Manage projects
 
     # Update an existing version
     jira.update_version(version, name=None, description=None, is_archived=None, is_released=None, start_date=None, release_date=None)
+
+    # Remote links of a version (Jira Server/Data Center)
+    jira.get_version_remote_links(version_id)
+    jira.get_version_remote_link(version_id, link_id)
+
+    # Create a remote link for a version; obj is the application-specific link payload
+    jira.create_version_remote_link(version_id, global_id, relationship, obj)
+
+    # Delete a remote link of a version
+    jira.delete_version_remote_link(version_id, link_id)
 
     # Get project leaders
     jira.project_leaders()
@@ -408,6 +454,9 @@ Manage issues
     # Get Issue Edit Meta
     jira.issue_editmeta(issue_key)
 
+    # Get the subtasks of an issue
+    jira.get_subtasks(issue_id_or_key)
+
     # Creates an issue or a sub-task from a JSON representation
     jira.create_issue(fields, update_history=None, history=None)
     example:
@@ -490,6 +539,9 @@ Manage issues
     # Pin or unpin an existing comment (Data Center; Jira Cloud has no REST endpoint for this)
     jira.issue_pin_comment(issue_id_or_key, comment_id)
     jira.issue_unpin_comment(issue_id_or_key, comment_id)
+
+    # Get all pinned comments on an issue (Data Center)
+    jira.get_pinned_comments(issue_id_or_key)
 
     # Edit Comments
     jira.issue_edit_comment(issue_key, comment_id, comment, visibility=None, notify_users=True)
@@ -827,6 +879,32 @@ Manage components
 
     # Delete component
     jira.delete_component(component_id)
+
+    # Get one page of the components of a project
+    jira.get_components_paginated(project_id_or_key, start_at=0, max_results=50)
+
+Issue types, priorities, statuses and resolutions
+-------------------------------------------------
+
+.. code-block:: python
+
+    # Paginated lists (Jira Server/Data Center)
+    jira.get_issue_types_paginated(start_at=0, max_results=50)
+    jira.get_priorities_paginated(start_at=0, max_results=50)
+    jira.get_statuses_paginated(start_at=0, max_results=50)
+    jira.get_resolutions_paginated(start_at=0, max_results=50)
+
+Email templates
+---------------
+
+.. code-block:: python
+
+    # Download the email templates of the instance as a ZIP archive (bytes)
+    with open("email-templates.zip", "wb") as f:
+        f.write(jira.get_email_templates())
+
+    # Get the email template types
+    jira.get_email_template_types()
 
 Upload Jira plugin
 ------------------

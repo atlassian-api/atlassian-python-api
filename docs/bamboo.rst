@@ -673,6 +673,15 @@ Agents & assignments
     # Update existing agent capability. It's allowed to skip capability key at request payload.
     update_agent_capability(agent_id, capability_key, data)
 
+    # Search agent-to-executable assignments (agent/assignment/search).
+    # assignment_type: ENVIRONMENT or JOB; executor_type: AGENT, ELASTIC_IMAGE or EPHEMERAL
+    search_agent_assignments(assignment_type, executor_type, executor_id, entity_type=None, search_term=None, start=None, limit=None)
+    bamboo.search_agent_assignments("JOB", "AGENT", 123456, search_term="build")
+
+    # List the elastic image configurations an executable job can be assigned to.
+    get_elastic_image_configurations_for_job(job_key, filter=None, start=None, limit=None)
+    bamboo.get_elastic_image_configurations_for_job("PROJ-PLAN-JOB1", filter="linux")
+
 
 Avatars
 -------
@@ -1074,6 +1083,26 @@ Build numbers & clone
 
     # Clone an existing Plan into a new one, possibly into different project.
     get_clone(project_key, build_key, to_project_key, to_build_key)
+
+
+Deployment project versioning
+-----------------------------
+
+.. code-block:: python
+
+    # List the versioning variables configured for a deployment project.
+    get_deployment_project_versioning_variables(deployment_project_id)
+
+    # Preview how the next version name would look for a deployment project.
+    # incrementable_variables is a comma separated list of variable keys to increment.
+    get_deployment_project_naming_preview(deployment_project_id, next_version_name, increment_numbers=None, incrementable_variables=None)
+    bamboo.get_deployment_project_naming_preview(123456, "release-1.0", increment_numbers=True)
+
+    # Get the next version number for a deployment project.
+    get_deployment_project_next_version(deployment_project_id)
+
+    # Parse the variable values that would be applied to the next version of a deployment project.
+    parse_deployment_project_version_variables(deployment_project_id, next_version_name)
 
 
 Server capabilities

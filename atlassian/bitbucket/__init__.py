@@ -3050,7 +3050,17 @@ class Bitbucket(BitbucketBase):
             params["until"] = hash_newest
         return self.get(url, params=params)
 
-    def get_commit_diff(self, project_key, repository_slug, commit_id, with_comments=True, context_lines=None, since=None, binary=None, **kwargs):
+    def get_commit_diff(
+        self,
+        project_key,
+        repository_slug,
+        commit_id,
+        with_comments=True,
+        context_lines=None,
+        since=None,
+        binary=None,
+        **kwargs,
+    ):
         """
         Get the diff of a commit.
 
@@ -3063,12 +3073,16 @@ class Bitbucket(BitbucketBase):
         :param binary: OPTIONAL: include base64-encoded binary diffs
         """
         url = "{}/commits/{}/diff".format(self._url_repo(project_key, repository_slug), commit_id)
-        params = {k: v for k, v in {
-            "withComments": with_comments,
-            "contextLines": context_lines,
-            "since": since,
-            "binary": binary,
-        }.items() if v is not None}
+        params = {
+            k: v
+            for k, v in {
+                "withComments": with_comments,
+                "contextLines": context_lines,
+                "since": since,
+                "binary": binary,
+            }.items()
+            if v is not None
+        }
         return self.get(url, params=params, **kwargs)
 
     def get_commit_comment_page(self, project_key, repository_slug, commit_id, path=None, start=0, limit=25, **kwargs):

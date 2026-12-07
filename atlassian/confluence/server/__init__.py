@@ -2989,9 +2989,7 @@ class Server(ConfluenceServerBase):
         :param key: OPTIONAL: user key (defaults to the current user)
         :param username: OPTIONAL: username
         """
-        return self._get_with_query_kwargs(
-            f"user/watch/content/{content_id}", key=key, username=username, **kwargs
-        )
+        return self._get_with_query_kwargs(f"user/watch/content/{content_id}", key=key, username=username, **kwargs)
 
     def watch_content(self, content_id, key=None, username=None, **kwargs):
         """Make the user watch the given content."""
@@ -3131,6 +3129,7 @@ class Server(ConfluenceServerBase):
     def get_content_labels(self, content_id, **kwargs):
         """Get content labels."""
         return self._get_with_query_kwargs(f"content/{content_id}/label", **kwargs)
+
     def get_popular_labels(self, start=None, limit=None, **kwargs):
         """Get the most popular labels (used by the most content)."""
         return self._get_with_query_kwargs("label/popular", start=start, limit=limit, **kwargs)
@@ -5000,9 +4999,7 @@ class Server(ConfluenceServerBase):
         :param event: OPTIONAL: filter by event
         :param outcome: OPTIONAL: filter by outcome (SUCCESS, FAILURE)
         """
-        return self._get_with_query_kwargs(
-            f"webhooks/{webhook_id}/latest", event=event, outcome=outcome, **kwargs
-        )
+        return self._get_with_query_kwargs(f"webhooks/{webhook_id}/latest", event=event, outcome=outcome, **kwargs)
 
     def get_webhook_statistics(self, webhook_id, event=None, **kwargs):
         """Get statistics (counters) of a webhook's invocations."""

@@ -22,6 +22,11 @@ discovers the Assets workspace and routes requests through the workspace API:
     owner = assets.get_object_attribute_value("10001", attribute_id="12345")
     schemas = assets.list_object_schema()
 
+    # Navlist AQL search within one schema; the query is sent as a POST body
+    navlist = assets.navlist_aql(
+        'objectType = "Server"', object_schema_id="1", page=1, result_per_page=25
+    )
+
 The Cloud client also supports import sources, object schemas and types,
 object-type attributes, status/reference configuration, import schedules,
 icons, usage, dataset export/import, and issue-type screen schemes. Request

@@ -37,14 +37,19 @@ Manage users
     crowd.user_update(username, {"name": username, "email": "ada@example.com", "active": True})
     crowd.user_update_password(username, "new-password")
     crowd.user_delete_password(username)
-    crowd.user_store_attributes(username, {"attributes": []})
+    # Store attributes (POST); a plain {name: values} dict is wrapped into
+    # Crowd's {"attributes": [{"name": ..., "values": [...]}]} body
+    crowd.user_store_attributes(username, {"department": ["Engineering"]})
+    crowd.user_store_attributes(username, {"attributes": [{"name": "department", "values": ["Engineering"]}]})
     crowd.user_remove_attribute(username, "attribute-name")
     crowd.nested_user_groups(username)
+    # Remove user from group
     crowd.group_remove_user(username, groupname)
     crowd.user_authenticate(username, "password")
     crowd.user_authentication_notify(username)
     crowd.user_request_password_reset(username)
     crowd.user_request_usernames_reminder("ada@example.com")
+    # Rename user (sends {"new-name": new_name})
     crowd.user_rename(username, "new-username")
     crowd.user_expire_all_passwords(confirm=True)
     crowd.user_avatar(username, size=64)
@@ -54,7 +59,7 @@ Manage groups
 
 .. code-block:: python
 
-    # Add user to group
+    # Add user to group (username and groupname as query params, group entity in body)
     crowd.group_add_user(username, groupname)
 
     # Get group's members
@@ -65,7 +70,7 @@ Manage groups
 
     crowd.group(groupname)
     crowd.group_update(groupname, {"name": groupname, "active": True})
-    crowd.group_store_attributes(groupname, {"attributes": []})
+    crowd.group_store_attributes(groupname, {"department": ["Engineering"]})
     crowd.group_remove_attribute(groupname, "attribute-name")
     crowd.nested_group_members(groupname)
     crowd.group_delete(groupname)
