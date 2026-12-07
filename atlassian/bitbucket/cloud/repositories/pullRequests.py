@@ -503,11 +503,14 @@ class Task(BitbucketCloudBase):
 
     @property
     def resolved_by(self):
-        """User object with user information of the task resolver"""
-        if self.get_data("resolved_by")["type"] == "app_user":
+        """User object with user information of the task resolver, or None if the task is unresolved."""
+        resolved_by = self.get_data("resolved_by")
+        if resolved_by is None:
+            return None
+        if resolved_by["type"] == "app_user":
             # If the resolver is an app user, return an AppUser instance
-            return AppUser(None, self.get_data("resolved_by"), **self._new_session_args)
-        return User(None, self.get_data("resolved_by"), **self._new_session_args)
+            return AppUser(None, resolved_by, **self._new_session_args)
+        return User(None, resolved_by, **self._new_session_args)
 
     def update(self, raw_message):
         """

@@ -654,6 +654,8 @@ class TestPullRequests:
         assert t1.is_resolved
         assert isinstance(t2.creator, User)
         assert isinstance(t1.resolved_by, User)
+        assert t2.resolved_by is None
+        assert t2.resolved_on is None
         assert t2.description == "ToDo 1"
         assert _datetimetostr(t1.resolved_on) == _datetimetostr(datetime(2021, 10, 19, 20, 28, 47, 493275))
         assert _datetimetostr(t2.created_on) == _datetimetostr(datetime(2021, 10, 19, 20, 20, 49, 288763))
