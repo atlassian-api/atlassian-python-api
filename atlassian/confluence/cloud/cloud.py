@@ -1873,7 +1873,8 @@ class ConfluenceCloud(
         Args:
             page_id: ID of the page
             body: Body of the comment
-            inline_comment_properties: Properties for inline comment, e.g.:
+            inline_comment_properties: Properties for inline comment, e.g.::
+
                 {
                    "textSelection": "text to highlight",
                    "textSelectionMatchCount": 3,

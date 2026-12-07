@@ -114,6 +114,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get all Projects
+
         :param expand:
         :param favourite:
         :param clover_enabled:
@@ -133,6 +134,7 @@ class Bamboo(AtlassianRestAPI):
     def project(self, project_key, expand=None, favourite=False, clover_enabled=False):
         """
         Get a single project by the key
+
         :param project_key:
         :param expand:
         :param favourite:
@@ -165,6 +167,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Get all build plans in a project
         Returns a generator with the plans in a given project.
+
         :param project_key: project key
         :param start_index:
         :param max_results:
@@ -192,6 +195,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get all build plans
+
         :param expand:
         :param favourite:
         :param clover_enabled:
@@ -215,6 +219,7 @@ class Bamboo(AtlassianRestAPI):
         Returns information about the directories where artifacts, build logs, and build results will be stored.
         Disabled by default.
         See https://confluence.atlassian.com/display/BAMBOO/Plan+directory+information+REST+API for more information.
+
         :param plan_key:
         :return:
         """
@@ -224,6 +229,7 @@ class Bamboo(AtlassianRestAPI):
     def get_plan(self, plan_key, expand=None):
         """
         Get plan information.
+
         :param plan_key:
         :param expand: optional
         :return:
@@ -290,6 +296,7 @@ class Bamboo(AtlassianRestAPI):
     def search_plans(self, search_term, fuzzy=True, start_index=0, max_results=25):
         """
         Search plans by name
+
         :param search_term: str
         :param fuzzy: bool optional
         :param start_index: optional
@@ -306,6 +313,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_plan(self, plan_key):
         """
         Marks plan for deletion. Plan will be deleted by a batch job.
+
         :param plan_key:
         :return:
         """
@@ -315,6 +323,7 @@ class Bamboo(AtlassianRestAPI):
     def disable_plan(self, plan_key):
         """
         Disable plan.
+
         :param plan_key: str TST-BLD
         :return: DELETE request
         """
@@ -324,6 +333,7 @@ class Bamboo(AtlassianRestAPI):
     def enable_plan(self, plan_key):
         """
         Enable plan.
+
         :param plan_key: str TST-BLD
         :return: POST request
         """
@@ -335,6 +345,7 @@ class Bamboo(AtlassianRestAPI):
     def search_branches(self, plan_key, include_default_branch=True, max_results=25, start=0):
         """
         Search Branches
+
         :param plan_key:
         :param include_default_branch:
         :param max_results:
@@ -369,6 +380,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Get all plan Branches
         api/1.0/plan/{projectKey}-{buildKey}/branch
+
         :param plan_key:
         :param expand:
         :param favourite:
@@ -390,6 +402,7 @@ class Bamboo(AtlassianRestAPI):
     def get_branch_info(self, plan_key, branch_name):
         """
         Get information about a plan branch
+
         :param plan_key:
         :param branch_name:
         :return:
@@ -430,8 +443,9 @@ class Bamboo(AtlassianRestAPI):
     def get_vcs_branches(self, plan_key, max_results=25):
         """
         Get all vcs names for the current plan
+
         :param plan_key: str TST-BLD
-        :param max_results
+        :param max_results:
         :return:
         """
         resource = f"plan/{plan_key}/vcsBranches"
@@ -465,6 +479,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get results as generic method
+
         :param project_key:
         :param plan_key:
         :param job_key:
@@ -527,6 +542,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get the latest Results
+
         :param expand:
         :param favourite:
         :param clover_enabled:
@@ -562,6 +578,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get the latest Project Results
+
         :param project_key:
         :param expand:
         :param favourite:
@@ -602,6 +619,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get Plan results
+
         :param project_key:
         :param plan_key:
         :param expand:
@@ -705,12 +723,15 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Returns details of a specific build result
+
         :param expand: expands build result details on request. Possible values are: artifacts, comments, labels,
-        Jira Issues, stages. stages expand is available only for top level plans. It allows to drill down to job results
-        using stages.stage.results.result. All expand parameters should contain results. Result prefix.
-        :param build_key: Should be in the form XX-YY[-ZZ]-99, that is, the last token should be an integer representing
-        the build number
-        :param include_all_states
+            Jira Issues, stages. stages expand is available only for top level plans. It allows to drill down to job
+            results using stages.stage.results.result. All expand parameters should contain results. Result prefix.
+
+        :param build_key: Should be in the form XX-YY[-ZZ]-99, that is, the last token should be an integer
+            representing the build number
+
+        :param include_all_states:
         :param start:
         :param max_results:
         """
@@ -732,9 +753,11 @@ class Bamboo(AtlassianRestAPI):
     def build_latest_result(self, plan_key, expand=None, include_all_states=False):
         """
         Returns details of the latest build result
+
         :param expand: expands build result details on request. Possible values are: artifacts, comments, labels,
-        Jira Issues, stages. stages expand is available only for top level plans. It allows to drill down to job results
-        using stages.stage.results.result. All expand parameters should contain results. Result prefix.
+            Jira Issues, stages. stages expand is available only for top level plans. It allows to drill down to job
+            results using stages.stage.results.result. All expand parameters should contain results. Result prefix.
+
         :param plan_key: Should be in the form XX-YY[-ZZ]
         :param include_all_states:
         """
@@ -755,6 +778,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_build_result(self, build_key):
         """
         Deleting result for specific build
+
         :param build_key: Take full build key, example: PROJECT-PLAN-8
         """
         custom_resource = "/build/admin/deletePlanResults.action"
@@ -775,6 +799,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Fire build execution for specified plan.
         !IMPORTANT! NOTE: for some reason, this method always execute all stages
+
         :param plan_key: str TST-BLD
         :param stage: str stage-name
         :param execute_all_stages: bool
@@ -816,6 +841,7 @@ class Bamboo(AtlassianRestAPI):
     def stop_build(self, plan_key):
         """
         Stop the build which is in progress at the moment.
+
         :param plan_key: str TST-BLD
         :return: GET request
         """
@@ -834,6 +860,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get comments for a specific build
+
         :param project_key:
         :param plan_key:
         :param build_number:
@@ -848,6 +875,7 @@ class Bamboo(AtlassianRestAPI):
     def create_comment(self, project_key, plan_key, build_number, comment):
         """
         Create a comment for a specific build
+
         :param project_key:
         :param plan_key:
         :param build_number:
@@ -870,6 +898,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get labels for a build
+
         :param project_key:
         :param plan_key:
         :param build_number:
@@ -884,6 +913,7 @@ class Bamboo(AtlassianRestAPI):
     def create_label(self, project_key, plan_key, build_number, label):
         """
         Create a label for a specific build
+
         :param project_key:
         :param plan_key:
         :param build_number:
@@ -896,6 +926,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_label(self, project_key, plan_key, build_number, label):
         """
         Delete a label for a specific build
+
         :param project_key:
         :param plan_key:
         :param build_number:
@@ -908,6 +939,7 @@ class Bamboo(AtlassianRestAPI):
     def get_projects(self, start=0, limit=25):
         """Method used to list all projects defined in Bamboo.
         Projects without any plan are not listed.
+
         :return: GET request
         """
         start_idx = start
@@ -934,6 +966,7 @@ class Bamboo(AtlassianRestAPI):
     def deployment_projects(self):
         """
         Returns all deployment projects.
+
         :return:
         """
         resource = "deploy/project/all"
@@ -943,6 +976,7 @@ class Bamboo(AtlassianRestAPI):
     def deployment_project(self, project_id):
         """
         Returns a deployment project.
+
         :param project_id:
         :return:
         """
@@ -952,6 +986,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_deployment_project(self, project_id):
         """
         Deletes a deployment project.
+
         :param project_id:
         :return:
         """
@@ -961,6 +996,7 @@ class Bamboo(AtlassianRestAPI):
     def deployment_environment_results(self, env_id, expand=None, max_results=25):
         """
         Get deployment environment results
+
         :param env_id:
         :param expand:
         :param max_results:
@@ -992,6 +1028,7 @@ class Bamboo(AtlassianRestAPI):
     def get_deployment_projects_for_plan(self, plan_key):
         """
         Returns deployment projects associated with a build plan.
+
         :param plan_key: The key of the plan.
         """
         resource = "deploy/project/forPlan"
@@ -1003,6 +1040,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Triggers a deployment for a release version on the given environment.
         Example: trigger_deployment_for_version_on_environment(version_id='3702785', environment_id='3637249')
+
         :param version_id: str or int id of the release version.
         :param environment_id: str or int id of the deployment environment.
         :return:
@@ -1016,6 +1054,7 @@ class Bamboo(AtlassianRestAPI):
     def get_users_in_global_permissions(self, start=0, limit=25):
         """
         Provide users in global permissions configuration
+
         :param start:
         :param limit:
         :return:
@@ -1028,6 +1067,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Retrieve a paginated list of groups.
         The authenticated user must have restricted administrative permission or higher to use this resource.
+
         :param start:
         :param limit:
         :return:
@@ -1040,6 +1080,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Create a new group.
         The authenticated user must have restricted administrative permission or higher to use this resource.
+
         :param group_name:
         :return:
         """
@@ -1051,6 +1092,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Deletes the specified group, removing it from the system.
         The authenticated user must have restricted administrative permission or higher to use this resource.
+
         :param group_name:
         :return:
         """
@@ -1062,6 +1104,7 @@ class Bamboo(AtlassianRestAPI):
         Add multiple users to a group.
         The list of usernames should be passed as request body.
         The authenticated user must have restricted administrative permission or higher to use this resource.
+
         :param group_name:
         :param users: list
         :return:
@@ -1074,6 +1117,7 @@ class Bamboo(AtlassianRestAPI):
         Remove multiple users from a group.
         The list of usernames should be passed as request body.
         The authenticated user must have restricted administrative permission or higher to use this resource.
+
         :param group_name:
         :param users: list
         :return:
@@ -1085,6 +1129,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Retrieves a list of users that are members of a specified group.
         The authenticated user must have restricted administrative permission or higher to use this resource.
+
         :param filter_users:
         :param group_name:
         :param start:
@@ -1101,6 +1146,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Retrieves a list of users that are not members of a specified group.
         The authenticated user must have restricted administrative permission or higher to use this resource.
+
         :param filter_users:
         :param group_name:
         :param start:
@@ -1119,6 +1165,7 @@ class Bamboo(AtlassianRestAPI):
         Retrieve a list of users with their explicit permissions to given resource.
         The list can be filtered by some attributes.
         This resource is paged and returns a single page of results.
+
         :param deployment_id:
         :param filter_name:
         :param start:
@@ -1134,6 +1181,7 @@ class Bamboo(AtlassianRestAPI):
     def revoke_user_from_deployment(self, deployment_id, user, permissions=["READ", "WRITE", "BUILD"]):
         """
         Revokes deployment project permissions from a given user.
+
         :param deployment_id:
         :param user:
         :param permissions:
@@ -1145,6 +1193,7 @@ class Bamboo(AtlassianRestAPI):
     def grant_user_to_deployment(self, deployment_id, user, permissions):
         """
         Grants deployment project permissions to a given user.
+
         :param deployment_id:
         :param user:
         :param permissions:
@@ -1158,6 +1207,7 @@ class Bamboo(AtlassianRestAPI):
         Retrieve a list of groups with their deployment project permissions.
         The list can be filtered by some attributes.
         This resource is paged returns a single page of results.
+
         :param deployment_id:
         :param filter_name:
         :param start:
@@ -1173,6 +1223,7 @@ class Bamboo(AtlassianRestAPI):
     def revoke_group_from_deployment(self, deployment_id, group, permissions=["READ", "WRITE", "BUILD"]):
         """
         Revokes deployment project permissions from a given group.
+
         :param deployment_id:
         :param group:
         :param permissions:
@@ -1184,6 +1235,7 @@ class Bamboo(AtlassianRestAPI):
     def grant_group_to_deployment(self, deployment_id, group, permissions):
         """
         Grants deployment project permissions to a given group.
+
         :param deployment_id:
         :param group:
         :param permissions:
@@ -1197,6 +1249,7 @@ class Bamboo(AtlassianRestAPI):
         Retrieve a list of users with their explicit permissions to given resource.
         The list can be filtered by some attributes.
         This resource is paged and returns a single page of results.
+
         :param environment_id:
         :param filter_name:
         :param start:
@@ -1212,6 +1265,7 @@ class Bamboo(AtlassianRestAPI):
     def revoke_user_from_environment(self, environment_id, user, permissions=["READ", "WRITE", "BUILD"]):
         """
         Revokes deployment environment permissions from a given user.
+
         :param environment_id:
         :param user:
         :param permissions:
@@ -1223,6 +1277,7 @@ class Bamboo(AtlassianRestAPI):
     def grant_user_to_environment(self, environment_id, user, permissions):
         """
         Grants deployment environment permissions to a given user.
+
         :param environment_id:
         :param user:
         :param permissions:
@@ -1236,6 +1291,7 @@ class Bamboo(AtlassianRestAPI):
         Retrieve a list of groups with their deployment environment permissions.
         The list can be filtered by some attributes.
         This resource is paged returns a single page of results.
+
         :param environment_id:
         :param filter_name:
         :param start:
@@ -1251,6 +1307,7 @@ class Bamboo(AtlassianRestAPI):
     def revoke_group_from_environment(self, environment_id, group, permissions=["READ", "WRITE", "BUILD"]):
         """
         Revokes deployment environment permissions from a given group.
+
         :param environment_id:
         :param group:
         :param permissions:
@@ -1262,6 +1319,7 @@ class Bamboo(AtlassianRestAPI):
     def grant_group_to_environment(self, environment_id, group, permissions):
         """
         Grants deployment environment permissions to a given group.
+
         :param environment_id:
         :param group:
         :param permissions:
@@ -1279,6 +1337,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Lists all the builds waiting in the build queue, adds or removes a build from the build queue.
         May be used also to resume build on manual stage or rerun failed jobs.
+
         :return:
         """
         params = {"expand": expand}
@@ -1287,6 +1346,7 @@ class Bamboo(AtlassianRestAPI):
     def get_deployment_queue(self, expand="queuedDeployments"):
         """
         Provide list of deployment results scheduled for execution and waiting in queue.
+
         :return:
         """
         params = {"expand": expand}
@@ -1469,6 +1529,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Get list of all plans where user has admin permission and which override global expiry settings.
         If global expiry is not enabled it returns empty response.
+
         :param limit:
         """
         url = f"rest/api/latest/admin/expiry/custom/plan?limit={limit}"
@@ -1498,6 +1559,7 @@ class Bamboo(AtlassianRestAPI):
     ):
         """
         Get chart data
+
         :param report_key:
         :param build_keys:
         :param group_by_period:
@@ -1546,6 +1608,7 @@ class Bamboo(AtlassianRestAPI):
         """
         Get health status
         https://confluence.atlassian.com/jirakb/how-to-retrieve-health-check-results-using-rest-api-867195158.html
+
         :return:
         """
         # check as Troubleshooting & Support Tools Plugin
@@ -1560,6 +1623,7 @@ class Bamboo(AtlassianRestAPI):
     def get_broken_builds_by_user(self, username):
         """
         Get broken builds for which a user has taken responsibility.
+
         :param username: str - username
         :return: list of broken builds
         """
@@ -1572,6 +1636,7 @@ class Bamboo(AtlassianRestAPI):
     def get_broken_build(self, plan_result_key_or_plan_key):
         """
         Get responsibility information for a broken build or plan.
+
         :param plan_result_key_or_plan_key: str - plan result key or plan key
         :return: responsibility info
         """
@@ -1580,6 +1645,7 @@ class Bamboo(AtlassianRestAPI):
     def take_responsibility(self, plan_result_key_or_plan_key, username):
         """
         Take responsibility for a broken build.
+
         :param plan_result_key_or_plan_key: str - plan result key or plan key
         :param username: str - username taking responsibility
         :return:
@@ -1589,6 +1655,7 @@ class Bamboo(AtlassianRestAPI):
     def remove_responsibility(self, plan_result_key_or_plan_key, username):
         """
         Remove responsibility for a broken build.
+
         :param plan_result_key_or_plan_key: str - plan result key or plan key
         :param username: str - username
         :return:
@@ -1614,6 +1681,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_access_token(self, token_id):
         """
         Delete an access token.
+
         :param token_id: str - token id
         :return:
         """
@@ -1624,6 +1692,7 @@ class Bamboo(AtlassianRestAPI):
     def create_deployment_project(self, data):
         """
         Create a new deployment project.
+
         :param data: dict - deployment project representation
         :return: created deployment project
         """
@@ -1632,6 +1701,7 @@ class Bamboo(AtlassianRestAPI):
     def update_deployment_project(self, project_id, data):
         """
         Update a deployment project.
+
         :param project_id: str - deployment project id
         :param data: dict - deployment project representation
         :return:
@@ -1641,6 +1711,7 @@ class Bamboo(AtlassianRestAPI):
     def create_deployment_environment(self, project_id, data):
         """
         Create a deployment environment in a deployment project.
+
         :param project_id: str - deployment project id
         :param data: dict - environment representation
         :return: created environment
@@ -1650,6 +1721,7 @@ class Bamboo(AtlassianRestAPI):
     def get_deployment_environment(self, environment_id):
         """
         Get a deployment environment.
+
         :param environment_id: str - environment id
         :return: environment
         """
@@ -1658,6 +1730,7 @@ class Bamboo(AtlassianRestAPI):
     def update_deployment_environment(self, environment_id, data):
         """
         Update a deployment environment.
+
         :param environment_id: str - environment id
         :param data: dict - environment representation
         :return:
@@ -1667,6 +1740,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_deployment_environment(self, environment_id):
         """
         Delete a deployment environment.
+
         :param environment_id: str - environment id
         :return:
         """
@@ -1675,6 +1749,7 @@ class Bamboo(AtlassianRestAPI):
     def get_deployment_versions(self, project_id, start=0, limit=25):
         """
         Get versions for a deployment project.
+
         :param project_id: str - deployment project id
         :param start: int - start index for paging
         :param limit: int - maximum number of results
@@ -1688,6 +1763,7 @@ class Bamboo(AtlassianRestAPI):
     def create_deployment_version(self, project_id, data):
         """
         Create a deployment version.
+
         :param project_id: str - deployment project id
         :param data: dict - version representation
         :return: created version
@@ -1697,6 +1773,7 @@ class Bamboo(AtlassianRestAPI):
     def get_deployment_version(self, version_id):
         """
         Get a deployment version.
+
         :param version_id: str - version id
         :return: version
         """
@@ -1705,6 +1782,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_deployment_version(self, version_id):
         """
         Delete a deployment version.
+
         :param version_id: str - version id
         :return:
         """
@@ -1713,6 +1791,7 @@ class Bamboo(AtlassianRestAPI):
     def get_deployment_dashboard_paginate(self, project_id=None, start=0, limit=25):
         """
         Get paginated deployment dashboard.
+
         :param project_id: str - optional deployment project id
         :param start: int - start index
         :param limit: int - maximum number of results
@@ -1724,6 +1803,7 @@ class Bamboo(AtlassianRestAPI):
     def get_deployment_dashboard_status(self, data):
         """
         Get deployment dashboard status for given environments.
+
         :param data: dict - request body with environment ids
         :return: dashboard status
         """
@@ -1737,6 +1817,7 @@ class Bamboo(AtlassianRestAPI):
     def get_artifact_handler_config(self, handler_name):
         """
         Get configuration for an artifact handler.
+
         :param handler_name: str - handler name (agentLocal, bambooRemote, s3, sftp)
         :return: configuration
         """
@@ -1745,6 +1826,7 @@ class Bamboo(AtlassianRestAPI):
     def update_artifact_handler_config(self, handler_name, data):
         """
         Update configuration for an artifact handler.
+
         :param handler_name: str - handler name
         :param data: dict - handler configuration
         :return:
@@ -1762,6 +1844,7 @@ class Bamboo(AtlassianRestAPI):
     def update_offline_agent_removal_config(self, data):
         """
         Update offline agent removal configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1774,6 +1857,7 @@ class Bamboo(AtlassianRestAPI):
     def update_build_concurrency_config(self, data):
         """
         Update build concurrency configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1786,6 +1870,7 @@ class Bamboo(AtlassianRestAPI):
     def update_build_monitoring_config(self, data):
         """
         Update build monitoring configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1798,6 +1883,7 @@ class Bamboo(AtlassianRestAPI):
     def update_general_config(self, data):
         """
         Update general configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1810,6 +1896,7 @@ class Bamboo(AtlassianRestAPI):
     def update_mail_server_config(self, data):
         """
         Update mail server configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1826,6 +1913,7 @@ class Bamboo(AtlassianRestAPI):
     def update_im_server_config(self, data):
         """
         Update instant messaging server configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1842,6 +1930,7 @@ class Bamboo(AtlassianRestAPI):
     def update_remote_agent_support_config(self, data):
         """
         Update remote agent support configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1854,6 +1943,7 @@ class Bamboo(AtlassianRestAPI):
     def update_quarantine_config(self, data):
         """
         Update quarantine configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1866,6 +1956,7 @@ class Bamboo(AtlassianRestAPI):
     def update_audit_log_config(self, data):
         """
         Update audit log configuration.
+
         :param data: dict - configuration
         :return:
         """
@@ -1878,6 +1969,7 @@ class Bamboo(AtlassianRestAPI):
     def get_dark_feature(self, key):
         """
         Get a dark feature.
+
         :param key: str - feature key
         :return: feature status
         """
@@ -1886,6 +1978,7 @@ class Bamboo(AtlassianRestAPI):
     def update_dark_feature(self, key, enabled):
         """
         Enable or disable a dark feature.
+
         :param key: str - feature key
         :param enabled: bool - enabled status
         :return:
@@ -1895,6 +1988,7 @@ class Bamboo(AtlassianRestAPI):
     def get_dark_feature_user(self, key, username):
         """
         Get dark feature status for a user.
+
         :param key: str - feature key
         :param username: str - username
         :return: feature status
@@ -1904,6 +1998,7 @@ class Bamboo(AtlassianRestAPI):
     def update_dark_feature_user(self, key, username, enabled):
         """
         Enable or disable a dark feature for a user.
+
         :param key: str - feature key
         :param username: str - username
         :param enabled: bool - enabled status
@@ -1918,6 +2013,7 @@ class Bamboo(AtlassianRestAPI):
     def create_global_variable(self, data):
         """
         Create a global variable.
+
         :param data: dict - variable representation
         :return: created variable
         """
@@ -1926,6 +2022,7 @@ class Bamboo(AtlassianRestAPI):
     def get_global_variable(self, variable_id):
         """
         Get a global variable.
+
         :param variable_id: str - variable id
         :return: variable
         """
@@ -1934,6 +2031,7 @@ class Bamboo(AtlassianRestAPI):
     def update_global_variable(self, variable_id, data):
         """
         Update a global variable.
+
         :param variable_id: str - variable id
         :param data: dict - variable representation
         :return:
@@ -1943,6 +2041,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_global_variable(self, variable_id):
         """
         Delete a global variable.
+
         :param variable_id: str - variable id
         :return:
         """
@@ -1951,6 +2050,7 @@ class Bamboo(AtlassianRestAPI):
     def verify_global_variables(self, data):
         """
         Verify global variables.
+
         :param data: dict - variables to verify
         :return: verification result
         """
@@ -1963,6 +2063,7 @@ class Bamboo(AtlassianRestAPI):
     def update_security_settings(self, data):
         """
         Update security settings.
+
         :param data: dict - security settings
         :return:
         """
@@ -1975,6 +2076,7 @@ class Bamboo(AtlassianRestAPI):
     def create_security_group(self, data):
         """
         Create a security group.
+
         :param data: dict - group representation
         :return: created group
         """
@@ -1987,6 +2089,7 @@ class Bamboo(AtlassianRestAPI):
     def add_trusted_key(self, data):
         """
         Add a trusted key.
+
         :param data: dict - key representation
         :return: created key
         """
@@ -1995,6 +2098,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_trusted_key(self, key_id):
         """
         Delete a trusted key.
+
         :param key_id: str - key id
         :return:
         """
@@ -2008,6 +2112,7 @@ class Bamboo(AtlassianRestAPI):
     def get_available_users_for_permission(self, resource_type, resource_id, start=0, limit=25):
         """
         Get users available for granting permission to a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param start: int - start index
@@ -2022,6 +2127,7 @@ class Bamboo(AtlassianRestAPI):
     def get_available_groups_for_permission(self, resource_type, resource_id, start=0, limit=25):
         """
         Get groups available for granting permission to a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param start: int - start index
@@ -2036,6 +2142,7 @@ class Bamboo(AtlassianRestAPI):
     def get_roles_for_permission(self, resource_type, resource_id):
         """
         Get roles with permissions for a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :return: roles
@@ -2045,6 +2152,7 @@ class Bamboo(AtlassianRestAPI):
     def grant_role_permission(self, resource_type, resource_id, role_name, permissions):
         """
         Grant permissions to a role for a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param role_name: str - role name
@@ -2059,6 +2167,7 @@ class Bamboo(AtlassianRestAPI):
     def revoke_role_permission(self, resource_type, resource_id, role_name, permissions):
         """
         Revoke permissions from a role for a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param role_name: str - role name
@@ -2073,6 +2182,7 @@ class Bamboo(AtlassianRestAPI):
     def get_permission_users(self, resource_type, resource_id, filter_name=None, start=0, limit=25):
         """
         Get users with explicit permissions to a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param filter_name: str - optional name filter
@@ -2091,6 +2201,7 @@ class Bamboo(AtlassianRestAPI):
     def grant_user_permission(self, resource_type, resource_id, user_name, permissions):
         """
         Grant permissions to a user for a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param user_name: str - username
@@ -2105,6 +2216,7 @@ class Bamboo(AtlassianRestAPI):
     def revoke_user_permission(self, resource_type, resource_id, user_name, permissions):
         """
         Revoke permissions from a user for a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param user_name: str - username
@@ -2119,6 +2231,7 @@ class Bamboo(AtlassianRestAPI):
     def get_permission_groups(self, resource_type, resource_id, filter_name=None, start=0, limit=25):
         """
         Get groups with explicit permissions to a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param filter_name: str - optional name filter
@@ -2137,6 +2250,7 @@ class Bamboo(AtlassianRestAPI):
     def grant_group_permission(self, resource_type, resource_id, group_name, permissions):
         """
         Grant permissions to a group for a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param group_name: str - group name
@@ -2151,6 +2265,7 @@ class Bamboo(AtlassianRestAPI):
     def revoke_group_permission(self, resource_type, resource_id, group_name, permissions):
         """
         Revoke permissions from a group for a resource.
+
         :param resource_type: str - deployment, environment, project, plan, repository
         :param resource_id: str - resource id
         :param group_name: str - group name
@@ -2167,6 +2282,7 @@ class Bamboo(AtlassianRestAPI):
     def get_users(self, start=0, limit=25):
         """
         Get a paginated list of users.
+
         :param start: int - start index
         :param limit: int - maximum number of results
         :return: users
@@ -2176,6 +2292,7 @@ class Bamboo(AtlassianRestAPI):
     def create_user(self, data):
         """
         Create a new user.
+
         :param data: dict - user representation
         :return: created user
         """
@@ -2184,6 +2301,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_user(self, username):
         """
         Delete a user.
+
         :param username: str - username
         :return:
         """
@@ -2192,6 +2310,7 @@ class Bamboo(AtlassianRestAPI):
     def update_user_credentials(self, data):
         """
         Update user credentials.
+
         :param data: dict - credentials request
         :return:
         """
@@ -2200,6 +2319,7 @@ class Bamboo(AtlassianRestAPI):
     def rename_user(self, data):
         """
         Rename a user.
+
         :param data: dict - rename request
         :return:
         """
@@ -2208,6 +2328,7 @@ class Bamboo(AtlassianRestAPI):
     def get_user_access_tokens(self, username):
         """
         Get access tokens for a user.
+
         :param username: str - username
         :return: access tokens
         """
@@ -2216,6 +2337,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_user_access_token(self, username, token_id):
         """
         Delete an access token for a user.
+
         :param username: str - username
         :param token_id: str - token id
         :return:
@@ -2225,6 +2347,7 @@ class Bamboo(AtlassianRestAPI):
     def get_user_alias(self, username):
         """
         Get a user's alias.
+
         :param username: str - username
         :return: alias
         """
@@ -2233,6 +2356,7 @@ class Bamboo(AtlassianRestAPI):
     def set_user_alias(self, username, data):
         """
         Set a user's alias.
+
         :param username: str - username
         :param data: dict - alias request
         :return:
@@ -2242,6 +2366,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_user_alias(self, username):
         """
         Delete a user's alias.
+
         :param username: str - username
         :return:
         """
@@ -2276,6 +2401,7 @@ class Bamboo(AtlassianRestAPI):
     def remove_build_from_queue(self, project_key, build_key, build_number):
         """
         Remove a build from the queue.
+
         :param project_key: str - project key
         :param build_key: str - build key
         :param build_number: int - build number
@@ -2286,6 +2412,7 @@ class Bamboo(AtlassianRestAPI):
     def pause_build_in_queue(self, project_key, build_key, build_number):
         """
         Pause a build in the queue.
+
         :param project_key: str - project key
         :param build_key: str - build key
         :param build_number: int - build number
@@ -2296,6 +2423,7 @@ class Bamboo(AtlassianRestAPI):
     def remove_deployment_from_queue(self, deployment_result_id):
         """
         Remove a deployment from the queue.
+
         :param deployment_result_id: str - deployment result id
         :return:
         """
@@ -2310,6 +2438,7 @@ class Bamboo(AtlassianRestAPI):
     def create_quick_filter(self, data):
         """
         Create a quick filter.
+
         :param data: dict - filter representation
         :return: created filter
         """
@@ -2326,6 +2455,7 @@ class Bamboo(AtlassianRestAPI):
     def set_visible_quick_filters(self, data):
         """
         Set visible quick filters.
+
         :param data: dict - filter ids
         :return:
         """
@@ -2334,6 +2464,7 @@ class Bamboo(AtlassianRestAPI):
     def deactivate_quick_filters(self, data):
         """
         Deactivate quick filters.
+
         :param data: dict - filter ids
         :return:
         """
@@ -2342,6 +2473,7 @@ class Bamboo(AtlassianRestAPI):
     def get_quick_filter(self, filter_id):
         """
         Get a quick filter.
+
         :param filter_id: str - filter id
         :return: filter
         """
@@ -2350,6 +2482,7 @@ class Bamboo(AtlassianRestAPI):
     def update_quick_filter(self, filter_id, data):
         """
         Update a quick filter.
+
         :param filter_id: str - filter id
         :param data: dict - filter representation
         :return:
@@ -2359,6 +2492,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_quick_filter(self, filter_id):
         """
         Delete a quick filter.
+
         :param filter_id: str - filter id
         :return:
         """
@@ -2367,6 +2501,7 @@ class Bamboo(AtlassianRestAPI):
     def activate_quick_filter(self, filter_id):
         """
         Activate a quick filter.
+
         :param filter_id: str - filter id
         :return:
         """
@@ -2377,6 +2512,7 @@ class Bamboo(AtlassianRestAPI):
     def get_elastic_instance_logs(self, instance_id):
         """
         Get logs from an EC2 instance
+
         :param instance_id:
         :return:
         """
@@ -2386,6 +2522,7 @@ class Bamboo(AtlassianRestAPI):
     def get_elastic_configurations(self):
         """
         Get list of all elastic configurations
+
         :return:
         """
         resource = "elasticConfiguration"
@@ -2394,6 +2531,7 @@ class Bamboo(AtlassianRestAPI):
     def create_elastic_configuration(self, json):
         """
         Create an elastic configuration
+
         :param json:
         :return:
         """
@@ -2403,6 +2541,7 @@ class Bamboo(AtlassianRestAPI):
     def get_elastic_configuration(self, configuration_id):
         """
         Get information of an elastic configuration
+
         :param configuration_id:
         :return:
         """
@@ -2413,6 +2552,7 @@ class Bamboo(AtlassianRestAPI):
     def update_elastic_configuration(self, configuration_id, data):
         """
         Update an elastic configuration
+
         :param configuration_id:
         :param data:
         :return:
@@ -2424,6 +2564,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_elastic_configuration(self, configuration_id):
         """
         Delete an elastic configuration
+
         :param configuration_id:
         :return:
         """
@@ -2434,6 +2575,7 @@ class Bamboo(AtlassianRestAPI):
     def get_elastic_bamboo(self):
         """
         Get elastic bamboo configuration
+
         :return:
         """
         response = self.get("rest/admin/latest/elastic/config")
@@ -2442,6 +2584,7 @@ class Bamboo(AtlassianRestAPI):
     def set_elastic_bamboo(self, data):
         """
         Set elastic bamboo configuration
+
         :return:
         """
         response = self.put("rest/admin/latest/elastic/config", data=data)
@@ -2450,6 +2593,7 @@ class Bamboo(AtlassianRestAPI):
     def get_plugins_info(self):
         """
         Provide plugins info
+
         :return a json of installed plugins
         """
         url = "rest/plugins/1.0/"
@@ -2458,6 +2602,7 @@ class Bamboo(AtlassianRestAPI):
     def get_plugin_info(self, plugin_key):
         """
         Provide plugin info
+
         :return a json of installed plugins
         """
         url = f"rest/plugins/1.0/{plugin_key}-key"
@@ -2466,6 +2611,7 @@ class Bamboo(AtlassianRestAPI):
     def get_plugin_license_info(self, plugin_key):
         """
         Provide plugin license information
+
         :return a json specific License query
         """
         url = f"rest/plugins/1.0/{plugin_key}-key/license"
@@ -2474,6 +2620,7 @@ class Bamboo(AtlassianRestAPI):
     def upload_plugin(self, plugin_path):
         """
         Provide plugin path for upload into Jira e.g. useful for auto deploy
+
         :param plugin_path:
         :return:
         """
@@ -2491,6 +2638,7 @@ class Bamboo(AtlassianRestAPI):
     def disable_plugin(self, plugin_key):
         """
         Disable a plugin
+
         :param plugin_key:
         :return:
         """
@@ -2505,6 +2653,7 @@ class Bamboo(AtlassianRestAPI):
     def enable_plugin(self, plugin_key):
         """
         Enable a plugin
+
         :param plugin_key:
         :return:
         """
@@ -2519,6 +2668,7 @@ class Bamboo(AtlassianRestAPI):
     def delete_plugin(self, plugin_key):
         """
         Delete plugin
+
         :param plugin_key:
         :return:
         """
@@ -2528,6 +2678,7 @@ class Bamboo(AtlassianRestAPI):
     def check_plugin_manager_status(self):
         """
         Check plugin manager status
+
         :return:
         """
         url = "rest/plugins/latest/safe-mode"
@@ -2536,6 +2687,7 @@ class Bamboo(AtlassianRestAPI):
     def update_plugin_license(self, plugin_key, raw_license):
         """
         Update license for plugin
+
         :param plugin_key:
         :param raw_license:
         :return:

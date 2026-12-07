@@ -41,6 +41,7 @@ class Bitbucket(BitbucketBase):
         """
         Preview generated HTML for the given markdown content.
         Only authenticated users may call this resource.
+
         :param data:
         :return:
         """
@@ -78,6 +79,7 @@ class Bitbucket(BitbucketBase):
     def group_members(self, group, start=0, limit=None):
         """
         Get group of members
+
         :param group: The group name to query
         :param start:
         :param limit:
@@ -114,6 +116,7 @@ class Bitbucket(BitbucketBase):
     def reindex(self):
         """
         Rebuild the bundled Elasticsearch indexes for Bitbucket Server
+
         :return:
         """
         url = self.resource_url("sync", api_root="rest/indexing", api_version="latest")
@@ -122,6 +125,7 @@ class Bitbucket(BitbucketBase):
     def check_reindexing_status(self):
         """
         Check reindexing status
+
         :return:
         """
         url = self.resource_url("status", api_root="rest/indexing", api_version="latest")
@@ -142,6 +146,7 @@ class Bitbucket(BitbucketBase):
         """
         Get list of bitbucket users.
         Use 'user_filter' for get specific users or get all users if necessary.
+
         :param user_filter: str - username, displayname or email
         :param limit: int - paginated limit to retrieve
         :param start: int - paginated point to start retreiving
@@ -160,6 +165,7 @@ class Bitbucket(BitbucketBase):
     def get_users_info(self, user_filter=None, start=0, limit=25):
         """
         The authenticated user must have the LICENSED_USER permission to call this resource.
+
         :param user_filter: if specified only users with usernames, display name or email addresses
             containing the supplied string will be returned
         :param limit:
@@ -184,6 +190,7 @@ class Bitbucket(BitbucketBase):
         or user counts exceeding license limits).
         The authenticated user must have ADMIN permission. Unauthenticated users, and non-administrators,
         are not permitted to access license details.
+
         :return:
         """
         url = f"{self._url_admin()}/license"
@@ -196,6 +203,7 @@ class Bitbucket(BitbucketBase):
         """
         Retrieves the current mail configuration.
         The authenticated user must have the SYS_ADMIN permission to call this resource.
+
         :return:
         """
         url = self._url_mail_server()
@@ -207,6 +215,7 @@ class Bitbucket(BitbucketBase):
     def get_mail_sender_address(self):
         """
         Retrieves the server email address
+
         :return:
         """
         url = self._url_mail_server_sender_address()
@@ -216,6 +225,7 @@ class Bitbucket(BitbucketBase):
         """
         Clears the server email address.
         The authenticated user must have the ADMIN permission to call this resource.
+
         :return:
         """
         url = self._url_mail_server_sender_address()
@@ -224,6 +234,7 @@ class Bitbucket(BitbucketBase):
     def get_ssh_settings(self):
         """
         Retrieve ssh settings for user
+
         :return:
         """
         url = self.resource_url("settings", api_root="rest/ssh")
@@ -233,6 +244,7 @@ class Bitbucket(BitbucketBase):
         """
         Get health status
         https://confluence.atlassian.com/jirakb/how-to-retrieve-health-check-results-using-rest-api-867195158.html
+
         :return:
         """
         # check as Troubleshooting & Support Tools Plugin
@@ -260,6 +272,7 @@ class Bitbucket(BitbucketBase):
     def get_announcement_banner(self):
         """
         Gets the announcement banner, if one exists and is available to the user
+
         :return:
         """
         url = self._url_announcement_banner()
@@ -269,12 +282,16 @@ class Bitbucket(BitbucketBase):
         """
         Sets the announcement banner with the provided JSON.
         Only users authenticated as Admins may call this resource
-        :param body
-            {
-                "id": "https://docs.atlassian.com/jira/REST/schema/rest-announcement-banner#",
-                "title": "Rest Announcement Banner",
-                "type": "object"
-            }
+
+        :param body:
+            ::
+
+                {
+                    "id": "https://docs.atlassian.com/jira/REST/schema/rest-announcement-banner#",
+                    "title": "Rest Announcement Banner",
+                    "type": "object"
+                }
+
         :return:
         """
         url = self._url_announcement_banner()
@@ -283,6 +300,7 @@ class Bitbucket(BitbucketBase):
     def delete_announcement_banner(self):
         """
         Gets the announcement banner, if one exists and is available to the user
+
         :return:
         """
         url = self._url_announcement_banner()
@@ -291,6 +309,7 @@ class Bitbucket(BitbucketBase):
     def upload_plugin(self, plugin_path):
         """
         Provide plugin path for upload into BitBucket e.g. useful for auto deploy
+
         :param plugin_path:
         :return:
         """
@@ -427,10 +446,11 @@ class Bitbucket(BitbucketBase):
     def get_categories(self, project_key, repository_slug=None):
         """
         Get a list of categories assigned to a project or repository.
+
         :param project_key: The project key as shown in URL.
         :param repository_slug: The repository as shown in URL (optional).
         :return: If 'repository_slug', returns the list with categories of the repository,
-        otherwise, returns the list with the categories of the project 'project_key'
+            otherwise, returns the list with the categories of the project 'project_key'
         """
         url = f"project/{project_key}"
         if repository_slug:
@@ -463,6 +483,7 @@ class Bitbucket(BitbucketBase):
     def create_project(self, key, name, description=""):
         """
         Create project
+
         :param key: The project key
         :param name: The project name
         :param description: The project description
@@ -483,6 +504,7 @@ class Bitbucket(BitbucketBase):
     def project(self, key):
         """
         Provide project info
+
         :param key: The project key
         :return:
         """
@@ -492,6 +514,7 @@ class Bitbucket(BitbucketBase):
     def project_exists(self, project_key):
         """
         Check if project with the provided project key exists and available.
+
         :param project_key: Key of the project where to check for repository.
         :return: False is requested repository doesn't exist in the project or not accessible to the requestor
         """
@@ -509,6 +532,7 @@ class Bitbucket(BitbucketBase):
     def update_project(self, key, **params):
         """
         Update project
+
         :param key: The project key
         :return: The value of the put request.
         """
@@ -521,6 +545,7 @@ class Bitbucket(BitbucketBase):
     def project_summary(self, key):
         """
         Get a project summary
+
         :param key: The project key
 
         :return: Map with the project information
@@ -536,6 +561,7 @@ class Bitbucket(BitbucketBase):
     def project_avatar(self, key, content_type="image/png"):
         """
         Get project avatar
+
         :param key: The project key
         :param content_type: The content type to get
 
@@ -551,6 +577,7 @@ class Bitbucket(BitbucketBase):
     def set_project_avatar(self, key, icon, content_type="image/png"):
         """
         Set project avatar
+
         :param key: The Project key
         :param icon: The icon file
         :param content_type: The content type of icon
@@ -565,6 +592,7 @@ class Bitbucket(BitbucketBase):
     def project_keys(self, key, start=0, limit=None, filter_str=None):
         """
         Get SSH access keys added to the project
+
         :param start:
         :param limit:
         :param key: The project key
@@ -587,6 +615,7 @@ class Bitbucket(BitbucketBase):
     def project_users(self, key, start=0, limit=None, filter_str=None):
         """
         Get users with permission in project
+
         :param key: The project key
         :param filter_str:  OPTIONAL: users filter string
         :param start:
@@ -606,6 +635,7 @@ class Bitbucket(BitbucketBase):
     def project_users_with_administrator_permissions(self, key):
         """
         Get project administrators for project
+
         :param key: The project key
         :return: List of project administrators
         """
@@ -620,6 +650,7 @@ class Bitbucket(BitbucketBase):
     def project_grant_user_permissions(self, project_key, username, permission):
         """
         Grant the specified project permission to a specific user
+
         :param project_key: The project key
         :param username: username to be granted
         :param permission: the project permissions available are 'PROJECT_ADMIN', 'PROJECT_WRITE' and 'PROJECT_READ'
@@ -635,6 +666,7 @@ class Bitbucket(BitbucketBase):
         The authenticated user must have PROJECT_ADMIN permission for
         the specified project or a higher global permission to call this resource.
         In addition, a user may not revoke their own project permissions if they do not have a higher global permission.
+
         :param project_key: The project key
         :param username: username to be granted
         :return:
@@ -649,6 +681,7 @@ class Bitbucket(BitbucketBase):
     def project_groups(self, key, start=0, limit=None, filter_str=None):
         """
         Get Project Groups
+
         :param limit:
         :param limit:
         :param start:
@@ -669,6 +702,7 @@ class Bitbucket(BitbucketBase):
     def project_grant_group_permissions(self, project_key, group_name, permission):
         """
         Grant the specified project permission to a specific group
+
         :param project_key: The project key
         :param group_name: group to be granted
         :param permission: the project permissions available are 'PROJECT_ADMIN', 'PROJECT_WRITE' and 'PROJECT_READ'
@@ -685,6 +719,7 @@ class Bitbucket(BitbucketBase):
         or a higher global permission to call this resource.
         In addition, a user may not revoke a group's permissions
         if it will reduce their own permission level.
+
         :param project_key: The project key
         :param groupname: group to be granted
         :return:
@@ -696,6 +731,7 @@ class Bitbucket(BitbucketBase):
     def project_default_permissions(self, project_key, permission):
         """
         Check if the specified permission is the default permission for a given project
+
         :param project_key: The project key
         :param permission: the project permissions available are 'PROJECT_ADMIN', 'PROJECT_WRITE' and 'PROJECT_READ'
         :return:
@@ -706,6 +742,7 @@ class Bitbucket(BitbucketBase):
     def project_grant_default_permissions(self, project_key, permission):
         """
         Grant the specified project permission to all users for a given project
+
         :param project_key: The project key
         :param permission: the project permissions available are 'PROJECT_ADMIN', 'PROJECT_WRITE' and 'PROJECT_READ'
         :return:
@@ -716,6 +753,7 @@ class Bitbucket(BitbucketBase):
     def project_remove_default_permissions(self, project_key, permission):
         """
         Revoke the specified project permission for all users for a given project
+
         :param project_key: The project key
         :param permission: the project permissions available are 'PROJECT_ADMIN', 'PROJECT_WRITE' and 'PROJECT_READ'
         :return:
@@ -729,6 +767,7 @@ class Bitbucket(BitbucketBase):
     def all_project_repo_hook_settings(self, project_key, start=0, limit=None, filter_type=None):
         """
         Get all repository hooks for a given project
+
         :param project_key: The project key
         :param start:
         :param limit: OPTIONAL: The limit of the number of changes to return, this may be restricted by
@@ -750,6 +789,7 @@ class Bitbucket(BitbucketBase):
     def get_project_repo_hook_settings(self, project_key, hook_key):
         """
         Get a repository hook from a given project
+
         :param project_key: The project key
         :param hook_key: The repository hook key
         :return:
@@ -760,6 +800,7 @@ class Bitbucket(BitbucketBase):
     def enable_project_repo_hook_settings(self, project_key, hook_key):
         """
         Enable a repository hook for a given project
+
         :param project_key: The project key
         :param hook_key: The repository hook key
         :return:
@@ -770,6 +811,7 @@ class Bitbucket(BitbucketBase):
     def disable_project_repo_hook_settings(self, project_key, hook_key):
         """
         Disable a repository hook for a given project
+
         :param project_key: The project key
         :param hook_key: The repository hook key
         :return:
@@ -791,7 +833,9 @@ class Bitbucket(BitbucketBase):
         Request type: GET
         Return a page of defaults conditions with reviewers list that have been configured for this project.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264904368
+
         :projectKey: str
         :return:
         """
@@ -815,7 +859,9 @@ class Bitbucket(BitbucketBase):
         Request type: GET
         Return a specific condition with reviewers list that has been configured for this project.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264901504
+
         :projectKey: str - project key involved
         :idCondition: int - condition id involved
         :return:
@@ -828,15 +874,21 @@ class Bitbucket(BitbucketBase):
         Request type: POST
         Create a new condition for this project.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264893584
+
         :projectKey: str- project key involved
         :data: condition: dictionary object
-        :example condition: '{"sourceMatcher":
-                                {"id":"any",
-                                "type":{"id":"ANY_REF"}},
-                                "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
-                                "reviewers":[{"id": 12}],"requiredApprovals":"0"
-                            }'
+        :example condition:
+            ::
+
+                '{"sourceMatcher":
+                    {"id":"any",
+                    "type":{"id":"ANY_REF"}},
+                    "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
+                    "reviewers":[{"id": 12}],"requiredApprovals":"0"
+                }'
+
         :return:
         """
         url = self._url_project_condition(project_key)
@@ -847,16 +899,22 @@ class Bitbucket(BitbucketBase):
         Request type: PUT
         Update a new condition for this project.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264927632
+
         :projectKey: str- project key involved
         :idCondition: int - condition id involved
         :data: condition: dictionary object
-        :example condition: '{"sourceMatcher":
-                                {"id":"any",
-                                "type":{"id":"ANY_REF"}},
-                                "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
-                                "reviewers":[{"id": 12}],"requiredApprovals":"0"
-                            }'
+        :example condition:
+            ::
+
+                '{"sourceMatcher":
+                    {"id":"any",
+                    "type":{"id":"ANY_REF"}},
+                    "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
+                    "reviewers":[{"id": 12}],"requiredApprovals":"0"
+                }'
+
         :return:
         """
         url = self._url_project_condition(project_key, id_condition)
@@ -866,8 +924,11 @@ class Bitbucket(BitbucketBase):
         """
         Delete a specific condition for this repository slug inside project.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264896304
+
         Request type: DELETE
+
         :projectKey: str- project key involved
         :idCondition: int - condition id involved
         :return:
@@ -884,6 +945,7 @@ class Bitbucket(BitbucketBase):
     def get_project_audit_log(self, project_key, start=0, limit=None):
         """
         Get the audit log of the project
+
         :param start:
         :param limit:
         :param project_key: The project key
@@ -930,6 +992,7 @@ class Bitbucket(BitbucketBase):
     def repo_all_list(self, project_key):
         """
         Get all repositories list from project
+
         :param project_key:
         :return:
         """
@@ -976,6 +1039,7 @@ class Bitbucket(BitbucketBase):
     def reindex_repo(self, project_key, repository_slug):
         """
         Reindex repo
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -997,6 +1061,7 @@ class Bitbucket(BitbucketBase):
         """
         Make the authenticated user watch the repository.
         The authenticated user must have REPO_READ permission for the repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -1007,6 +1072,7 @@ class Bitbucket(BitbucketBase):
         """
         Make the authenticated user stop watching the repository.
         The authenticated user must have REPO_READ permission for the repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -1019,6 +1085,7 @@ class Bitbucket(BitbucketBase):
         This automatically happens as part of an upgrade, and calling this manually should only be required
         if something unforeseen happens and the index becomes out of sync.
         The authenticated user must have REPO_ADMIN permission for the specified repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -1030,6 +1097,7 @@ class Bitbucket(BitbucketBase):
         """
         Get a specific repository from a project. This operates based on slug not name which may
         be confusing to some users.
+
         :param project_key: Key of the project you wish to look in.
         :param repository_slug: url-compatible repository identifier
         :return: Dictionary of request response
@@ -1109,6 +1177,7 @@ class Bitbucket(BitbucketBase):
     def repo_exists(self, project_key, repository_slug):
         """
         Check if given combination of project and repository exists and available.
+
         :param project_key: Key of the project where to check for repository.
         :param repository_slug: url-compatible repository identifier to look for.
         :return: False is requested repository doesn't exist in the project or not accessible to the requestor
@@ -1172,6 +1241,7 @@ class Bitbucket(BitbucketBase):
         """
         Update a repository in a project. This operates based on slug not name which may
         be confusing to some users.
+
         :param project_key: Key of the project you wish to look in.
         :param repository_slug: url-compatible repository identifier
         :return: The value of the put request.
@@ -1217,6 +1287,7 @@ class Bitbucket(BitbucketBase):
         """
         Delete a specific repository from a project. This operates based on slug not name which may
         be confusing to some users.
+
         :param project_key: Key of the project you wish to look in.
         :param repository_slug: url-compatible repository identifier
         :return: Dictionary of request response
@@ -1229,6 +1300,7 @@ class Bitbucket(BitbucketBase):
         Forks a repository within the same project.
         On Bitbucket Cloud (``cloud=True``) ``project_key`` is the workspace and the fork is
         created in that workspace.
+
         :param project_key:
         :param repository_slug:
         :param new_repository_slug:
@@ -1254,6 +1326,7 @@ class Bitbucket(BitbucketBase):
         Forks a repository to a separate project.
         On Bitbucket Cloud (``cloud=True``) ``project_key`` is the workspace and ``new_project_key``
         is the key of a project in that workspace.
+
         :param project_key: Origin Project Key
         :param repository_slug: Origin repository slug
         :param new_project_key: Project Key of target project
@@ -1281,6 +1354,7 @@ class Bitbucket(BitbucketBase):
     def repo_keys(self, project_key, repo_key, start=0, limit=None, filter_str=None):
         """
         Get SSH access keys added to the repository
+
         :param start:
         :param limit:
         :param project_key: The project key
@@ -1304,6 +1378,7 @@ class Bitbucket(BitbucketBase):
     def repo_users(self, project_key, repo_key, start=0, limit=None, filter_str=None):
         """
         Get users with permission in repository
+
         :param start:
         :param limit:
         :param project_key: The project key
@@ -1324,6 +1399,7 @@ class Bitbucket(BitbucketBase):
     def repo_grant_user_permissions(self, project_key, repo_key, username, permission):
         """
         Grant the specified repository permission to a specific user
+
         :param project_key: The project key (or workspace slug on Bitbucket Cloud)
         :param repo_key: The repository key (slug)
         :param username: On Bitbucket Server the username, on Bitbucket Cloud the
@@ -1349,6 +1425,7 @@ class Bitbucket(BitbucketBase):
         or a higher project or global permission to call this resource.
         In addition, a user may not revoke their own repository permissions
         if they do not have a higher project or global permission.
+
         :param project_key: The project key (or workspace slug on Bitbucket Cloud)
         :param repo_key: The repository key (slug)
         :param username: On Bitbucket Server the username, on Bitbucket Cloud the
@@ -1371,6 +1448,7 @@ class Bitbucket(BitbucketBase):
     def repo_groups(self, project_key, repo_key, start=0, limit=None, filter_str=None):
         """
         Get repository Groups
+
         :param start:
         :param limit:
         :param project_key: The project key
@@ -1391,6 +1469,7 @@ class Bitbucket(BitbucketBase):
     def project_groups_with_administrator_permissions(self, key):
         """
         Get groups with admin permissions
+
         :param key:
         :return:
         """
@@ -1399,6 +1478,7 @@ class Bitbucket(BitbucketBase):
     def repo_users_with_administrator_permissions(self, project_key, repo_key):
         """
         Get repository administrators for repository
+
         :param project_key: The project key
         :param repo_key: The repository key
         :return: List of repo administrators
@@ -1418,6 +1498,7 @@ class Bitbucket(BitbucketBase):
     def repo_groups_with_administrator_permissions(self, project_key, repo_key):
         """
         Get groups with admin permissions
+
         :param project_key:
         :param repo_key:
         :return:
@@ -1435,14 +1516,17 @@ class Bitbucket(BitbucketBase):
         """
         Grant the specified repository permission to a specific group
         Promote or demote a group's permission level for the specified repository. Available repository permissions are:
+
             REPO_READ
             REPO_WRITE
             REPO_ADMIN
+
         See the Bitbucket Server documentation for a detailed explanation of what each permission entails.
         The authenticated user must have REPO_ADMIN permission for the specified repository or a higher project
         or global permission to call this resource.
         In addition, a user may not demote a group's permission level
         if their own permission level would be reduced as a result.
+
         :param project_key: The project key (or workspace slug on Bitbucket Cloud)
         :param repo_key: The repository key (slug)
         :param groupname: group to be granted (group slug on Bitbucket Cloud)
@@ -1466,6 +1550,7 @@ class Bitbucket(BitbucketBase):
         The authenticated user must have REPO_ADMIN permission for the specified repository
         or a higher project or global permission to call this resource.
         In addition, a user may not revoke a group's permissions if it will reduce their own permission level.
+
         :param project_key: The project key (or workspace slug on Bitbucket Cloud)
         :param repo_key: The repository key (slug)
         :param groupname: group to be granted (group slug on Bitbucket Cloud)
@@ -1494,6 +1579,7 @@ class Bitbucket(BitbucketBase):
         """
         Get labels for a specific repository from a project. This operates based on slug not name which may
         be confusing to some users. (BitBucket Server only)
+
         :param project_key: Key of the project you wish to look in.
         :param repository_slug: url-compatible repository identifier
         :return: Dictionary of request response
@@ -1505,6 +1591,7 @@ class Bitbucket(BitbucketBase):
         """
         Sets a label on a repository. (BitBucket Server only)
         The authenticated user must have REPO_ADMIN permission for the specified repository to call this resource.
+
         :param project_key: Key of the project you wish to look in.
         :param repository_slug: url-compatible repository identifier
         :param label_name: label name to apply
@@ -1523,6 +1610,7 @@ class Bitbucket(BitbucketBase):
     def get_repo_audit_log(self, project_key, repository_slug, start=0, limit=None):
         """
         Get the audit log of the repository
+
         :param start:
         :param limit:
         :param project_key: Key of the project you wish to look in.
@@ -1560,6 +1648,7 @@ class Bitbucket(BitbucketBase):
         ``repositories/{workspace}/{repo_slug}/refs/branches`` in the Cloud format (``name``, ``target``, ...).
         There ``filter`` matches branch names containing the text, ``limit`` is the page size, and
         ``start``, ``details`` and ``boost_matches`` do not apply; ``base`` is not supported.
+
         :param start:
         :param project_key:
         :param repository_slug:
@@ -1611,6 +1700,7 @@ class Bitbucket(BitbucketBase):
         """
         Get the default branch of the repository.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :return:
@@ -1682,6 +1772,7 @@ class Bitbucket(BitbucketBase):
         """
         Update the default branch of a repository.
         The authenticated user must have REPO_ADMIN permission for the specified repository to call this resource.
+
         :param project_key: The project key
         :param repository_slug: The repository key (slug)
         :param ref_branch_name: ref name like refs/heads/master
@@ -1724,6 +1815,7 @@ class Bitbucket(BitbucketBase):
     def delete_branch(self, project_key, repository_slug, name, end_point=None):
         """
         Delete branch from related repo
+
         :param self:
         :param project_key:
         :param repository_slug:
@@ -1755,6 +1847,7 @@ class Bitbucket(BitbucketBase):
         """
         Retrieve the tags matching the supplied filterText param.
         The authenticated user must have REPO_READ permission for the context repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param filter:
@@ -1781,6 +1874,7 @@ class Bitbucket(BitbucketBase):
         Retrieve a tag in the specified repository.
         The authenticated user must have REPO_READ permission for the context repository to call this resource.
         Search uri is api/1.0/projects/{projectKey}/repos/{repositorySlug}/tags/{name:.*}
+
         :param project_key:
         :param repository_slug:
         :param tag_name: OPTIONAL:
@@ -1803,6 +1897,7 @@ class Bitbucket(BitbucketBase):
         """
         Creates a tag using the information provided in the {@link RestCreateTagRequest request}
         The authenticated user must have REPO_WRITE permission for the context repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param tag_name:
@@ -1824,6 +1919,7 @@ class Bitbucket(BitbucketBase):
         """
         Creates a tag using the information provided in the {@link RestCreateTagRequest request}
         The authenticated user must have REPO_WRITE permission for the context repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param tag_name:
@@ -1845,6 +1941,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get all repository hooks for a given repo
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :param start:
@@ -1867,6 +1964,7 @@ class Bitbucket(BitbucketBase):
     def get_repo_hook_settings(self, project_key, repository_slug, hook_key):
         """
         Get a repository hook from a given repo
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :param hook_key: The repository hook key
@@ -1878,6 +1976,7 @@ class Bitbucket(BitbucketBase):
     def enable_repo_hook_settings(self, project_key, repository_slug, hook_key):
         """
         Enable a repository hook for a given repo
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :param hook_key: The repository hook key
@@ -1889,6 +1988,7 @@ class Bitbucket(BitbucketBase):
     def disable_repo_hook_settings(self, project_key, repository_slug, hook_key):
         """
         Disable a repository hook for a given repo
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :param hook_key: The repository hook key
@@ -1909,6 +2009,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get webhooks
+
         :param project_key:
         :param repository_slug:
         :param event: OPTIONAL: defaults to None
@@ -1964,6 +2065,7 @@ class Bitbucket(BitbucketBase):
         """
         Retrieve a webhook.
         The authenticated user must have REPO_ADMIN permission for the context repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param webhook_id: the ID of the webhook within the repository
@@ -1976,6 +2078,7 @@ class Bitbucket(BitbucketBase):
         """
         Update a webhook.
         The authenticated user must have REPO_ADMIN permission for the context repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param webhook_id: the ID of the webhook within the repository
@@ -1988,6 +2091,7 @@ class Bitbucket(BitbucketBase):
         """
         Delete a webhook.
         The authenticated user must have REPO_ADMIN permission for the context repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param webhook_id: the ID of the webhook within the repository
@@ -2002,6 +2106,7 @@ class Bitbucket(BitbucketBase):
     def get_pull_request_settings(self, project_key, repository_slug):
         """
         Get pull request settings.
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -2012,6 +2117,7 @@ class Bitbucket(BitbucketBase):
     def set_pull_request_settings(self, project_key, repository_slug, data):
         """
         Set pull request settings.
+
         :param project_key:
         :param repository_slug:
         :param data: json body
@@ -2031,6 +2137,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get pull requests
+
         :param project_key:
         :param repository_slug:
         :param state:
@@ -2064,6 +2171,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get required reviewers for PR creation
+
         :param source_project: the project that the PR source is from
         :param source_repo: the repository that the PR source is from
         :param source_branch: the branch name of the PR
@@ -2108,6 +2216,7 @@ class Bitbucket(BitbucketBase):
         The branches may be in the same repository_slug, or different ones.
         When using different repositories, they must still be in the same {@link Repository#getHierarchyId() hierarchy}.
         The authenticated user must have REPO_READ permission for the "from" and "to"repositories to call this resource.
+
         :param source_project: the project that the PR source is from
         :param source_repo: the repository that the PR source is from
         :param dest_project: the project that the PR destination is from
@@ -2180,6 +2289,7 @@ class Bitbucket(BitbucketBase):
         Retrieve a pull request.
         The authenticated user must have REPO_READ permission
         for the repository that this pull request targets to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
@@ -2199,6 +2309,7 @@ class Bitbucket(BitbucketBase):
         Update a pull request.
         The authenticated user must have REPO_WRITE permission
         for the repository that this pull request targets to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
@@ -2225,6 +2336,7 @@ class Bitbucket(BitbucketBase):
         Fields that are not given keep their current value; the pull request is fetched when needed.
         The authenticated user must have REPO_WRITE permission
         for the repository that this pull request targets to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
@@ -2295,6 +2407,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get pull requests activities
+
         :param limit:
         :param project_key:
         :param repository_slug:
@@ -2323,6 +2436,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get pull requests changes
+
         :param start:
         :param limit:
         :param project_key:
@@ -2348,13 +2462,14 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get pull requests commits
+
         :param start:
         :param limit:
         :param project_key:
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
-        :start
-        :limit
+        :start:
+        :limit:
         :return:
         """
         url = f"{self._url_pull_request(project_key, repository_slug, pull_request_id)}/commits"
@@ -2378,6 +2493,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get all participants of a pull request
+
         :param start:
         :param limit:
         :param project_key:
@@ -2398,6 +2514,7 @@ class Bitbucket(BitbucketBase):
     ) -> Optional[dict]:
         """
         Assign a role to a user for a pull request
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :param pull_request_id: The pull request id
@@ -2422,6 +2539,7 @@ class Bitbucket(BitbucketBase):
         """
         Get all pull requests where the current authenticated user is
         involved as either a reviewer, author or a participant
+
         :param start:
         :param limit:
         :param closed_since: OPTIONAL, defaults to returning pull
@@ -2478,6 +2596,7 @@ class Bitbucket(BitbucketBase):
         Change the current user's status for a pull request.
         Implicitly adds the user as a participant if they are not already.
         If the current user is the author, this method will fail.
+
         :param project_key
         :param repository_slug:
         :param pull_request_id:
@@ -2510,6 +2629,7 @@ class Bitbucket(BitbucketBase):
         Add comment into pull request.
         On Bitbucket Cloud (cloud=True) the comment is sent as {"content": {"raw": text}},
         on Server/Data Center as {"text": text}.
+
         :param project_key: the project key (the workspace on Bitbucket Cloud)
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
@@ -2596,6 +2716,7 @@ class Bitbucket(BitbucketBase):
         Retrieves a pull request comment.
         The authenticated user must have REPO_READ permission
         for the repository that this pull request targets to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
@@ -2675,6 +2796,7 @@ class Bitbucket(BitbucketBase):
     ) -> dict:
         """
         Add a comment to a pull request that blocks the merge
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :param pull_request_id: The pull request id
@@ -2691,6 +2813,7 @@ class Bitbucket(BitbucketBase):
     ) -> Optional[dict]:
         """
         Get all comments that block the merge of a pull request
+
         :param project_key: The project key
         :param repository_slug: The repository key
         :param pull_request_id: The pull request id
@@ -2704,6 +2827,7 @@ class Bitbucket(BitbucketBase):
         Add a task to a pull request (Bitbucket Server / Data Center 7.2+).
         Since 7.2 a task is a comment with ``severity=BLOCKER``. Its text is markdown,
         so line breaks are kept, unlike tasks created with the legacy ``add_task``.
+
         :param project_key: The project key
         :param repository_slug: The repository slug
         :param pull_request_id: The pull request id
@@ -2722,6 +2846,7 @@ class Bitbucket(BitbucketBase):
     def set_pull_request_task_state(self, project_key, repository_slug, pull_request_id, task_id, state, task_version):
         """
         Resolve or reopen a pull request task created by ``add_pull_request_task``.
+
         :param project_key: The project key
         :param repository_slug: The repository slug
         :param pull_request_id: The pull request id
@@ -2757,6 +2882,7 @@ class Bitbucket(BitbucketBase):
     def get_tasks(self, project_key, repository_slug, pull_request_id):
         """
         Get all tasks for the pull request
+
         :param project_key:
         :param repository_slug:
         :param pull_request_id: the ID of the pull request within the repository
@@ -2777,6 +2903,7 @@ class Bitbucket(BitbucketBase):
         Add task to the comment using the legacy tasks API.
         The tasks API is deprecated since Bitbucket Server 7.2 and shows the text
         without line breaks. Use ``add_pull_request_task`` on 7.2 and later.
+
         :param anchor: ID of the comment,
         :param text: task text
         :return:
@@ -2791,6 +2918,7 @@ class Bitbucket(BitbucketBase):
     def get_task(self, task_id):
         """
         Get task information by ID
+
         :param task_id:
         :return:
         """
@@ -2800,6 +2928,7 @@ class Bitbucket(BitbucketBase):
     def delete_task(self, task_id):
         """
         Delete task by ID
+
         :param task_id:
         :return:
         """
@@ -2809,6 +2938,7 @@ class Bitbucket(BitbucketBase):
     def update_task(self, task_id, text=None, state=None):
         """
         Update task by ID. It is possible to update state and/or text of the task
+
         :param task_id:
         :param text:
         :param state: OPEN, RESOLVED
@@ -2920,6 +3050,7 @@ class Bitbucket(BitbucketBase):
     def check_inbox_pull_requests(self, start=0, limit=None, role=None):
         """
         Get pull request in your inbox
+
         :param start:
         :param limit:
         :param role:
@@ -2942,6 +3073,7 @@ class Bitbucket(BitbucketBase):
         Gets a diff of the changes available in the {@code from} commit but not in the {@code to} commit.
         If either the {@code from} or {@code to} commit are not specified,
         they will be replaced by the default branch of their containing repository.
+
         :param project_key:
         :param repository_slug:
         :param path:
@@ -2986,6 +3118,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get commit list from repo
+
         :param project_key:
         :param repository_slug:
         :param hash_oldest:
@@ -3037,11 +3170,12 @@ class Bitbucket(BitbucketBase):
     def get_commit_changes(self, project_key, repository_slug, hash_newest=None, merges="include", commit_id=None):
         """
         Get commit list from repo
+
         :param project_key:
         :param repository_slug:
         :param hash_newest:
         :param merges: OPTIONAL: include|exclude|only if present, controls how merge commits should be filtered.
-        :param commit_id
+        :param commit_id:
         :return:
         """
         url = self._url_commit_c(project_key, repository_slug, commit_id=commit_id)
@@ -3132,10 +3266,11 @@ class Bitbucket(BitbucketBase):
         Retrieve a single commit identified by its ID>. In general, that ID is a SHA1.
         From 2.11, ref names like "refs/heads/master" are no longer accepted by this resource.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param commit: the commit ID to retrieve
-        :param path :OPTIONAL an optional path to filter the commit by.
+        :param path: OPTIONAL an optional path to filter the commit by.
                         If supplied the details returned may not be for the specified commit.
                         Instead, starting from the specified commit, they will be the details for the first commit
                         affecting the specified path.
@@ -3162,6 +3297,7 @@ class Bitbucket(BitbucketBase):
         """
         Get the discussion comments of a commit.
         The authenticated user must have REPO_READ permission for the repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param commit_id: the commit ID (SHA1)
@@ -3182,6 +3318,7 @@ class Bitbucket(BitbucketBase):
         """
         Add a discussion comment to a commit.
         The authenticated user must have REPO_READ permission for the repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param commit_id: the commit ID (SHA1)
@@ -3202,6 +3339,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Get change log between 2 refs
+
         :param start:
         :param project_key:
         :param repository_slug:
@@ -3325,6 +3463,7 @@ class Bitbucket(BitbucketBase):
         Retrieve a page of files from particular directory of a repository.
         The search is done recursively, so all files from any subdirectory of the specified directory will be returned.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
+
         :param start:
         :param project_key:
         :param repository_slug:
@@ -3350,6 +3489,7 @@ class Bitbucket(BitbucketBase):
         """
         Retrieve the raw content for a file path at a specified revision.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param filename:
@@ -3372,6 +3512,7 @@ class Bitbucket(BitbucketBase):
         """
         Browse a directory or a file of a repository, following all result pages.
         The authenticated user must have REPO_READ permission for the specified repository to call this resource.
+
         :param project_key:
         :param repository_slug:
         :param path: OPTIONAL: path inside the repository, the repository root by default
@@ -3414,6 +3555,7 @@ class Bitbucket(BitbucketBase):
         """
         Get the text content of a file, joined from all its lines.
         Use get_content_of_file for the raw (e.g. binary) content.
+
         :param project_key:
         :param repository_slug:
         :param path: path of the file inside the repository
@@ -3455,6 +3597,7 @@ class Bitbucket(BitbucketBase):
         """
         Get one page of branch permissions of a repository, or of a project when repository_slug is None.
         Project branch permissions apply to every repository in the project.
+
         :param project_key:
         :param permission_id: OPTIONAL: id of a single restriction; None lists the restrictions
         :param repository_slug: OPTIONAL: None for the project-level branch permissions
@@ -3524,7 +3667,7 @@ class Bitbucket(BitbucketBase):
         :param multiple_permissions: OPTIONAL: a list of restriction dicts sent as-is (bulk create).
                                      The matcher/permission/except_* arguments are ignored when it is given.
         :param matcher_type: The matcher type, e.g. "branch", "pattern", "model-branch" or "model-category"
-        :param matcher_value: The matcher value, e.g. "master" or "refs/tags/**"
+        :param matcher_value: The matcher value, e.g. ``"master"`` or ``"refs/tags/**"``
         :param permission_type: The restriction type: "read-only", "no-deletes", "fast-forward-only"
                                 or "pull-request-only"
         :param repository_slug: OPTIONAL: the repository slug; the restriction is created on the project if omitted
@@ -3595,6 +3738,7 @@ class Bitbucket(BitbucketBase):
     def all_branches_permissions(self, project_key, permission_id=None, repository_slug=None):
         """
         Get all branch permissions of a repository, or of a project when repository_slug is None.
+
         :param project_key:
         :param permission_id: OPTIONAL: id of a single restriction; None lists every restriction
         :param repository_slug: OPTIONAL: None for the project branch permissions
@@ -3616,6 +3760,7 @@ class Bitbucket(BitbucketBase):
     def get_branching_model(self, project_key, repository_slug):
         """
         Get branching model
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -3626,6 +3771,7 @@ class Bitbucket(BitbucketBase):
     def set_branching_model(self, project_key, repository_slug, data):
         """
         Set branching model
+
         :param project_key:
         :param repository_slug:
         :param data:
@@ -3637,6 +3783,7 @@ class Bitbucket(BitbucketBase):
     def enable_branching_model(self, project_key, repository_slug):
         """
         Enable branching model by setting it with default configuration
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -3675,6 +3822,7 @@ class Bitbucket(BitbucketBase):
     def disable_branching_model(self, project_key, repository_slug):
         """
         Disable branching model
+
         :param project_key:
         :param repository_slug:
         :return:
@@ -3710,12 +3858,13 @@ class Bitbucket(BitbucketBase):
         Project and repository HTTP access tokens have no user, so Bitbucket rejects the
         edit ("the author must have an e-mail address", or a 500 on some 7.x/8.x versions).
         Use a personal access token or user credentials. See BSERV-14425.
+
         :param project_key:
         :param repository_slug:
         :param content:
         :param message:
         :param branch:
-        :param filename
+        :param filename:
         :return:
         """
         return self._put_file(project_key, repository_slug, filename, content, message, branch)
@@ -3734,6 +3883,7 @@ class Bitbucket(BitbucketBase):
         Update existing file for given branch.
         The commit author is the authenticated user, who must have an e-mail address;
         project and repository HTTP access tokens cannot edit files (see upload_file).
+
         :param project_key:
         :param repository_slug:
         :param content:
@@ -3770,6 +3920,7 @@ class Bitbucket(BitbucketBase):
         The authenticated user must have REPO_WRITE permission for the specified repository to call this resource.
         The commit author is the authenticated user, who must have an e-mail address;
         project and repository HTTP access tokens cannot edit files (see upload_file).
+
         :param project_key:
         :param repository_slug:
         :param path: path of the file inside the repository
@@ -3844,7 +3995,9 @@ class Bitbucket(BitbucketBase):
         Return a page of defaults conditions with reviewers list (type REPOSITORY or PROJECT)
         that have been configured for this repository slug inside project specified.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264928992
+
         :projectKey: str- project key involved
         :repoKey: str - repo key involved
         :return:
@@ -3858,7 +4011,9 @@ class Bitbucket(BitbucketBase):
         Return a page of repository conditions (only type PROJECT) with reviewers list associated
         that have been configured for this repository slug inside project specified.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264928992
+
         :projectKey: str- project key involved
         :repoKey: str - repo key involved
         :return:
@@ -3872,7 +4027,9 @@ class Bitbucket(BitbucketBase):
         Return a page of repository conditions (only type REPOSITORY) with reviewers list associated
         that have been configured for this repository slug inside project specified.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264928992
+
         :projectKey: str- project key involved
         :repoKey: str - repo key involved
         :return:
@@ -3895,9 +4052,11 @@ class Bitbucket(BitbucketBase):
         """
         Request type: GET
         Return a specific condition with reviewers list
-            that have been configured for this repository slug inside project specified.
+        that have been configured for this repository slug inside project specified.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264927632
+
         :projectKey: str- project key involved
         :repoKey: str - repo key involved
         :idCondition: int - condition id involved
@@ -3911,16 +4070,22 @@ class Bitbucket(BitbucketBase):
         Request type: POST
         Create a new condition for this repository slug inside project specified.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264908128
+
         :projectKey: str- project key involved
         :repoKey: str - repo key involved
         :data: condition: dictionary object
-        :example condition: '{"sourceMatcher":
-                                {"id":"any",
-                                "type":{"id":"ANY_REF"}},
-                                "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
-                                "reviewers":[{"id": 12}],"requiredApprovals":"0"
-                            }'
+        :example condition:
+            ::
+
+                '{"sourceMatcher":
+                    {"id":"any",
+                    "type":{"id":"ANY_REF"}},
+                    "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
+                    "reviewers":[{"id": 12}],"requiredApprovals":"0"
+                }'
+
         :return:
         """
         url = self._url_repo_condition(project_key, repo_key)
@@ -3931,17 +4096,23 @@ class Bitbucket(BitbucketBase):
         Request type: PUT
         Update a specific condition for this repository slug inside project.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm52264927632
+
         :projectKey: str- project key involved
         :repoKey: str - repo key involved
         :idCondition: int - condition id involved
         :data: condition: dictionary object
-        :example condition: '{"sourceMatcher":
-                                {"id":"any",
-                                "type":{"id":"ANY_REF"}},
-                                "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
-                                "reviewers":[{"id": 12}],"requiredApprovals":"0"
-                            }'
+        :example condition:
+            ::
+
+                '{"sourceMatcher":
+                    {"id":"any",
+                    "type":{"id":"ANY_REF"}},
+                    "targetMatcher":{"id":"refs/heads/master","type":{"id":"BRANCH"}},
+                    "reviewers":[{"id": 12}],"requiredApprovals":"0"
+                }'
+
         :return:
         """
         url = self._url_repo_condition(project_key, repo_key, id_condition)
@@ -3951,8 +4122,11 @@ class Bitbucket(BitbucketBase):
         """
         Delete a specific condition for this repository slug inside project.
         For further information visit:
+
             https://docs.atlassian.com/bitbucket-server/rest/5.16.0/bitbucket-default-reviewers-rest.html#idm8287339888
+
         Request type: DELETE
+
         :projectKey: str- project key involved
         :repoKey: str - repo key involved
         :idCondition: int - condition id involved
@@ -3978,7 +4152,9 @@ class Bitbucket(BitbucketBase):
         Note that the data is written to the specified file-like object,
         rather than simply being returned.
         For further information visit:
+
            https://docs.atlassian.com/bitbucket-server/rest/7.13.0/bitbucket-rest.html#idp199
+
         :param project_key:
         :param repository_slug:
         :param dest_fd: a file-like object to which the archive will be written
@@ -4077,6 +4253,7 @@ class Bitbucket(BitbucketBase):
         1. Latest revision of a branch (specify ``branch``)
         2. Specific revision on a branch (additionally specify ``revision``)
         3. Specific pipeline (additionally specify ``name``)
+
         :return: the initiated pipeline; or error information
         """
         return (
@@ -4094,6 +4271,7 @@ class Bitbucket(BitbucketBase):
     def get_pipeline(self, workspace, repository_slug, uuid):
         """
         Get information about the pipeline specified by ``uuid``.
+
         :param workspace:
         :param repository_slug:
         :param uuid: Pipeline identifier (with surrounding {}; NOT the build number)
@@ -4113,6 +4291,7 @@ class Bitbucket(BitbucketBase):
     def stop_pipeline(self, workspace, repository_slug, uuid):
         """
         Stop the pipeline specified by ``uuid``.
+
         :param workspace:
         :param repository_slug:
         :param uuid: Pipeline identifier (with surrounding {}; NOT the build number)
@@ -4134,6 +4313,7 @@ class Bitbucket(BitbucketBase):
     def get_pipeline_steps(self, workspace, repository_slug, uuid):
         """
         Get information about the steps of the pipeline specified by ``uuid``.
+
         :param workspace:
         :param repository_slug:
         :param uuid: Pipeline identifier (with surrounding {}; NOT the build number)
@@ -4157,6 +4337,7 @@ class Bitbucket(BitbucketBase):
     def get_pipeline_step(self, workspace, repository_slug, pipeline_uuid, step_uuid):
         """
         Get information about a step of a pipeline, specified by respective UUIDs.
+
         :param workspace:
         :param repository_slug:
         :param pipeline_uuid: Pipeline identifier (with surrounding {}; NOT the build number)
@@ -4178,6 +4359,7 @@ class Bitbucket(BitbucketBase):
     def get_pipeline_step_log(self, workspace, repository_slug, pipeline_uuid, step_uuid):
         """
         Get log of a step of a pipeline, specified by respective UUIDs.
+
         :param workspace:
         :param repository_slug:
         :param pipeline_uuid: Pipeline identifier (with surrounding {}; NOT the build number)
@@ -4208,6 +4390,7 @@ class Bitbucket(BitbucketBase):
     ):
         """
         Create a new issue in the issue tracker of the given repository.
+
         :param workspace:
         :param repository_slug:
         :param title:
@@ -4236,6 +4419,7 @@ class Bitbucket(BitbucketBase):
         """
         Get information about the issues tracked in the given repository. By
         default, the issues are sorted by ID in descending order.
+
         :param workspace:
         :param repository_slug:
         :param sort_by: optional key to sort available issues for

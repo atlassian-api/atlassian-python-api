@@ -35,6 +35,7 @@ with open(os.path.join("../atlassian", "VERSION")) as file:
 # ones.
 extensions = [
     "sphinx.ext.autodoc",
+    "sphinx.ext.napoleon",
     "sphinx.ext.githubpages",
 ]
 
@@ -74,9 +75,6 @@ pygments_style = None
 # a list of builtin themes.
 #
 html_theme = "alabaster"
-html_theme_options = {
-    "rightsidebar": "false",
-}
 
 html_static_path = ["_static"]
 
