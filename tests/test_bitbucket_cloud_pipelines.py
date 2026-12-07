@@ -1,6 +1,7 @@
 from unittest.mock import patch
 
-from atlassian.bitbucket.cloud.repositories.pipelines import Pipelines
+from atlassian.bitbucket.cloud.repositories.pipelines import Pipeline, Pipelines
+from atlassian.bitbucket.cloud.repositories.pullRequests import PullRequest
 
 
 @patch.object(Pipelines, "post", return_value={"uuid": "{pipeline-uuid}", "type": "pipeline"})
@@ -62,3 +63,44 @@ def test_each_sends_pipeline_filters_as_query_parameters(mock_get_paged):
             "target.selector.pattern": "style-check",
         },
     )
+
+
+def test_pullrequest_returns_the_pull_request_that_triggered_the_pipeline():
+    pullrequest_url = "https://api.bitbucket.org/2.0/repositories/workspace/repository/pullrequests/7"
+    pipeline = Pipeline(
+        "https://api.bitbucket.org/2.0/repositories/workspace/repository/pipelines/%7Bpipeline-uuid%7D",
+        {
+            "type": "pipeline",
+            "uuid": "{pipeline-uuid}",
+            "target": {
+                "type": "pipeline_pullrequest_target",
+                "pullrequest": {
+                    "type": "pullrequest",
+                    "id": 7,
+                    "title": "Add a feature",
+                    "draft": False,
+                    "links": {"self": {"href": pullrequest_url}},
+                },
+            },
+        },
+    )
+
+    pullrequest = pipeline.pullrequest
+
+    assert isinstance(pullrequest, PullRequest)
+    assert pullrequest.id == 7
+    assert pullrequest.title == "Add a feature"
+    assert pullrequest.url == pullrequest_url
+
+
+def test_pullrequest_is_none_for_a_branch_pipeline():
+    pipeline = Pipeline(
+        "https://api.bitbucket.org/2.0/repositories/workspace/repository/pipelines/%7Bpipeline-uuid%7D",
+        {
+            "type": "pipeline",
+            "uuid": "{pipeline-uuid}",
+            "target": {"type": "pipeline_ref_target", "ref_type": "branch", "ref_name": "master"},
+        },
+    )
+
+    assert pipeline.pullrequest is None

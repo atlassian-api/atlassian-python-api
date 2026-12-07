@@ -174,13 +174,8 @@ class Pipeline(BitbucketCloudBase):
         """Returns a PullRequest object if the pipeline was triggered by a pull request, else None"""
         target = self.get_data("target")
         if target["type"] == "pipeline_pullrequest_target":
-            return PullRequest(
-                target["pullrequest"]["links"]["self"]["href"],
-                target["pullrequest"],
-                **self._new_session_args
-            )  # fmt: skip
-        else:
-            return None
+            return PullRequest(target["pullrequest"], **self._new_session_args)
+        return None
 
     def stop(self):
         """
