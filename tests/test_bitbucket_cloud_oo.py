@@ -568,6 +568,7 @@ class TestPullRequests:
         assert p1.user.account_id == "User03AccountID"
         assert p1.user.nickname == "User03Nickname"
         assert p1.user.avatar == "users/%7BUser03UUID%7D.png"
+        assert p1.avatar == "users/%7BUser03UUID%7D.png"
 
         assert _datetimetostr(p1.participated_on) == _datetimetostr(datetime(2020, 7, 9, 7, 0, 54, 416331))
         assert p1.is_participant

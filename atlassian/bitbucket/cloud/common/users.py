@@ -123,5 +123,5 @@ class Participant(BitbucketCloudBase):
 
     @property
     def avatar(self):
-        """URL to user avatar on Bitbucket Cloud"""
-        return self.get_data("links")["avatar"]["href"]
+        """URL to the participant's avatar on Bitbucket Cloud."""
+        return self.get_data("user")["links"]["avatar"]["href"]
