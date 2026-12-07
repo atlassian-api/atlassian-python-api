@@ -47,17 +47,22 @@ class Server(ConfluenceServerBase):
             "accessmode",
             "admin",
             "audit",
+            "cluster",
+            "color-scheme",
             "content",
             "contentbody",
             "group",
             "health",
+            "label",
             "longtask",
             "metadata",
+            "permissions",
             "reindex",
             "search",
             "space",
             "template",
             "user",
+            "webhooks",
         }
     )
 
@@ -2949,6 +2954,82 @@ class Server(ConfluenceServerBase):
         """Get user by key."""
         return self.get("user", params={"key": user_key, **kwargs})
 
+    def get_user_group_memberships(self, key=None, username=None, expand=None, start=None, limit=None, **kwargs):
+        """
+        Get the groups the given user belongs to.
+
+        :param key: OPTIONAL: user key (takes precedence over username)
+        :param username: OPTIONAL: username
+        """
+        return self._get_with_query_kwargs(
+            "user/memberof", key=key, username=username, expand=expand, start=start, limit=limit, **kwargs
+        )
+
+    def get_user_list(self, expand=None, start=None, limit=None, **kwargs):
+        """Get a list of all users known to Confluence."""
+        return self._get_with_query_kwargs("user/list", expand=expand, start=start, limit=limit, **kwargs)
+
+    def update_current_user(self, data, **kwargs):
+        """Update the current user's details (fullname, email)."""
+        return self.put("user/current", data=data, **kwargs)
+
+    def change_current_user_password(self, new_password, **kwargs):
+        """Change the password of the current user."""
+        return self.post("user/current/password", data={"password": new_password}, **kwargs)
+
+    def get_content_watcher(self, content_id, key=None, username=None, **kwargs):
+        """
+        Check whether a user watches the given content.
+
+        :param content_id: Content ID to check
+        :param key: OPTIONAL: user key (defaults to the current user)
+        :param username: OPTIONAL: username
+        """
+        return self._get_with_query_kwargs(
+            f"user/watch/content/{content_id}", key=key, username=username, **kwargs
+        )
+
+    def watch_content(self, content_id, key=None, username=None, **kwargs):
+        """Make the user watch the given content."""
+        params = {k: v for k, v in {"key": key, "username": username}.items() if v is not None}
+        return self.post(f"user/watch/content/{content_id}", params=params or None, **kwargs)
+
+    def stop_watching_content(self, content_id, key=None, username=None, **kwargs):
+        """Make the user stop watching the given content."""
+        params = {k: v for k, v in {"key": key, "username": username}.items() if v is not None}
+        return self.delete(f"user/watch/content/{content_id}", params=params or None, **kwargs)
+
+    def get_space_watcher(self, space_key, key=None, username=None, content_type=None, **kwargs):
+        """
+        Check whether a user watches a space (optionally only for a content type).
+
+        :param space_key: Space key to check
+        :param key: OPTIONAL: user key (defaults to the current user)
+        :param username: OPTIONAL: username
+        :param content_type: OPTIONAL: restrict the watch to a content type (page, blogpost)
+        """
+        return self._get_with_query_kwargs(
+            f"user/watch/space/{space_key}",
+            key=key,
+            username=username,
+            contentType=content_type,
+            **kwargs,
+        )
+
+    def watch_space(self, space_key, key=None, username=None, content_type=None, **kwargs):
+        """Make the user watch the given space."""
+        params = {
+            k: v for k, v in {"key": key, "username": username, "contentType": content_type}.items() if v is not None
+        }
+        return self.post(f"user/watch/space/{space_key}", params=params or None, **kwargs)
+
+    def stop_watching_space(self, space_key, key=None, username=None, content_type=None, **kwargs):
+        """Make the user stop watching the given space."""
+        params = {
+            k: v for k, v in {"key": key, "username": username, "contentType": content_type}.items() if v is not None
+        }
+        return self.delete(f"user/watch/space/{space_key}", params=params or None, **kwargs)
+
     # Group Management
     def get_groups(self, **kwargs):
         """Get all groups."""
@@ -2999,6 +3080,45 @@ class Server(ConfluenceServerBase):
 
         return response
 
+    def get_group_by_name(self, group_name, expand=None, **kwargs):
+        """
+        Get a group by name (path-parameter form).
+
+        :param group_name: Name of the group
+        :param expand: OPTIONAL: a comma separated list of properties to expand
+        """
+        return self._get_with_query_kwargs(f"group/{group_name}", expand=expand, **kwargs)
+
+    def get_group_ancestors(self, group_name=None, start=None, limit=None, **kwargs):
+        """
+        Get the ancestor groups of the given group.
+
+        :param group_name: OPTIONAL: without it, lists all ancestor relationships
+        """
+        return self._get_with_query_kwargs(
+            "group/groupancestor", groupName=group_name, start=start, limit=limit, **kwargs
+        )
+
+    def get_group_ancestors_by_name(self, group_name, start=None, limit=None, **kwargs):
+        """Get the ancestor groups of the given group (path-parameter form)."""
+        return self._get_with_query_kwargs(f"group/{group_name}/groupancestor", start=start, limit=limit, **kwargs)
+
+    def get_group_parents(self, group_name=None, expand=None, start=None, limit=None, **kwargs):
+        """
+        Get the direct parent groups of the given group.
+
+        :param group_name: OPTIONAL: without it, lists all parent relationships
+        """
+        return self._get_with_query_kwargs(
+            "group/groupparent", groupName=group_name, expand=expand, start=start, limit=limit, **kwargs
+        )
+
+    def get_group_parents_by_name(self, group_name, expand=None, start=None, limit=None, **kwargs):
+        """Get the direct parent groups of the given group (path-parameter form)."""
+        return self._get_with_query_kwargs(
+            f"group/{group_name}/groupparent", expand=expand, start=start, limit=limit, **kwargs
+        )
+
     # Label Management
     def get_labels(self, **kwargs):
         """Get all labels."""
@@ -3007,6 +3127,55 @@ class Server(ConfluenceServerBase):
     def get_content_labels(self, content_id, **kwargs):
         """Get content labels."""
         return self._get_with_query_kwargs(f"content/{content_id}/label", **kwargs)
+    def get_popular_labels(self, start=None, limit=None, **kwargs):
+        """Get the most popular labels (used by the most content)."""
+        return self._get_with_query_kwargs("label/popular", start=start, limit=limit, **kwargs)
+
+    def get_recently_used_labels(self, start=None, limit=None, **kwargs):
+        """Get the most recently used labels."""
+        return self._get_with_query_kwargs("label/recent", start=start, limit=limit, **kwargs)
+
+    def get_related_labels(self, label_name, start=None, limit=None, **kwargs):
+        """Get labels that are used together with the given label."""
+        return self._get_with_query_kwargs(f"label/{label_name}/related", start=start, limit=limit, **kwargs)
+
+    def get_labels_detailed(self, label_name=None, owner=None, namespace=None, space_key=None, **kwargs):
+        """
+        Get detailed information about labels matching the filters.
+
+        :param label_name: OPTIONAL: filter by label name
+        :param owner: OPTIONAL: filter by label owner
+        :param namespace: OPTIONAL: filter by label namespace (e.g. ``my``, ``team``)
+        :param space_key: OPTIONAL: filter by space key
+        """
+        params = dict(kwargs.pop("params", {}))
+        if label_name is not None:
+            params["labelName"] = label_name
+        if owner is not None:
+            params["owner"] = owner
+        if namespace is not None:
+            params["namespace"] = namespace
+        if space_key is not None:
+            params["spaceKey"] = space_key
+        return self.get("label/labels", params=params, **kwargs)
+
+    def get_space_labels(self, space_key, start=None, limit=None, **kwargs):
+        """Get the labels used in the given space."""
+        return self._get_with_query_kwargs(f"space/{space_key}/labels", start=start, limit=limit, **kwargs)
+
+    def get_space_popular_labels(self, space_key, start=None, limit=None, **kwargs):
+        """Get the most popular labels used in the given space."""
+        return self._get_with_query_kwargs(f"space/{space_key}/labels/popular", start=start, limit=limit, **kwargs)
+
+    def get_space_recent_labels(self, space_key, start=None, limit=None, **kwargs):
+        """Get the most recently used labels in the given space."""
+        return self._get_with_query_kwargs(f"space/{space_key}/labels/recent", start=start, limit=limit, **kwargs)
+
+    def get_space_related_labels(self, space_key, label_name, start=None, limit=None, **kwargs):
+        """Get labels used together with the given label inside the given space."""
+        return self._get_with_query_kwargs(
+            f"space/{space_key}/labels/{label_name}/related", start=start, limit=limit, **kwargs
+        )
 
     def add_content_labels(self, content_id, data, **kwargs):
         """Add labels to content."""
@@ -4503,6 +4672,46 @@ class Server(ConfluenceServerBase):
         """
         return self._get_with_query_kwargs(f"space/{space_key}/permission", **kwargs)
 
+    def get_global_permissions(self, **kwargs):
+        """Get the global permissions granted to groups and users."""
+        return self.get("permissions", **kwargs)
+
+    def get_anonymous_permissions(self, **kwargs):
+        """Get the permissions granted to anonymous users."""
+        return self.get("permissions/anonymous", **kwargs)
+
+    def get_unlicensed_permissions(self, **kwargs):
+        """Get the permissions granted to unlicensed users."""
+        return self.get("permissions/unlicensed", **kwargs)
+
+    def get_group_permissions(self, group_name, **kwargs):
+        """Get the global permissions granted to the given group."""
+        return self.get(f"permissions/group/{group_name}", **kwargs)
+
+    def get_user_permissions(self, user_key, **kwargs):
+        """Get the global permissions granted to the given user (by key)."""
+        return self.get(f"permissions/user/{user_key}", **kwargs)
+
+    def get_space_group_permissions(self, space_key, group_name, **kwargs):
+        """Get the permissions granted to the given group in the given space."""
+        return self.get(f"space/{space_key}/permissions/group/{group_name}", **kwargs)
+
+    def get_space_user_permissions(self, space_key, user_key, **kwargs):
+        """Get the permissions granted to the given user (by key) in the given space."""
+        return self.get(f"space/{space_key}/permissions/user/{user_key}", **kwargs)
+
+    def get_content_watchers(self, content_id, start=None, limit=None, **kwargs):
+        """Get the users watching the given content."""
+        return self._get_with_query_kwargs(f"content/{content_id}/watchers", start=start, limit=limit, **kwargs)
+
+    def get_space_watchers(self, space_key, start=None, limit=None, **kwargs):
+        """Get the users watching the given space."""
+        return self._get_with_query_kwargs(f"space/{space_key}/watchers", start=start, limit=limit, **kwargs)
+
+    def get_descendant_page_count(self, content_id, **kwargs):
+        """Get the counts of descendant pages of each type below the given content."""
+        return self._get_with_query_kwargs(f"content/{content_id}/descendant/page/count", **kwargs)
+
     def get_subtree_of_content_ids(self, page_id):
         """
         Get subtree of page ids
@@ -4701,3 +4910,105 @@ class Server(ConfluenceServerBase):
         else:
             url = "rest/api/server-information"
         return self.get(url)
+
+    # Webhooks
+    def get_webhooks(self, event=None, statistics=None, start=None, limit=None, **kwargs):
+        """
+        Get webhooks registered on this Confluence instance.
+
+        :param event: OPTIONAL: filter by event (comma separated list)
+        :param statistics: OPTIONAL: include webhook statistics
+        """
+        return self._get_with_query_kwargs(
+            "webhooks", event=event, statistics=statistics, start=start, limit=limit, **kwargs
+        )
+
+    def create_webhook(self, data, **kwargs):
+        """
+        Create a new webhook.
+
+        :param data: webhook payload, e.g.
+            ``{"url": "https://example.com/hook", "events": ["page_created"], "name": "hook"}``
+        """
+        return self.post("webhooks", data=data, **kwargs)
+
+    def get_webhook(self, webhook_id, statistics=None, **kwargs):
+        """
+        Get a webhook by ID.
+
+        :param statistics: OPTIONAL: include webhook statistics
+        """
+        return self._get_with_query_kwargs(f"webhooks/{webhook_id}", statistics=statistics, **kwargs)
+
+    def update_webhook(self, webhook_id, data, **kwargs):
+        """Update a webhook."""
+        return self.put(f"webhooks/{webhook_id}", data=data, **kwargs)
+
+    def delete_webhook(self, webhook_id, **kwargs):
+        """Delete a webhook."""
+        return self.delete(f"webhooks/{webhook_id}", **kwargs)
+
+    def get_webhook_latest_invocations(self, webhook_id, event=None, outcome=None, **kwargs):
+        """
+        Get the latest invocations of a webhook.
+
+        :param event: OPTIONAL: filter by event
+        :param outcome: OPTIONAL: filter by outcome (SUCCESS, FAILURE)
+        """
+        return self._get_with_query_kwargs(
+            f"webhooks/{webhook_id}/latest", event=event, outcome=outcome, **kwargs
+        )
+
+    def get_webhook_statistics(self, webhook_id, event=None, **kwargs):
+        """Get statistics (counters) of a webhook's invocations."""
+        return self._get_with_query_kwargs(f"webhooks/{webhook_id}/statistics", event=event, **kwargs)
+
+    def get_webhook_statistics_summary(self, webhook_id, **kwargs):
+        """Get a summary of a webhook's statistics over successive periods."""
+        return self._get_with_query_kwargs(f"webhooks/{webhook_id}/statistics/summary", **kwargs)
+
+    def test_webhook(self, url, **kwargs):
+        """Send a test event to the given webhook URL."""
+        return self.post("webhooks/test", params={"url": url}, **kwargs)
+
+    # Cluster
+    def get_cluster_nodes(self, start=None, limit=None, **kwargs):
+        """Get the nodes of the Confluence cluster."""
+        return self._get_with_query_kwargs("cluster/nodes", start=start, limit=limit, **kwargs)
+
+    # Color schemes
+    def get_color_schemes(self, **kwargs):
+        """Get all custom color schemes."""
+        return self.get("color-scheme", **kwargs)
+
+    def get_default_color_scheme(self, **kwargs):
+        """Get the global default color scheme."""
+        return self.get("color-scheme/default", **kwargs)
+
+    def update_color_schemes(self, data, **kwargs):
+        """Update custom color schemes."""
+        return self.put("color-scheme", data=data, **kwargs)
+
+    def reset_color_schemes(self, **kwargs):
+        """Reset all custom color schemes to defaults."""
+        return self.put("color-scheme/reset", **kwargs)
+
+    def get_space_color_scheme(self, space_key, **kwargs):
+        """Get the color scheme of the given space."""
+        return self.get(f"space/{space_key}/color-scheme", **kwargs)
+
+    def set_space_color_scheme(self, space_key, data, **kwargs):
+        """Set a custom color scheme for the given space."""
+        return self.put(f"space/{space_key}/color-scheme", data=data, **kwargs)
+
+    def reset_space_color_scheme(self, space_key, **kwargs):
+        """Reset the color scheme of the given space to the global scheme."""
+        return self.put(f"space/{space_key}/color-scheme/reset", **kwargs)
+
+    def get_space_color_scheme_type(self, space_key, **kwargs):
+        """Get whether the given space uses the global or a custom color scheme."""
+        return self.get(f"space/{space_key}/color-scheme/type", **kwargs)
+
+    def set_space_color_scheme_type(self, space_key, data, **kwargs):
+        """Set whether the given space uses the global or a custom color scheme."""
+        return self.put(f"space/{space_key}/color-scheme/type", data=data, **kwargs)
