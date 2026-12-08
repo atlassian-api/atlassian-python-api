@@ -3388,12 +3388,15 @@ class Jira(AtlassianRestAPI):
         limit: int = 50,
     ):
         """
-        :param start:
-        :param limit:
+        Get all users. Jira 10+ removed /rest/api/2/users/search;
+        /rest/api/2/user/search is used instead (username "." matches all users).
+        :param start: start index for paging
+        :param limit: page size (max 100 on Jira 10+)
         :return:
         """
-        url = self.resource_url("users/search")
+        url = self.resource_url("user/search")
         params: dict = {
+            "username": ".",
             "startAt": start,
             "maxResults": limit,
         }
