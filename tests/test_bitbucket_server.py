@@ -50,6 +50,15 @@ class TestWebhook(TestCase):
             self.assertEqual(webhook["url"], fake_webhook["url"])
             self.assertEqual(webhook["active"], fake_webhook["active"])
 
+    def test_get_webhooks_project_level(self):
+        webhooks = list(self.bitbucket.get_webhooks(self.project_key))
+        self.assertEqual(len(webhooks), 1)
+        self.assertEqual(webhooks[0]["name"], "project_fake_name_1")
+        self.assertEqual(webhooks[0]["events"], ["repo:refs_changed", "pr:merged", "pr:opened"])
+        self.assertEqual(webhooks[0]["configuration"]["secret"], "fake_secret_1")
+        self.assertEqual(webhooks[0]["url"], "https://example1.com")
+        self.assertEqual(webhooks[0]["active"], True)
+
     def test_create_webhook(self):
         webhook = self.bitbucket.create_webhook(
             self.fake_webhooks[0]["project_key"],
@@ -65,6 +74,20 @@ class TestWebhook(TestCase):
         self.assertEqual(webhook["configuration"]["secret"], self.fake_webhooks[0]["secret"])
         self.assertEqual(webhook["url"], self.fake_webhooks[0]["url"])
         self.assertEqual(webhook["active"], self.fake_webhooks[0]["active"])
+
+    def test_create_webhook_project_level(self):
+        webhook = self.bitbucket.create_webhook(
+            self.project_key,
+            None,
+            "project_fake_name_1",
+            ["repo:refs_changed", "pr:merged", "pr:opened"],
+            "https://example1.com",
+            True,
+            "fake_secret_1",
+        )
+        self.assertEqual(webhook["name"], "project_fake_name_1")
+        self.assertEqual(webhook["configuration"]["secret"], "fake_secret_1")
+        self.assertEqual(webhook["active"], True)
 
     def test_get_webhook(self):
         webhook = self.bitbucket.get_webhook(
@@ -94,11 +117,24 @@ class TestWebhook(TestCase):
         self.assertIsNone(webhook, "Delete response is not None")
 
 
+    def test_get_webhook_project_level(self):
+        webhook = self.bitbucket.get_webhook(self.project_key, None, self.webhook_id)
+        self.assertEqual(webhook["name"], "project_fake_name_1")
+
+    def test_update_webhook_project_level(self):
+        params = {"events": ["repo:refs_changed"], "url": "https://example1-updated.com"}
+        webhook = self.bitbucket.update_webhook(self.project_key, None, self.webhook_id, **params)
+        self.assertEqual(webhook["url"], "https://example1-updated.com")
+
+    def test_delete_webhook_project_level(self):
+        self.bitbucket.delete_webhook(self.project_key, None, self.webhook_id)
+
 class TestHookScripts(TestCase):
     def setUp(self):
         self.bitbucket = Bitbucket("https://bitbucket.example.com", username="admin", password="password")
 
     @patch.object(Bitbucket, "post")
+
     def test_create_hook_script_uses_multipart_latest_endpoint(self, mock_post):
         script = b"#!/bin/sh\necho hook\n"
         mock_post.return_value = {"id": 12}

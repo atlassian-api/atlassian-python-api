@@ -2005,15 +2005,16 @@ class Bitbucket(BitbucketBase):
     def get_webhooks(
         self,
         project_key,
-        repository_slug,
+        repository_slug=None,
         event=None,
         statistics=False,
     ):
         """
-        Get webhooks
+        Get webhooks. Project-level webhooks are returned when repository_slug is None
+        (Bitbucket Data Center 8.8+).
 
         :param project_key:
-        :param repository_slug:
+        :param repository_slug: OPTIONAL: None addresses the project-level webhooks
         :param event: OPTIONAL: defaults to None
         :param statistics: OPTIONAL: defaults to False
         :return:
@@ -2037,11 +2038,12 @@ class Bitbucket(BitbucketBase):
         secret=None,
     ):
         """Creates a webhook using the information provided in the request.
+        A project-level webhook is created when repository_slug is None (Bitbucket Data Center 8.8+).
 
-        The authenticated user must have REPO_ADMIN permission for the context repository to call this resource.
+        The authenticated user must have REPO_ADMIN permission for the context repository, or PROJECT_ADMIN for the project, to call this resource.
 
         :param project_key: The project matching the projectKey supplied in the resource path as shown in URL.
-        :param repository_slug:
+        :param repository_slug: OPTIONAL: None creates a project-level webhook
         :param name: Name of webhook to create.
         :param events: List of event. (i.e. ["repo:refs_changed", "pr:merged", "pr:opened"])
         :param webhook_url:
@@ -2065,12 +2067,12 @@ class Bitbucket(BitbucketBase):
 
     def get_webhook(self, project_key, repository_slug, webhook_id):
         """
-        Retrieve a webhook.
-        The authenticated user must have REPO_ADMIN permission for the context repository to call this resource.
+        Retrieve a webhook. Pass None as repository_slug to address a project-level webhook
+        (Bitbucket Data Center 8.8+).
 
         :param project_key:
-        :param repository_slug:
-        :param webhook_id: the ID of the webhook within the repository
+        :param repository_slug: OPTIONAL: None addresses the project-level webhooks
+        :param webhook_id: the ID of the webhook
         :return:
         """
         url = self._url_webhook(project_key, repository_slug, webhook_id)
@@ -2078,12 +2080,12 @@ class Bitbucket(BitbucketBase):
 
     def update_webhook(self, project_key, repository_slug, webhook_id, **params):
         """
-        Update a webhook.
-        The authenticated user must have REPO_ADMIN permission for the context repository to call this resource.
+        Update a webhook. Pass None as repository_slug to address a project-level webhook
+        (Bitbucket Data Center 8.8+).
 
         :param project_key:
-        :param repository_slug:
-        :param webhook_id: the ID of the webhook within the repository
+        :param repository_slug: OPTIONAL: None addresses the project-level webhooks
+        :param webhook_id: the ID of the webhook
         :return:
         """
         url = self._url_webhook(project_key, repository_slug, webhook_id)
@@ -2091,12 +2093,12 @@ class Bitbucket(BitbucketBase):
 
     def delete_webhook(self, project_key, repository_slug, webhook_id):
         """
-        Delete a webhook.
-        The authenticated user must have REPO_ADMIN permission for the context repository to call this resource.
+        Delete a webhook. Pass None as repository_slug to address a project-level webhook
+        (Bitbucket Data Center 8.8+).
 
         :param project_key:
-        :param repository_slug:
-        :param webhook_id: the ID of the webhook within the repository
+        :param repository_slug: OPTIONAL: None addresses the project-level webhooks
+        :param webhook_id: the ID of the webhook
         :return:
         """
         url = self._url_webhook(project_key, repository_slug, webhook_id)
