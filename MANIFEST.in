@@ -4,3 +4,4 @@ include README.rst
 include tox.ini
 include requirements.txt
 recursive-include tests *
+global-exclude __pycache__ *.py[cod]
