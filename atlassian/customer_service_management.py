@@ -14,7 +14,6 @@ class CustomerServiceManagement(AtlassianRestAPI):
         kwargs["api_version"] = "v1"
         super().__init__(url=ADMIN_URL, *args, **kwargs)
 
-
     def get_organization_detail_fields(self):
         """
         Returns all organization detail fields, including their configuration.

@@ -116,7 +116,6 @@ class TestWebhook(TestCase):
         )
         self.assertIsNone(webhook, "Delete response is not None")
 
-
     def test_get_webhook_project_level(self):
         webhook = self.bitbucket.get_webhook(self.project_key, None, self.webhook_id)
         self.assertEqual(webhook["name"], "project_fake_name_1")
@@ -129,12 +128,12 @@ class TestWebhook(TestCase):
     def test_delete_webhook_project_level(self):
         self.bitbucket.delete_webhook(self.project_key, None, self.webhook_id)
 
+
 class TestHookScripts(TestCase):
     def setUp(self):
         self.bitbucket = Bitbucket("https://bitbucket.example.com", username="admin", password="password")
 
     @patch.object(Bitbucket, "post")
-
     def test_create_hook_script_uses_multipart_latest_endpoint(self, mock_post):
         script = b"#!/bin/sh\necho hook\n"
         mock_post.return_value = {"id": 12}

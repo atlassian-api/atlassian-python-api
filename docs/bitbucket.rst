@@ -374,6 +374,29 @@ Instance information (Server/Data Center)
     # Get the capabilities of the deployment integration (keys used by deployment objects)
     bitbucket.get_deployment_capabilities()
 
+Webhooks (Server/Data Center)
+-----------------------------
+
+Pass ``None`` as ``repository_slug`` to manage project-level webhooks
+(Bitbucket Data Center 8.8+) instead of repository webhooks.
+
+.. code-block:: python
+
+    # Repository webhooks
+    bitbucket.get_webhooks(project_key, repository_slug, event=None, statistics=False)
+    bitbucket.create_webhook(project_key, repository_slug, name, events, webhook_url, active, secret=None)
+    bitbucket.get_webhook(project_key, repository_slug, webhook_id)
+    bitbucket.update_webhook(project_key, repository_slug, webhook_id, **params)
+    bitbucket.delete_webhook(project_key, repository_slug, webhook_id)
+
+    # Project-level webhooks
+    bitbucket.get_webhooks("PRJ")
+    hook = bitbucket.create_webhook(
+        "PRJ", None, "ci", ["repo:refs_changed", "pr:merged"], "https://ci.example.com/hook", True
+    )
+    bitbucket.update_webhook("PRJ", None, hook["id"], name="ci-renamed")
+    bitbucket.delete_webhook("PRJ", None, hook["id"])
+
 Manage code
 -----------
 
