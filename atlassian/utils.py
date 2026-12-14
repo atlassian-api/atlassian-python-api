@@ -333,7 +333,7 @@ def parse_cookie_file(cookie_file):
             if line.startswith("#HttpOnly_"):
                 line = line[len("#HttpOnly_") :]
             if not re.match(r"^(#|$)", line):
-                line_fields = line.strip().split("\t")
+                line_fields = line.rstrip("\r\n").split("\t")
                 try:
                     cookies[line_fields[5]] = line_fields[6]
                 except IndexError as e:
