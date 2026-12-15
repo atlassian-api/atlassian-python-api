@@ -1309,6 +1309,44 @@ class TestConfluenceServer:
         )
         assert result == {"success": True}
 
+    @pytest.mark.parametrize(
+        "method, args, url",
+        [
+            ("set_permissions_to_anonymous_for_space", ("TEST",), "rest/api/space/TEST/permissions/anonymous/grant"),
+            (
+                "remove_permissions_from_anonymous_for_space",
+                ("TEST",),
+                "rest/api/space/TEST/permissions/anonymous/revoke",
+            ),
+            (
+                "set_permissions_to_group_for_space",
+                ("TEST", "devs"),
+                "rest/api/space/TEST/permissions/group/devs/grant",
+            ),
+            (
+                "remove_permissions_from_group_for_space",
+                ("TEST", "devs"),
+                "rest/api/space/TEST/permissions/group/devs/revoke",
+            ),
+            (
+                "set_permissions_to_user_for_space",
+                ("TEST", "key-1"),
+                "rest/api/space/TEST/permissions/user/key-1/grant",
+            ),
+            (
+                "remove_permissions_from_user_for_space",
+                ("TEST", "key-1"),
+                "rest/api/space/TEST/permissions/user/key-1/revoke",
+            ),
+        ],
+    )
+    @patch.object(ConfluenceServer, "put")
+    def test_space_permission_grant_and_revoke_send_operations(self, mock_put, confluence_server, method, args, url):
+        """Space permission grant/revoke send the operations array as the request body."""
+        operations = [{"targetType": "page", "operationKey": "delete"}]
+        getattr(confluence_server, method)(*args, operations=operations)
+        mock_put.assert_called_once_with(url, data=operations)
+
     # Label Management Tests
     @patch.object(ConfluenceServer, "get")
     def test_get_labels(self, mock_get, confluence_server):
