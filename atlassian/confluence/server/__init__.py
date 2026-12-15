@@ -3253,11 +3253,11 @@ class Server(ConfluenceServerBase):
 
     def get_all_pages_by_label(self, label, **kwargs):
         """Get all pages by label."""
-        return self._get_paged("content", params={"label": label, "type": "page", **kwargs})
+        return self._get_paged("content/search", params={"cql": f'type=page AND label="{label}"', **kwargs})
 
     def get_all_blog_posts_by_label(self, label, **kwargs):
         """Get all blog posts by label."""
-        return self._get_paged("content", params={"label": label, "type": "blogpost", **kwargs})
+        return self._get_paged("content/search", params={"cql": f'type=blogpost AND label="{label}"', **kwargs})
 
     # Attachment Management
     def get_attachments(self, content_id, **kwargs):
