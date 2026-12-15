@@ -4152,24 +4152,21 @@ class Server(ConfluenceServerBase):
         :param title: str
         :return: page_id of the page whose title is passed in argument
         """
-        page_id = ""
-
         url = "rest/api/content/search"
         cql = f'parent={parent_id} AND space="{space}"'
 
         try:
-            response = self.get(url, params={"cql": cql})
+            # A parent can have more children than fit on one page of results.
+            for each_page in self._get_paged(url, params={"cql": cql}):
+                if each_page.get("title") == title:
+                    return each_page.get("id")
         except HTTPError as e:
             if e.response.status_code == 400:
                 raise ApiValueError("The CQL is invalid or missing", reason=e)
 
             raise
 
-        for each_page in response.get("results", []):
-            if each_page.get("title") == title:
-                page_id = each_page.get("id")
-                break
-        return page_id
+        return ""
 
     # Utility Methods
     def clean_all_caches(self):
