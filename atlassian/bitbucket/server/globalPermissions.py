@@ -16,25 +16,25 @@ class GlobalPermissions(BitbucketServerBase):
         """
         Add the licensed user permission for a group/user.
         """
-        return self.add(name, self.__permission(self.LICENSED_USER))
+        return self.add(name, self.LICENSED_USER)
 
     def project_create(self, name):
         """
         Add the project create permission for a group/user.
         """
-        return self.add(name, self.__permission(self.PROJECT_CREATE))
+        return self.add(name, self.PROJECT_CREATE)
 
     def admin(self, name):
         """
         Add the admin permission for a group/user.
         """
-        return self.add(name, self.__permission(self.ADMIN))
+        return self.add(name, self.ADMIN)
 
     def sys_admin(self, name):
         """
         Add the sysadmin permission for a group/user.
         """
-        return self.add(name, self.__permission(self.SYS_ADMIN))
+        return self.add(name, self.SYS_ADMIN)
 
     def add(self, name, permission):
         """

@@ -24,6 +24,26 @@ class TestBasic:
         assert BITBUCKET.personal_repositories("alice").url == expected_url
         assert BITBUCKET.personal_repositories("~alice").url == expected_url
 
+    @pytest.mark.parametrize("collection", ["groups", "users"])
+    @pytest.mark.parametrize(
+        "helper, permission",
+        [
+            ("licensed_user", "LICENSED_USER"),
+            ("project_create", "PROJECT_CREATE"),
+            ("admin", "ADMIN"),
+            ("sys_admin", "SYS_ADMIN"),
+        ],
+    )
+    def test_global_permission_helpers_grant_the_permission(self, monkeypatch, collection, helper, permission):
+        permissions = getattr(BITBUCKET, collection)
+        calls = []
+        monkeypatch.setattr(permissions, "put", lambda url, **kwargs: calls.append((url, kwargs)))
+
+        getattr(permissions, helper)("name_a")
+
+        assert permissions.url.endswith(f"/admin/permissions/{collection}")
+        assert calls == [(None, {"params": {"name": "name_a", "permission": permission}})]
+
     def test_global_permissions(self):
         result = list(BITBUCKET.groups.each())
         assert [x.name for x in result] == ["group_a", "group_b", "group_c", "group_d"], "Each global group"
