@@ -3045,7 +3045,7 @@ class Bitbucket(BitbucketBase):
         return self.post(url, params=params)
 
     def _url_inbox_pull_requests(self):
-        return "inbox/pull-requests"
+        return self.resource_url("inbox/pull-requests")
 
     def check_inbox_pull_requests_count(self):
         url = f"{self._url_inbox_pull_requests()}/count"
