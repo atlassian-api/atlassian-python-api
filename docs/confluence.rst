@@ -473,6 +473,8 @@ Page actions
     confluence.remove_page_label(page_id, label)
 
     # Add comment into page
+    # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) also provide
+    # this, as a footer comment through ``/wiki/api/v2/footer-comments``.
     confluence.add_comment(page_id, text)
 
     # Comments are a separate paginated resource; they are not included by

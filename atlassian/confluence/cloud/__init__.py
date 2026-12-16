@@ -853,6 +853,32 @@ class Cloud(ConfluenceCloudBase):
         """Delete comment."""
         return self.delete(f"rest/api/content/{comment_id}", **kwargs)
 
+    def add_comment(self, page_id, text):
+        """
+        Add comment into page
+
+        Cloud no longer accepts comments through ``POST /rest/api/content``,
+        so this creates a footer comment with the v2 API.
+
+        :param page_id: content_id format
+        :param text: comment body in storage format
+        :return: the created footer comment
+        """
+        data = {"pageId": page_id, "body": {"representation": "storage", "value": text}}
+
+        try:
+            response = self.post("api/v2/footer-comments", data=data)
+        except HTTPError as e:
+            if e.response.status_code == 404:
+                raise ApiPermissionError(
+                    "The calling user does not have permission to view the content",
+                    reason=e,
+                )
+
+            raise
+
+        return response
+
     # Search
     def search_content(self, query, **kwargs):
         """Search content."""

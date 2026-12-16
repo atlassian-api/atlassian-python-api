@@ -1035,6 +1035,59 @@ class TestConfluenceCloud:
         mock_delete.assert_called_once_with("rest/api/content/comment1", **{})
         assert result == {"success": True}
 
+    @patch.object(ConfluenceCloud, "post")
+    def test_add_comment(self, mock_post, confluence_cloud):
+        mock_post.return_value = {"id": "456", "pageId": "123"}
+
+        assert confluence_cloud.add_comment("123", "<p>Looks good</p>") == {"id": "456", "pageId": "123"}
+        mock_post.assert_called_once_with(
+            "api/v2/footer-comments",
+            data={"pageId": "123", "body": {"representation": "storage", "value": "<p>Looks good</p>"}},
+        )
+
+    def test_add_comment_requests_wiki_footer_comments_endpoint(self, confluence_cloud):
+        response = Response()
+        response.status_code = 201
+        response._content = b'{"id": "456", "pageId": "123"}'
+
+        with patch.object(confluence_cloud._session, "request", return_value=response) as mock_request:
+            assert confluence_cloud.add_comment("123", "<p>Looks good</p>") == {"id": "456", "pageId": "123"}
+
+        assert mock_request.call_args.kwargs["method"] == "POST"
+        assert mock_request.call_args.kwargs["url"] == "https://test.atlassian.net/wiki/api/v2/footer-comments"
+        assert mock_request.call_args.kwargs["data"] == (
+            '{"pageId": "123", "body": {"representation": "storage", "value": "<p>Looks good</p>"}}'
+        )
+
+    @patch.object(ConfluenceCloud, "post")
+    def test_add_comment_404_raises_api_permission_error(self, mock_post, confluence_cloud):
+        response = Response()
+        response.status_code = 404
+        mock_post.side_effect = HTTPError(response=response)
+
+        with pytest.raises(ApiPermissionError, match="does not have permission to view the content"):
+            confluence_cloud.add_comment("123", "<p>Looks good</p>")
+
+    @patch.object(ConfluenceCloud, "post")
+    def test_add_comment_other_errors_are_reraised(self, mock_post, confluence_cloud):
+        response = Response()
+        response.status_code = 400
+        mock_post.side_effect = HTTPError(response=response)
+
+        with pytest.raises(HTTPError):
+            confluence_cloud.add_comment("123", "<p>Looks good</p>")
+
+    @patch.object(ConfluenceCloud, "post")
+    def test_add_comment_through_confluence_with_cloud_url(self, mock_post):
+        confluence = Confluence(url="https://test.atlassian.net", username="user", password="api-token")
+
+        confluence.add_comment("123", "<p>Looks good</p>")
+
+        mock_post.assert_called_once_with(
+            "api/v2/footer-comments",
+            data={"pageId": "123", "body": {"representation": "storage", "value": "<p>Looks good</p>"}},
+        )
+
     # Search Tests
     @patch.object(ConfluenceCloud, "get")
     def test_search_content(self, mock_get, confluence_cloud):
