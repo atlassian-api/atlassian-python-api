@@ -624,7 +624,10 @@ class ConfluenceCloud(
         try:
             if purge:
                 params = {"status": "trashed"} if self.api_version == 1 else {"purge": "true"}
-                self.delete(endpoint, params=params)
+                response = self.delete(endpoint, params=params)
+                if self.advanced_mode:
+                    # In advanced mode the transport leaves HTTP error handling to the caller.
+                    self.raise_for_status(response)
             else:
                 self.delete(endpoint)
             return True

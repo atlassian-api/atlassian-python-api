@@ -4,6 +4,8 @@
 import unittest
 from unittest.mock import ANY, Mock, patch
 
+from requests import HTTPError, Response
+
 from atlassian import ConfluenceV2
 
 
@@ -584,6 +586,18 @@ class TestConfluenceV2(unittest.TestCase):
             with self.assertRaisesRegex(TypeError, "purge must be a boolean"):
                 self.confluence_v2.delete_page("123", purge="false")
         delete.assert_not_called()
+
+    def test_delete_page_propagates_purge_errors_in_advanced_mode(self):
+        client = ConfluenceV2(url="https://example.atlassian.net", advanced_mode=True)
+        for status_code in (403, 404):
+            with self.subTest(status_code=status_code):
+                response = Response()
+                response.status_code = status_code
+                response._content = b'{"errorMessages": ["Cannot purge page"]}'
+                with patch.object(client.session, "request", return_value=response):
+                    with self.assertRaises(HTTPError) as error:
+                        client.delete_page("123", purge=True)
+                self.assertIs(error.exception.response, response)
 
     @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
     def test_search(self, mock_get):
