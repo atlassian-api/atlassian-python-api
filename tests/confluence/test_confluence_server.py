@@ -1388,8 +1388,22 @@ class TestConfluenceServer:
         result = confluence_server.get_all_pages_by_label("label1")
         assert list(result) == [{"id": "123", "title": "Page with Label"}]
         mock_get.assert_called_once_with(
-            "content",
-            params={"label": "label1", "type": "page", **{}},
+            "content/search",
+            params={"cql": 'type=page AND label="label1"'},
+            trailing=None,
+            data=None,
+            flags=None,
+            absolute=False,
+        )
+
+    @patch.object(ConfluenceServer, "get")
+    def test_get_all_pages_by_label_passes_paging_params(self, mock_get, confluence_server):
+        """get_all_pages_by_label keeps the label filter when other params are passed."""
+        mock_get.return_value = {"results": []}
+        list(confluence_server.get_all_pages_by_label("label1", limit=10, expand="version"))
+        mock_get.assert_called_once_with(
+            "content/search",
+            params={"cql": 'type=page AND label="label1"', "limit": 10, "expand": "version"},
             trailing=None,
             data=None,
             flags=None,
@@ -1403,8 +1417,8 @@ class TestConfluenceServer:
         result = confluence_server.get_all_blog_posts_by_label("label1")
         assert list(result) == [{"id": "456", "title": "Blog Post with Label"}]
         mock_get.assert_called_once_with(
-            "content",
-            params={"label": "label1", "type": "blogpost", **{}},
+            "content/search",
+            params={"cql": 'type=blogpost AND label="label1"'},
             trailing=None,
             data=None,
             flags=None,
