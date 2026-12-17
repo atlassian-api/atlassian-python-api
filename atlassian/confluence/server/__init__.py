@@ -4578,9 +4578,8 @@ class Server(ConfluenceServerBase):
         :param operations:
         :return:
         """
-        url = f"rest/api/space/{space_key}/permissions/anonymous"
-        data = {"operations": operations or []}
-        return self.put(url, data=data)
+        url = f"rest/api/space/{space_key}/permissions/anonymous/grant"
+        return self.put(url, data=operations or [])
 
     def remove_permissions_from_anonymous_for_space(self, space_key, operations=None):
         """
@@ -4609,8 +4608,7 @@ class Server(ConfluenceServerBase):
         :return:
         """
         url = f"rest/api/space/{space_key}/permissions/anonymous/revoke"
-        data = {"operations": operations or []}
-        return self.put(url, data=data)
+        return self.put(url, data=operations or [])
 
     def get_permissions_granted_to_group_for_space(self, space_key, group_name):
         """
@@ -4649,9 +4647,8 @@ class Server(ConfluenceServerBase):
         :param operations:
         :return:
         """
-        url = f"rest/api/space/{space_key}/permissions/group/{group_name}"
-        data = {"operations": operations or []}
-        return self.put(url, data=data)
+        url = f"rest/api/space/{space_key}/permissions/group/{group_name}/grant"
+        return self.put(url, data=operations or [])
 
     def remove_permissions_from_group_for_space(self, space_key, group_name, operations=None):
         """
@@ -4681,8 +4678,7 @@ class Server(ConfluenceServerBase):
         :return:
         """
         url = f"rest/api/space/{space_key}/permissions/group/{group_name}/revoke"
-        data = {"operations": operations or []}
-        return self.put(url, data=data)
+        return self.put(url, data=operations or [])
 
     def get_permissions_granted_to_user_for_space(self, space_key, user_key):
         """
@@ -4721,9 +4717,8 @@ class Server(ConfluenceServerBase):
         :param operations:
         :return:
         """
-        url = f"rest/api/space/{space_key}/permissions/user/{user_key}"
-        data = {"operations": operations or []}
-        return self.put(url, data=data)
+        url = f"rest/api/space/{space_key}/permissions/user/{user_key}/grant"
+        return self.put(url, data=operations or [])
 
     def remove_permissions_from_user_for_space(self, space_key, user_key, operations=None):
         """
@@ -4753,8 +4748,7 @@ class Server(ConfluenceServerBase):
         :return:
         """
         url = f"rest/api/space/{space_key}/permissions/user/{user_key}/revoke"
-        data = {"operations": operations or []}
-        return self.put(url, params=data)
+        return self.put(url, data=operations or [])
 
     def add_space_permissions(
         self,
