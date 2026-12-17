@@ -305,6 +305,13 @@ Page actions
     # arguments and delete through ``/wiki/rest/api/content``.
     confluence.remove_page(page_id, status=None, recursive=False)
 
+    # ConfluenceV2: move a published page to the trash.
+    cloud.delete_page(page_id)
+
+    # Permanently delete a page already in the trash. Requires the space's
+    # manage/content permission.
+    cloud.delete_page(trashed_page_id, purge=True)
+
     # Remove any content
     # ``ConfluenceCloud`` (and ``Confluence`` with a Cloud URL) also provide
     # this, through ``/wiki/rest/api/content``.
