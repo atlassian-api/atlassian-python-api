@@ -16,6 +16,7 @@ from atlassian.utils import (
     block_code_macro_confluence,
     html_code__macro_confluence,
     noformat_code_macro_confluence,
+    parse_cookie_file,
 )
 
 
@@ -383,3 +384,30 @@ class TestConfluenceMacroHelpers:
     def test_noformat_macro_with_cdata_terminator(self):
         text = "a ]]> b ]]]]> c"
         assert self._plain_text_body(noformat_code_macro_confluence(text)) == text
+
+
+class TestParseCookieFile:
+    """parse_cookie_file reads a Netscape cookies.txt file."""
+
+    @staticmethod
+    def _parse(tmp_path, content):
+        cookie_file = tmp_path / "cookies.txt"
+        cookie_file.write_text(content)
+        return parse_cookie_file(str(cookie_file))
+
+    def test_basic_cookies_and_http_only(self, tmp_path):
+        content = (
+            "# Netscape HTTP Cookie File\n"
+            "\n"
+            ".example.com\tTRUE\t/\tFALSE\t0\tsession\tabc\n"
+            "#HttpOnly_.example.com\tTRUE\t/\tTRUE\t0\ttoken\txyz\n"
+        )
+        assert self._parse(tmp_path, content) == {"session": "abc", "token": "xyz"}
+
+    def test_cookie_with_empty_value_is_kept(self, tmp_path):
+        content = ".example.com\tTRUE\t/\tFALSE\t0\tsession\tabc\n.example.com\tTRUE\t/\tFALSE\t0\tempty\t\n"
+        assert self._parse(tmp_path, content) == {"session": "abc", "empty": ""}
+
+    def test_crlf_line_endings(self, tmp_path):
+        content = ".example.com\tTRUE\t/\tFALSE\t0\tsession\tabc\r\n.example.com\tTRUE\t/\tFALSE\t0\tempty\t\r\n"
+        assert self._parse(tmp_path, content) == {"session": "abc", "empty": ""}
