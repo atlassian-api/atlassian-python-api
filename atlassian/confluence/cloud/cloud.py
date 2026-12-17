@@ -601,23 +601,32 @@ class ConfluenceCloud(
 
         return self.put(endpoint, data=data)
 
-    def delete_page(self, page_id: str) -> bool:
+    def delete_page(self, page_id: str, *, purge: bool = False) -> bool:
         """
-        Deletes a page.
+        Move a page to the trash, or permanently delete an already-trashed page.
 
         Args:
             page_id: The ID of the page to delete
+            purge: Set to True to permanently delete a page from the trash.
 
         Returns:
-            True if the page was successfully deleted, False otherwise
+            True on success.
 
         Raises:
+            TypeError: If purge is not a boolean
             HTTPError: If the API call fails
         """
+        if not isinstance(purge, bool):
+            raise TypeError("purge must be a boolean")
+
         endpoint = self.get_endpoint("page_by_id", id=page_id)
 
         try:
-            self.delete(endpoint)
+            if purge:
+                params = {"status": "trashed"} if self.api_version == 1 else {"purge": "true"}
+                self.delete(endpoint, params=params)
+            else:
+                self.delete(endpoint)
             return True
         except Exception as e:
             log.error(f"Failed to delete page: {e}")

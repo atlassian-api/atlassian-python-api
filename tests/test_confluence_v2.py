@@ -568,6 +568,23 @@ class TestConfluenceV2(unittest.TestCase):
         mock_delete.assert_called_once_with("api/v2/pages/123")
         self.assertTrue(result)
 
+    def test_delete_page_purges_trashed_page(self):
+        with patch.object(self.confluence_v2, "delete") as delete:
+            self.assertTrue(self.confluence_v2.delete_page("123", purge=True))
+        delete.assert_called_once_with("api/v2/pages/123", params={"purge": "true"})
+
+    def test_delete_page_purges_trashed_page_with_v1_api(self):
+        client = ConfluenceV2(url="https://example.atlassian.net", api_version=1)
+        with patch.object(client, "delete") as delete:
+            self.assertTrue(client.delete_page("123", purge=True))
+        delete.assert_called_once_with("rest/api/content/123", params={"status": "trashed"})
+
+    def test_delete_page_rejects_non_boolean_purge(self):
+        with patch.object(self.confluence_v2, "delete") as delete:
+            with self.assertRaisesRegex(TypeError, "purge must be a boolean"):
+                self.confluence_v2.delete_page("123", purge="false")
+        delete.assert_not_called()
+
     @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
     def test_search(self, mock_get):
         # Setup the mock
