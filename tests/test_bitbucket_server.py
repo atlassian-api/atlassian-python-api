@@ -133,6 +133,17 @@ class TestHookScripts(TestCase):
     def setUp(self):
         self.bitbucket = Bitbucket("https://bitbucket.example.com", username="admin", password="password")
 
+    @patch.object(Bitbucket, "get", return_value={"count": 2})
+    def test_check_inbox_pull_requests_count(self, mock_get):
+        assert self.bitbucket.check_inbox_pull_requests_count() == {"count": 2}
+        mock_get.assert_called_once_with("rest/api/1.0/inbox/pull-requests/count")
+
+    @patch.object(Bitbucket, "get", return_value={"values": [{"id": 1}], "isLastPage": True})
+    def test_check_inbox_pull_requests(self, mock_get):
+        assert list(self.bitbucket.check_inbox_pull_requests(limit=10, role="REVIEWER")) == [{"id": 1}]
+        assert mock_get.call_args.args[0] == "rest/api/1.0/inbox/pull-requests"
+        assert mock_get.call_args.kwargs["params"] == {"start": 0, "limit": 10, "role": "REVIEWER"}
+
     @patch.object(Bitbucket, "post")
     def test_create_hook_script_uses_multipart_latest_endpoint(self, mock_post):
         script = b"#!/bin/sh\necho hook\n"
