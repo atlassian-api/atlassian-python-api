@@ -373,6 +373,34 @@ class ConfluenceCloud(
         """Return details for one Confluence Cloud page version."""
         return self.get(self.get_endpoint("page_version", id=page_id, version_number=version_number), params={})
 
+    def remove_page_history(self, page_id: str, version_number: int):
+        """Remove one historical page version through the Cloud V1 content endpoint."""
+        endpoint = self.get_endpoint("page_version_delete", id=page_id, version_number=version_number)
+        response = self.delete(endpoint)
+        if self.advanced_mode:
+            self.raise_for_status(response)
+        return response
+
+    def remove_page_history_keep_version(self, page_id: str, keep_last_versions: int) -> None:
+        """
+        Remove old page versions while retaining the requested number of newest versions.
+
+        Version numbers are immutable and may contain gaps. Read and sort the full
+        history before deleting anything so pagination cannot shift during pruning.
+        Deletion uses Cloud V1 because Cloud V2 only exposes version retrieval.
+        """
+        if not isinstance(keep_last_versions, int) or isinstance(keep_last_versions, bool) or keep_last_versions < 1:
+            raise ValueError("keep_last_versions must be a positive integer")
+
+        versions = sorted(self.get_all_page_versions(page_id), key=lambda version: version["number"])
+        for version in versions[:-keep_last_versions]:
+            try:
+                self.remove_page_history(page_id, version["number"])
+            except HTTPError as error:
+                if error.response is None or error.response.status_code != 404:
+                    raise
+                log.debug("Version %s for page %s is already absent", version["number"], page_id)
+
     def get_child_pages(
         self,
         parent_id: str,

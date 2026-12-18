@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import unittest
-from unittest.mock import ANY, Mock, patch
+from unittest.mock import ANY, Mock, call, patch
 
 from requests import HTTPError, Response
 
@@ -88,6 +88,61 @@ class TestConfluenceV2(unittest.TestCase):
 
         mock_get.assert_called_once_with("api/v2/pages/123/versions/2", params={})
         self.assertEqual(response, mock_response)
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.delete")
+    def test_remove_page_history_uses_cloud_v1_content_endpoint(self, mock_delete):
+        self.confluence_v2.remove_page_history("123", 2)
+
+        mock_delete.assert_called_once_with("rest/api/content/123/version/2")
+
+    def test_remove_page_history_propagates_errors_in_advanced_mode(self):
+        client = ConfluenceV2(url="https://example.atlassian.net", advanced_mode=True)
+        response = Response()
+        response.status_code = 403
+        response._content = b'{"errorMessages": ["Cannot remove page history"]}'
+        with patch.object(client.session, "request", return_value=response):
+            with self.assertRaises(HTTPError) as error:
+                client.remove_page_history("123", 2)
+        self.assertIs(error.exception.response, response)
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.remove_page_history")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get_all_page_versions")
+    def test_remove_page_history_keep_version_prunes_sorted_versions(self, mock_get_versions, mock_remove):
+        mock_get_versions.return_value = [{"number": 7}, {"number": 1}, {"number": 9}, {"number": 3}]
+
+        self.confluence_v2.remove_page_history_keep_version("123", keep_last_versions=2)
+
+        mock_get_versions.assert_called_once_with("123")
+        self.assertEqual(mock_remove.call_args_list, [call("123", 1), call("123", 3)])
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.remove_page_history")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get_all_page_versions")
+    def test_remove_page_history_keep_version_retains_short_history(self, mock_get_versions, mock_remove):
+        mock_get_versions.return_value = [{"number": 1}, {"number": 2}]
+
+        self.confluence_v2.remove_page_history_keep_version("123", keep_last_versions=2)
+
+        mock_remove.assert_not_called()
+
+    def test_remove_page_history_keep_version_requires_positive_retention(self):
+        with patch.object(self.confluence_v2, "get_all_page_versions") as mock_get_versions:
+            for value in (0, -1, 1.5, "2", True):
+                with self.subTest(value=value):
+                    with self.assertRaisesRegex(ValueError, "positive integer"):
+                        self.confluence_v2.remove_page_history_keep_version("123", value)
+        mock_get_versions.assert_not_called()
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.remove_page_history")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get_all_page_versions")
+    def test_remove_page_history_keep_version_skips_missing_versions(self, mock_get_versions, mock_remove):
+        mock_get_versions.return_value = [{"number": 1}, {"number": 2}, {"number": 3}, {"number": 4}]
+        response = Response()
+        response.status_code = 404
+        mock_remove.side_effect = [HTTPError(response=response), None]
+
+        self.confluence_v2.remove_page_history_keep_version("123", keep_last_versions=2)
+
+        self.assertEqual(mock_remove.call_args_list, [call("123", 1), call("123", 2)])
 
     @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
     def test_get_page_by_id_with_expand(self, mock_get):

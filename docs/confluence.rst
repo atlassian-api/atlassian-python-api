@@ -399,6 +399,10 @@ Page actions
     # Use iter_page_versions(...) instead when processing a large history.
     versions = confluence.get_all_page_versions(page_id, limit=200)
 
+    # ConfluenceV2: retain only the newest two versions. Listing uses Cloud V2;
+    # deletion uses Cloud V1 because V2 has no version-deletion endpoint.
+    cloud.remove_page_history_keep_version(page_id, keep_last_versions=2)
+
     # Server/Data Center: export each page in a hierarchy. Confluence has no
     # supported REST endpoint for one merged arbitrary-subtree PDF.
     page_pdfs = confluence.export_page_tree_as_pdf(page_id)

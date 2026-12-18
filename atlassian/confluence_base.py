@@ -21,6 +21,7 @@ class ConfluenceEndpoints:
         "content": "rest/api/content",
         "page": "rest/api/content",
         "page_by_id": "rest/api/content/{id}",
+        "page_version_delete": "rest/api/content/{id}/version/{version_number}",
         "child_pages": "rest/api/content/{id}/child/page",
         "content_search": "rest/api/content/search",
         "space": "rest/api/space",
@@ -38,6 +39,8 @@ class ConfluenceEndpoints:
         "child_pages": "api/v2/pages/{id}/direct-children",
         "page_versions": "api/v2/pages/{id}/versions",
         "page_version": "api/v2/pages/{id}/versions/{version_number}",
+        # Cloud V2 exposes version retrieval only; deletion stays on the V1 API.
+        "page_version_delete": "rest/api/content/{id}/version/{version_number}",
         "blogpost": "api/v2/blogposts",
         # Confluence Cloud has no CQL search endpoint in v2, so searching keeps
         # using the v1 API.
