@@ -382,7 +382,8 @@ class ConfluenceCloud(
         return response
 
     def remove_page_history_keep_version(self, page_id: str, keep_last_versions: int) -> None:
-        """Remove old page versions while retaining the requested number of newest versions.
+        """
+        Remove old page versions while retaining the requested number of newest versions.
 
         Version numbers are immutable and may contain gaps. Read and sort the full
         history before deleting anything so pagination cannot shift during pruning.
