@@ -820,11 +820,12 @@ class Server(ConfluenceServerBase):
             results = response.get("results", [])
             yield from results  # Yield each page individually
 
-            # Break the loop if no more pages are available
-            if len(results) < limit:
+            # The server may cap the page size below the requested limit, so compare
+            # against the limit it applied and advance by the number of results received.
+            page_limit = response.get("limit") or limit
+            if not results or len(results) < min(page_limit, limit):
                 break
-            start += limit
-        pass
+            start += len(results)
 
     @deprecated(version="2.4.2", reason="Use get_all_restrictions_for_content()")
     def get_all_restictions_for_content(self, content_id):
