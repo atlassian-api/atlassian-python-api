@@ -204,8 +204,13 @@ Get page info
     # Provide space key from content id
     confluence.get_page_space(page_id)
 
-    # Returns the list of labels on a piece of Content
+    # Returns the page with the given title (Server/Data Center)
     confluence.get_page_by_title(space, title, start=None, limit=None)
+
+    # Cloud: uses the V2 API and returns the matches under "results".
+    # Set body_format to "storage" or "atlas_doc_format" to include the body.
+    confluence.get_page_by_title(space_key, title, body_format=None)
+    confluence.get_blog_post_by_title(space_key, title, body_format=None)
 
     # Get page by ID
     # Example request URI(s):

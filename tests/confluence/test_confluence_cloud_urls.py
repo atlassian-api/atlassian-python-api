@@ -56,11 +56,9 @@ class TestCloudEndpointPaths:
         sent, spy = _spy()
         with patch("atlassian.rest_client.AtlassianRestAPI.request", autospec=True, side_effect=spy):
             impl.get_content("123")
-            impl.get_page_by_title("SPACE", "Title")
             impl.get_current_user()
         assert sent[0] == "https://example.atlassian.net/wiki/rest/api/content/123"
-        assert sent[1] == "https://example.atlassian.net/wiki/rest/api/content"
-        assert sent[2] == "https://example.atlassian.net/wiki/rest/api/user/current"
+        assert sent[1] == "https://example.atlassian.net/wiki/rest/api/user/current"
 
     def test_v2_space_methods_use_api_v2(self):
         impl = _cloud_client()
@@ -68,6 +66,13 @@ class TestCloudEndpointPaths:
         with patch("atlassian.rest_client.AtlassianRestAPI.request", autospec=True, side_effect=spy):
             impl.get_spaces()
         assert sent[0] == "https://example.atlassian.net/wiki/api/v2/spaces"
+
+    def test_title_lookup_uses_api_v2(self):
+        impl = _cloud_client()
+        sent, spy = _spy()
+        with patch("atlassian.rest_client.AtlassianRestAPI.request", autospec=True, side_effect=spy):
+            impl.get_page_by_title("SPACE", "Title")
+        assert sent == ["https://example.atlassian.net/wiki/api/v2/spaces"]
 
     def test_search_uses_rest_api_content_search(self):
         impl = _cloud_client()
