@@ -310,6 +310,58 @@ class TestConfluenceCloud:
         assert confluence.get_page_id("TEST", "Test Page") == "123"
 
     @patch.object(ConfluenceCloud, "get")
+    def test_get_page_by_title_uses_v2_endpoints(self, mock_get, confluence_cloud):
+        page = {"id": "123", "title": "Test Page"}
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [page]}]
+
+        assert confluence_cloud.get_page_by_title("TEST", "Test Page") == {"results": [page]}
+        assert mock_get.call_args_list[0].args == ("api/v2/spaces",)
+        assert mock_get.call_args_list[1].args == ("api/v2/pages",)
+        assert mock_get.call_args_list[1].kwargs == {
+            "params": {"space-id": "42", "title": "Test Page", "status": "current", "limit": 1}
+        }
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_by_title_with_body_format(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [{"id": "123"}]}]
+
+        confluence_cloud.get_page_by_title("TEST", "Test Page", body_format="storage")
+        assert mock_get.call_args_list[1].kwargs["params"]["body-format"] == "storage"
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_page_by_title_returns_empty_results_for_unknown_space(self, mock_get, confluence_cloud):
+        mock_get.return_value = {"results": []}
+
+        assert confluence_cloud.get_page_by_title("MISSING", "Test Page") == {"results": []}
+        mock_get.assert_called_once_with("api/v2/spaces", params={"keys": ["MISSING"], "limit": 1})
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_blog_post_by_title_returns_all_matches(self, mock_get, confluence_cloud):
+        posts = [{"id": "1"}, {"id": "2"}]
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": posts}]
+
+        assert confluence_cloud.get_blog_post_by_title("TEST", "Release notes") == {"results": posts}
+        assert mock_get.call_args_list[1].args == ("api/v2/blogposts",)
+        assert mock_get.call_args_list[1].kwargs == {
+            "params": {"space-id": "42", "title": "Release notes", "status": "current", "limit": 25}
+        }
+
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_blog_post_by_title_with_body_format(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [{"id": "1"}]}]
+
+        confluence_cloud.get_blog_post_by_title("TEST", "Release notes", body_format="storage")
+        assert mock_get.call_args_list[1].kwargs["params"]["body-format"] == "storage"
+
+    @pytest.mark.parametrize("posts, expected", [([{"id": "1"}], True), ([], False)])
+    @patch.object(ConfluenceCloud, "get")
+    def test_blog_post_exists_uses_v2_endpoint(self, mock_get, posts, expected, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": posts}]
+
+        assert confluence_cloud.blog_post_exists("TEST", "Release notes") is expected
+        assert mock_get.call_args_list[1].args == ("api/v2/blogposts",)
+
+    @patch.object(ConfluenceCloud, "get")
     def test_get_page_space(self, mock_get, confluence_cloud):
         mock_get.return_value = {"id": "123", "space": {"id": 42, "key": "TEST"}}
 

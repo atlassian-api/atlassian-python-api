@@ -249,15 +249,40 @@ class Cloud(ConfluenceCloudBase):
         content = self._get_with_query_kwargs(f"rest/api/content/{content_id}", params=params, **kwargs)
         return (content or {}).get("ancestors", [])
 
-    def get_page_by_title(self, space_key, title, **kwargs):
-        """Get page by title and space key."""
-        return self.get("rest/api/content", params={"spaceKey": space_key, "title": title, "type": "page", **kwargs})
+    def get_page_by_title(self, space_key, title, body_format=None, **kwargs):
+        """
+        Get page by title and space key using the Cloud V2 API.
 
-    def get_blog_post_by_title(self, space_key, title, **kwargs):
-        """Get blog post by title and space key."""
-        return self.get(
-            "rest/api/content", params={"spaceKey": space_key, "title": title, "type": "blogpost", **kwargs}
-        )
+        :param space_key: Space key
+        :param title: Title of the page
+        :param body_format: OPTIONAL: "storage" or "atlas_doc_format" to include the page body.
+                            Default: None (no body).
+        :param kwargs: OPTIONAL: additional V2 query parameters. The V1 ``expand`` parameter
+                       has no effect on V2.
+        :return: dict with the matching V2 pages under ``results``, empty if nothing matches
+        """
+        if body_format is not None:
+            kwargs["body-format"] = body_format
+        return {"results": self._get_v2_content_by_title(space_key, title, **kwargs)}
+
+    def get_blog_post_by_title(self, space_key, title, body_format=None, **kwargs):
+        """
+        Get blog posts by title and space key using the Cloud V2 API.
+
+        Blog post titles are only unique per day, so more than one post can match.
+
+        :param space_key: Space key
+        :param title: Title of the blog post
+        :param body_format: OPTIONAL: "storage" or "atlas_doc_format" to include the body.
+                            Default: None (no body).
+        :param kwargs: OPTIONAL: additional V2 query parameters. The V1 ``expand`` parameter
+                       has no effect on V2.
+        :return: dict with the matching V2 blog posts under ``results``, empty if nothing matches
+        """
+        if body_format is not None:
+            kwargs["body-format"] = body_format
+        kwargs.setdefault("limit", 25)
+        return {"results": self._get_v2_content_by_title(space_key, title, type="blogpost", **kwargs)}
 
     def blog_post_exists(self, space_key, title, **kwargs):
         """Check if blog post exists."""
