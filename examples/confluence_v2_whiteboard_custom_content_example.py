@@ -260,6 +260,7 @@ def update_custom_content_example(custom_content_id, title, body, content_type, 
             body=body,
             version_number=current_version + 1,
             status="current",
+            space_id=current["spaceId"],
             version_message="Updated via API example",
         )
 
@@ -350,7 +351,7 @@ def custom_content_properties_example(custom_content_id):
 
         # Get all properties
         print("Retrieving all properties for the custom content")
-        properties = confluence.get_custom_content_properties(custom_content_id)
+        properties = list(confluence.get_custom_content_properties(custom_content_id))
 
         if properties:
             print(f"Found {len(properties)} properties:")
@@ -380,7 +381,7 @@ def get_custom_content_children_example(custom_content_id):
     print(f"\n=== Getting children of custom content (ID: {custom_content_id}) ===")
 
     try:
-        children = confluence.get_custom_content_children(custom_content_id, limit=10)
+        children = list(confluence.get_custom_content_children(custom_content_id, limit=10))
 
         if children:
             print(f"Found {len(children)} children for custom content")
