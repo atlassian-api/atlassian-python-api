@@ -230,7 +230,6 @@ class TestConfluenceCloud:
                 "space-id": "42",
                 "title": "Test Page",
                 "status": "current",
-                "body-format": "none",
                 "limit": 1,
             }
         }
@@ -246,7 +245,6 @@ class TestConfluenceCloud:
                 "space-id": "42",
                 "title": "Release notes",
                 "status": "current",
-                "body-format": "none",
                 "limit": 1,
             }
         }
@@ -279,7 +277,6 @@ class TestConfluenceCloud:
                 "space-id": "42",
                 "title": "Test Page",
                 "status": "current",
-                "body-format": "none",
                 "limit": 1,
             }
         }
