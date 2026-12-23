@@ -250,7 +250,8 @@ class Cloud(ConfluenceCloudBase):
         return (content or {}).get("ancestors", [])
 
     def get_page_by_title(self, space_key, title, body_format=None, **kwargs):
-        """Get page by title and space key using the Cloud V2 API.
+        """
+        Get page by title and space key using the Cloud V2 API.
 
         :param space_key: Space key
         :param title: Title of the page
@@ -265,7 +266,8 @@ class Cloud(ConfluenceCloudBase):
         return {"results": self._get_v2_content_by_title(space_key, title, **kwargs)}
 
     def get_blog_post_by_title(self, space_key, title, body_format=None, **kwargs):
-        """Get blog posts by title and space key using the Cloud V2 API.
+        """
+        Get blog posts by title and space key using the Cloud V2 API.
 
         Blog post titles are only unique per day, so more than one post can match.
 

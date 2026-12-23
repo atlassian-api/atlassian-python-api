@@ -346,6 +346,13 @@ class TestConfluenceCloud:
             "params": {"space-id": "42", "title": "Release notes", "status": "current", "limit": 25}
         }
 
+    @patch.object(ConfluenceCloud, "get")
+    def test_get_blog_post_by_title_with_body_format(self, mock_get, confluence_cloud):
+        mock_get.side_effect = [{"results": [{"id": "42", "key": "TEST"}]}, {"results": [{"id": "1"}]}]
+
+        confluence_cloud.get_blog_post_by_title("TEST", "Release notes", body_format="storage")
+        assert mock_get.call_args_list[1].kwargs["params"]["body-format"] == "storage"
+
     @pytest.mark.parametrize("posts, expected", [([{"id": "1"}], True), ([], False)])
     @patch.object(ConfluenceCloud, "get")
     def test_blog_post_exists_uses_v2_endpoint(self, mock_get, posts, expected, confluence_cloud):
