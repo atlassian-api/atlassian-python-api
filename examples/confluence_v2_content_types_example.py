@@ -125,8 +125,6 @@ def custom_content_examples(space_id, page_id=None):
         status="current",
         version_number=current_version + 1,
         space_id=space_id,
-        page_id=page_id,
-        body_format="storage",
         version_message="Updated via API example",
     )
 
@@ -147,7 +145,7 @@ def custom_content_examples(space_id, page_id=None):
 
     # Get properties
     print("\nRetrieving custom content properties...")
-    properties = confluence.get_custom_content_properties(custom_content_id)
+    properties = list(confluence.get_custom_content_properties(custom_content_id))
     print(f"Custom content has {len(properties)} properties:")
     for prop in properties:
         print(f"- {prop['key']}")
@@ -207,7 +205,7 @@ def custom_content_examples(space_id, page_id=None):
 
     # Get children
     print("\nRetrieving custom content children...")
-    children = confluence.get_custom_content_children(custom_content_id)
+    children = list(confluence.get_custom_content_children(custom_content_id))
     print(f"Custom content has {len(children)} children:")
     for child in children:
         print(f"- {child['title']} (ID: {child['id']})")

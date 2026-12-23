@@ -36,10 +36,10 @@ confluence = Confluence(
 Or use the factory method:
 
 ```python
-from atlassian import Confluence
+from atlassian.confluence_base import ConfluenceBase
 
 # Create a v2 API client using the factory method
-confluence = Confluence.factory(
+confluence = ConfluenceBase.factory(
     url="https://your-instance.atlassian.net/wiki",
     username="your-email@example.com",
     password="your-api-token",
@@ -54,10 +54,22 @@ The library includes a compatibility layer to make migration easier. You can use
 
 ```python
 # This will work but show a deprecation warning
-pages = confluence.get_all_pages_from_space("SPACEKEY")
+page = confluence.get_content_by_id("123456")
 
 # The warning will suggest using the v2 method name instead
-pages = confluence.get_pages(space_key="SPACEKEY")
+page = confluence.get_page_by_id("123456")
+```
+
+Not every v1 name is covered. `get_all_pages_from_space()`, for example, raises
+`AttributeError` on a v2 client. Use the v2 method from the table below.
+
+### Space IDs
+
+The v2 API identifies a space by its ID, not by its key. Look up the ID first:
+
+```python
+space_id = confluence.get_space_by_key("SPACEKEY")["id"]
+pages = confluence.get_pages(space_id=space_id)
 ```
 
 ## Key Method Changes
@@ -67,7 +79,7 @@ Below are the most common method name changes between v1 and v2:
 | v1 Method | v2 Method | Notes |
 |-----------|-----------|-------|
 | `get_page_by_id(page_id)` | `get_page_by_id(page_id)` | Same name, different response structure |
-| `get_all_pages_from_space(space)` | `get_pages(space_key=space)` | Parameter name changes |
+| `get_all_pages_from_space(space)` | `get_pages(space_id=space_id)` | Takes the space ID instead of the key |
 | `get_page_child_by_type(page_id, type="page")` | `get_child_pages(page_id)` | Uses the Cloud V2 direct-children endpoint |
 | `create_page(space, title, body)` | `create_page(space_id, title, body)` | Parameter `space` renamed to `space_id` |
 | `update_page(page_id, title, body, version)` | `update_page(page_id, title, body, version)` | Same name, requires version number |
@@ -137,7 +149,7 @@ The response structure differs significantly between v1 and v2 APIs:
     "createdAt": "2023-01-01T12:00:00.000Z",
     "authorId": "user123"
   },
-  "spaceId": "SPACEKEY",
+  "spaceId": "98765",
   "_links": {
     "webui": "/spaces/SPACEKEY/pages/123456/Page+Title",
     "tinyui": "/x/ABCDE",
@@ -148,7 +160,7 @@ The response structure differs significantly between v1 and v2 APIs:
 
 Key differences:
 - The `type` field is no longer included as v2 endpoints are type-specific
-- `space` is now represented as `spaceId` and is just the key, not an object
+- `space` is now represented as `spaceId` and is just the ID, not an object
 - `_links` structure provides more useful links
 - The v2 API version returns additional fields and metadata
 
@@ -164,15 +176,9 @@ pages = confluence.get_all_pages_from_space("SPACEKEY", start=0, limit=100)
 ### v2 API Pagination
 
 ```python
-# v2 style pagination with cursor
-pages = confluence.get_pages(space_key="SPACEKEY", limit=100)
-
-# For subsequent pages, use the cursor from _links.next
-if "_links" in pages and "next" in pages["_links"]:
-    next_url = pages["_links"]["next"]
-    # Extract cursor from the URL
-    cursor = next_url.split("cursor=")[1].split("&")[0]
-    next_pages = confluence.get_pages(space_key="SPACEKEY", limit=100, cursor=cursor)
+# get_pages() follows the v2 cursors itself and returns all pages as one list.
+# limit is the number of pages fetched per request.
+pages = confluence.get_pages(space_id=space_id, limit=100)
 ```
 
 ## New Features in v2 API
@@ -182,9 +188,8 @@ if "_links" in pages and "next" in pages["_links"]:
 ```python
 # Create a whiteboard
 whiteboard = confluence.create_whiteboard(
-    space_id="SPACEKEY",
-    title="My Whiteboard",
-    content='{"version":1,"type":"doc",...}' # Simplified for example
+    space_id=space_id,
+    title="My Whiteboard"
 )
 
 # Get whiteboard by ID
@@ -205,7 +210,7 @@ response = confluence.delete_whiteboard(whiteboard_id)
 ```python
 # Create custom content
 custom_content = confluence.create_custom_content(
-    space_id="SPACEKEY",
+    space_id=space_id,
     title="My Custom Content",
     body="<p>Custom content body</p>",
     type="custom_content_type"
@@ -216,10 +221,13 @@ content = confluence.get_custom_content_by_id(content_id)
 
 # Update custom content
 updated = confluence.update_custom_content(
-    content_id=content_id,
+    custom_content_id=content_id,
+    type=content["type"],
     title="Updated Title",
     body="<p>Updated body</p>",
-    version=content["version"]["number"]
+    status="current",
+    version_number=content["version"]["number"] + 1,
+    space_id=content["spaceId"]
 )
 
 # Get custom content properties
@@ -245,13 +253,13 @@ response = confluence.add_page_label(page_id, "important")
 response = confluence.delete_page_label(page_id, "important")
 
 # Get space labels
-space_labels = confluence.get_space_labels(space_key)
+space_labels = confluence.get_space_labels(space_id)
 
 # Add label to space
-response = confluence.add_space_label(space_key, "team")
+response = confluence.add_space_label(space_id, "team")
 
 # Delete label from space
-response = confluence.delete_space_label(space_key, "team")
+response = confluence.delete_space_label(space_id, "team")
 ```
 
 ### Comments
@@ -274,8 +282,9 @@ inline_comment = confluence.create_page_inline_comment(
     page_id=page_id,
     body="<p>This is an inline comment</p>",
     inline_comment_properties={
-        "highlight": "text to highlight",
-        "position": "after"
+        "textSelection": "text to highlight",
+        "textSelectionMatchCount": 1,
+        "textSelectionMatchIndex": 0
     }
 )
 

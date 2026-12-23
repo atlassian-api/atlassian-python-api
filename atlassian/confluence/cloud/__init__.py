@@ -296,8 +296,8 @@ class Cloud(ConfluenceCloudBase):
         request only one match. Pass type="blogpost" to query the V2 blog post
         endpoint instead. Returns an empty list when nothing matches.
 
-        body-format is left out by default, which returns the content without
-        a body. "none" is not a valid value and Confluence answers 400.
+        body-format is left out so that the matches come back without a body;
+        "none" is not a valid value and Confluence answers 400.
         """
         try:
             spaces = self.get("api/v2/spaces", params={"keys": [space_key], "limit": 1})
