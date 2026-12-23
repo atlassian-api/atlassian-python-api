@@ -270,6 +270,9 @@ class Cloud(ConfluenceCloudBase):
         V2 page queries require a space ID, so resolve the key first and
         request only one match. Pass type="blogpost" to query the V2 blog post
         endpoint instead. Returns an empty list when nothing matches.
+
+        body-format is left out so that the matches come back without a body;
+        "none" is not a valid value and Confluence answers 400.
         """
         try:
             spaces = self.get("api/v2/spaces", params={"keys": [space_key], "limit": 1})
@@ -288,7 +291,6 @@ class Cloud(ConfluenceCloudBase):
                     "space-id": space_results[0]["id"],
                     "title": title,
                     "status": "current",
-                    "body-format": "none",
                     "limit": 1,
                     **kwargs,
                 },
