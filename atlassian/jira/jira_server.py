@@ -6524,7 +6524,7 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
         params: dict = {}
         if jql:
             params["jql"] = jql
-        if validate_query:
+        if validate_query not in (None, ""):
             params["validateQuery"] = validate_query
         if fields:
             params["fields"] = fields
@@ -6574,7 +6574,7 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
         params: dict = {}
         if jql:
             params["jql"] = jql
-        if validate_query:
+        if validate_query not in (None, ""):
             params["validateQuery"] = validate_query
         if fields:
             params["fields"] = fields
@@ -6644,7 +6644,7 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
         params: dict = {}
         if jql:
             params["jql"] = jql
-        if validate_query:
+        if validate_query not in (None, ""):
             params["validateQuery"] = validate_query
         if fields:
             params["fields"] = fields
@@ -6727,7 +6727,7 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
         params: dict = {}
         if jql:
             params["jql"] = jql
-        if validate_query:
+        if validate_query not in (None, ""):
             params["validateQuery"] = validate_query
         if fields:
             params["fields"] = fields
@@ -6965,7 +6965,7 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
         params: dict = {}
         if jql:
             params["jql"] = jql
-        if validateQuery:
+        if validateQuery not in (None, ""):
             params["validateQuery"] = validateQuery
         if fields:
             params["fields"] = fields
