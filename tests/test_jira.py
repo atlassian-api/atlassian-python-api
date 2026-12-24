@@ -159,6 +159,21 @@ class TestJira(TestCase):
             },
         )
 
+    @patch.object(jira.Jira, "get")
+    def test_jql_get_list_of_tickets_returns_no_more_than_limit_in_cloud(self, mock_get):
+        # Jira caps the page size, so a limit above the cap is collected from several pages
+        def page(first, token):
+            return {"issues": [{"key": f"FOO-{n}"} for n in range(first, first + 100)], "nextPageToken": token}
+
+        for method in (self.jira.enhanced_jql_get_list_of_tickets, self.jira.jql_get_list_of_tickets):
+            mock_get.reset_mock()
+            mock_get.side_effect = [page(1, "second"), page(101, "third")]
+
+            issues = method("project = FOO", limit=150)
+
+            self.assertEqual([issue["key"] for issue in issues], [f"FOO-{n}" for n in range(1, 151)])
+            self.assertEqual(mock_get.call_count, 2)
+
     @patch.object(jira.Jira, "request")
     def test_assign_project_permission_scheme_uses_v3_json_endpoint_in_cloud(self, mock_request):
         self.jira.advanced_mode = True
