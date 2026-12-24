@@ -1437,3 +1437,14 @@ class TestConfluenceCloudV2CqlPagination:
 
         params = mock_get_paged.call_args.kwargs["params"]
         assert params["cql"] == 'space.id = "42" order by lastmodified desc'
+
+
+@patch.object(ConfluenceCloud, "get_group_members")
+def test_get_all_members_continues_when_the_server_caps_the_page_size(mock_get_group_members, confluence_cloud):
+    mock_get_group_members.side_effect = [
+        {"results": [{"id": str(i)} for i in range(200)], "start": 0, "limit": 200, "size": 200},
+        {"results": [{"id": "200"}], "start": 200, "limit": 200, "size": 1},
+    ]
+
+    assert len(confluence_cloud.get_all_members("group1")) == 201
+    assert mock_get_group_members.call_args_list[1].kwargs["start"] == 200
