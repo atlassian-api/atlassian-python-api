@@ -4796,7 +4796,8 @@ class Jira(AtlassianRestAPI):
 
         params: dict = {}
         if limit is not None:
-            params["maxResults"] = int(limit)
+            limit = int(limit)
+            params["maxResults"] = limit
         if fields is not None:
             if isinstance(fields, (list, tuple, set)):
                 fields = ",".join(fields)
@@ -4825,7 +4826,7 @@ class Jira(AtlassianRestAPI):
                 break
         # A negative limit asks Jira for as many issues as it allows, so there is nothing to cut off
         if limit is not None and limit >= 0:
-            return results[: int(limit)]
+            return results[:limit]
         return results
 
     def csv(

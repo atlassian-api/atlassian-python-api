@@ -180,6 +180,12 @@ class TestJira(TestCase):
 
         self.assertEqual(len(self.jira.enhanced_jql_get_list_of_tickets("project = FOO", limit=-1)), 2)
 
+    @patch.object(jira.Jira, "get")
+    def test_enhanced_jql_get_list_of_tickets_accepts_a_numeric_string_as_limit(self, mock_get):
+        mock_get.return_value = {"issues": [{"key": "FOO-1"}, {"key": "FOO-2"}]}
+
+        self.assertEqual(len(self.jira.enhanced_jql_get_list_of_tickets("project = FOO", limit="1")), 1)
+
     @patch.object(jira.Jira, "request")
     def test_assign_project_permission_scheme_uses_v3_json_endpoint_in_cloud(self, mock_request):
         self.jira.advanced_mode = True
