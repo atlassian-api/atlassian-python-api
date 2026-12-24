@@ -4823,7 +4823,10 @@ class Jira(AtlassianRestAPI):
             next_page_token = response.get("nextPageToken")
             if not next_page_token or (limit is not None and len(results) >= limit):
                 break
-        return results[:limit]
+        # A negative limit asks Jira for as many issues as it allows, so there is nothing to cut off
+        if limit is not None and limit >= 0:
+            return results[: int(limit)]
+        return results
 
     def csv(
         self,

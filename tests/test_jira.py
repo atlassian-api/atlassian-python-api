@@ -174,6 +174,12 @@ class TestJira(TestCase):
             self.assertEqual([issue["key"] for issue in issues], [f"FOO-{n}" for n in range(1, 151)])
             self.assertEqual(mock_get.call_count, 2)
 
+    @patch.object(jira.Jira, "get")
+    def test_enhanced_jql_get_list_of_tickets_keeps_all_issues_for_a_negative_limit(self, mock_get):
+        mock_get.return_value = {"issues": [{"key": "FOO-1"}, {"key": "FOO-2"}]}
+
+        self.assertEqual(len(self.jira.enhanced_jql_get_list_of_tickets("project = FOO", limit=-1)), 2)
+
     @patch.object(jira.Jira, "request")
     def test_assign_project_permission_scheme_uses_v3_json_endpoint_in_cloud(self, mock_request):
         self.jira.advanced_mode = True
