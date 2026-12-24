@@ -761,7 +761,8 @@ class Cloud(ConfluenceCloudBase):
             response = self.get_group_members(group_id, start=start, limit=limit, expand=expand)
             values = response.get("results", [])
             members.extend(values)
-            if not values or len(values) < limit:
+            # The server may return fewer results than requested and reports the limit it applied
+            if not values or len(values) < response.get("limit", limit):
                 return members
             start += len(values)
 
