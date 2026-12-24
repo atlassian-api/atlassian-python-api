@@ -410,18 +410,22 @@ class Server(ConfluenceServerBase):
             raise
 
     def get_page_child_count(self, page_id, type="page"):
-        """Return the number of direct children of ``type`` without listing them.
+        """Return the number of direct children of ``type``.
 
         Confluence returns the collection size when the corresponding child
-        collection is expanded, so this requires one content request rather
-        than paginating all children.
+        collection is expanded, so one content request is enough unless the
+        children do not fit in one page. In that case they are paginated.
         """
         page = self.get_page_by_id(page_id, expand=f"children.{type}")
         collection = page.get("children", {}).get(type, {})
         size = collection.get("size")
-        if size is not None:
-            return int(size)
-        return len(collection.get("results", []))
+        if size is None:
+            size = len(collection.get("results", []))
+        limit = collection.get("limit")
+        if "next" in collection.get("_links", {}) or (limit and size >= limit):
+            # size only counts the results in this page of the collection
+            return sum(1 for _ in self._get_paged(f"rest/api/content/{page_id}/child/{type}"))
+        return int(size)
 
     def page_has_children(self, page_id, type="page"):
         """Return whether a page has at least one direct child of ``type``."""
