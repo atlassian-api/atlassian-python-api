@@ -1,6 +1,7 @@
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import pytest
+from requests import HTTPError
 
 from atlassian import Bamboo
 
@@ -33,3 +34,32 @@ def test_projects_makes_one_request_when_the_first_page_is_enough(bamboo):
         list(bamboo.projects())
 
     assert get.call_count == 1
+
+
+def test_projects_follows_pages_in_advanced_mode():
+    bamboo = Bamboo(url="https://bamboo.example.com", username="test", password="test", advanced_mode=True)
+    server = fake_server(total=30, page_cap=25)
+
+    def get(*args, **kwargs):
+        return Mock(json=Mock(return_value=server(*args, **kwargs)))
+
+    with patch.object(bamboo, "get", side_effect=get):
+        assert len(list(bamboo.projects(max_results=None))) == 30
+
+
+def test_projects_raises_http_error_in_advanced_mode():
+    bamboo = Bamboo(url="https://bamboo.example.com", username="test", password="test", advanced_mode=True)
+    response = Mock(raise_for_status=Mock(side_effect=HTTPError("500")))
+
+    with patch.object(bamboo, "get", return_value=response), pytest.raises(HTTPError):
+        list(bamboo.projects())
+
+
+def test_projects_raises_on_non_json_response(bamboo):
+    with patch.object(bamboo, "get", return_value="<html>"), pytest.raises(TypeError):
+        list(bamboo.projects())
+
+
+def test_projects_yields_nothing_when_there_are_no_results(bamboo):
+    with patch.object(bamboo, "get", side_effect=fake_server(total=0, page_cap=25)):
+        assert list(bamboo.projects()) == []
