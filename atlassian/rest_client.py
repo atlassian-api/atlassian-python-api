@@ -1166,6 +1166,12 @@ class AtlassianRestAPI(object):
                         error_msg_list.append(errors.get("message", ""))
                     elif isinstance(errors, list):
                         error_msg_list.extend([v.get("message", "") if isinstance(v, dict) else v for v in errors])
+                    if not error_msg_list:
+                        # Bamboo and Crowd, among others, describe the failure in a
+                        # top-level field rather than "errorMessages" / "errors".
+                        message = j.get("message") or j.get("errorMessage")
+                        if message:
+                            error_msg_list = [str(message)]
                     error_msg = "\n".join(error_msg_list) if error_msg_list else "Unknown error"
             except Exception as e:
                 log.error(e)
