@@ -2381,25 +2381,27 @@ class Jira(AtlassianRestAPI):
         :param history_metadata: Metadata for tracking the history of changes.
         :param properties: A list of properties to add or update on the issue.
         :param notify_users: Whether to notify users of the update. default: True
+                             False only works with admin or project admin permissions.
         :return: Response from the PUT request.
         """
         log.info("Updating issue %s", issue_key)
 
         base_url = self.resource_url("issue")
         url = f"{base_url}/{issue_key}"
-        params = {
+        data = {
             "fields": fields,
             "update": update or {},
             "historyMetadata": history_metadata or {},
             "properties": properties or [],
         }
         # Remove empty keys to avoid sending unnecessary data
-        params = {key: value for key, value in params.items() if value}
+        data = {key: value for key, value in data.items() if value}
+        params: dict = {}
         if notify_users is True:
             params["notifyUsers"] = "true"
         else:
             params["notifyUsers"] = "false"
-        return self.put(url, data=params)
+        return self.put(url, data=data, params=params)
 
     # https://developer.atlassian.com/cloud/jira/platform/rest/v2/api-group-issues/#api-rest-api-2-issue-issueidorkey-put
     def edit_issue(self, issue_id_or_key: str, fields: Union[str, dict], notify_users: bool = True):
