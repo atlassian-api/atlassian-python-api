@@ -41,28 +41,37 @@ class Bamboo(AtlassianRestAPI):
         :param path: URI for the resource
         :return: generator with the contents of response[elements_key][element_key]
         """
-        response = self.get(path, data, flags, params, headers)
-        if self.advanced_mode:
+        start = (params or {}).get("start-index", 0)
+        count = 0
+        while True:
+            response = self.get(path, data, flags, params, headers)
+            if self.advanced_mode:
+                try:
+                    response.raise_for_status()
+                    response = response.json()
+                except HTTPError as e:
+                    log.error(f"Broken response: {e}")
+                    raise
             try:
-                response.raise_for_status()
-                response = response.json()
-            except HTTPError as e:
-                log.error(f"Broken response: {e}")
-                raise
-        try:
-            results = response[elements_key]
-            size = 0
-            # Check if we still can get results
-            if results["size"] == 0:
-                return
-            for r in results[element_key]:
-                if max_results is not None and size >= max_results:
+                results = response[elements_key]
+                # Check if we still can get results
+                if results["size"] == 0:
                     return
-                size += 1
-                yield r
-        except TypeError:
-            log.error(f"Broken response: {response}")
-            raise
+                page = results[element_key]
+                for r in page:
+                    if max_results is not None and count >= max_results:
+                        return
+                    count += 1
+                    yield r
+            except TypeError:
+                log.error(f"Broken response: {response}")
+                raise
+
+            # "size" is the total, a page holds at most as many results as the server allows
+            start += len(page)
+            if not page or start >= results["size"] or (max_results is not None and count >= max_results):
+                return
+            params = {**(params or {}), "start-index": start}
 
     def base_list_call(
         self,

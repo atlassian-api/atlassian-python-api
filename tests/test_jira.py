@@ -71,6 +71,19 @@ class TestJira(TestCase):
         self.assertEqual(links[0]["object"]["title"], "Example")
 
     @patch.object(jira.Jira, "get")
+    def test_is_user_in_application(self, mock_get):
+        """Asks for the application roles of the user and looks for the key."""
+        mock_get.return_value = {
+            "self": "https://jira.example.com/rest/api/2/user?username=admin",
+            "name": "admin",
+            "applicationRoles": {"size": 1, "items": [{"key": "jira-software", "name": "Jira Software"}]},
+        }
+
+        self.assertTrue(self.jira.is_user_in_application("admin", "jira-software"))
+        self.assertFalse(self.jira.is_user_in_application("admin", "jira-servicedesk"))
+        mock_get.assert_called_with("rest/api/2/user", params={"username": "admin", "expand": "applicationRoles"})
+
+    @patch.object(jira.Jira, "get")
     def test_get_all_application_roles(self, mock_get):
         """Lists ApplicationRoles from the Server v2 resource."""
         self.jira.get_all_application_roles()
@@ -158,6 +171,33 @@ class TestJira(TestCase):
                 "expand": "names",
             },
         )
+
+    @patch.object(jira.Jira, "get")
+    def test_jql_get_list_of_tickets_returns_no_more_than_limit_in_cloud(self, mock_get):
+        # Jira caps the page size, so a limit above the cap is collected from several pages
+        def page(first, token):
+            return {"issues": [{"key": f"FOO-{n}"} for n in range(first, first + 100)], "nextPageToken": token}
+
+        for method in (self.jira.enhanced_jql_get_list_of_tickets, self.jira.jql_get_list_of_tickets):
+            mock_get.reset_mock()
+            mock_get.side_effect = [page(1, "second"), page(101, "third")]
+
+            issues = method("project = FOO", limit=150)
+
+            self.assertEqual([issue["key"] for issue in issues], [f"FOO-{n}" for n in range(1, 151)])
+            self.assertEqual(mock_get.call_count, 2)
+
+    @patch.object(jira.Jira, "get")
+    def test_enhanced_jql_get_list_of_tickets_keeps_all_issues_for_a_negative_limit(self, mock_get):
+        mock_get.return_value = {"issues": [{"key": "FOO-1"}, {"key": "FOO-2"}]}
+
+        self.assertEqual(len(self.jira.enhanced_jql_get_list_of_tickets("project = FOO", limit=-1)), 2)
+
+    @patch.object(jira.Jira, "get")
+    def test_enhanced_jql_get_list_of_tickets_accepts_a_numeric_string_as_limit(self, mock_get):
+        mock_get.return_value = {"issues": [{"key": "FOO-1"}, {"key": "FOO-2"}]}
+
+        self.assertEqual(len(self.jira.enhanced_jql_get_list_of_tickets("project = FOO", limit="1")), 1)
 
     @patch.object(jira.Jira, "request")
     def test_assign_project_permission_scheme_uses_v3_json_endpoint_in_cloud(self, mock_request):

@@ -4,6 +4,7 @@ Unit tests for atlassian.rest_client module
 """
 
 import io
+import json
 from base64 import b64decode
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -756,3 +757,31 @@ class TestExtraKwargsBecomeQueryParams:
         confluence.get_content("123", params={"status": "draft"}, expand="body.storage")
 
         assert seen["url"].endswith("/rest/api/content/123?status=draft&expand=body.storage")
+
+
+def _json_error_response(body, status_code=404):
+    response = requests.Response()
+    response.status_code = status_code
+    response.headers["Content-Type"] = "application/json"
+    response._content = json.dumps(body).encode()
+    return response
+
+
+@pytest.mark.parametrize(
+    "body, expected",
+    [
+        ({"message": "Plan PRJ-NOPE not found.", "status-code": 404}, "Plan PRJ-NOPE not found."),
+        ({"reason": "USER_NOT_FOUND", "message": "User <ghost> does not exist"}, "User <ghost> does not exist"),
+        ({"errorMessage": "Request type not found"}, "Request type not found"),
+        ({"errorMessages": [], "errors": {}, "message": "Forbidden by policy"}, "Forbidden by policy"),
+        ({"errorMessages": ["Issue does not exist"], "message": "ignored"}, "Issue does not exist"),
+        ({"errorMessages": [], "errors": {}}, "Unknown error"),
+    ],
+)
+def test_raise_for_status_reads_top_level_error_message(body, expected):
+    api = AtlassianRestAPI(url="https://bamboo.example.com")
+
+    with pytest.raises(requests.HTTPError) as error:
+        api.raise_for_status(_json_error_response(body))
+
+    assert str(error.value) == expected
