@@ -16,6 +16,21 @@ from .mockup import mockup_server
 from atlassian.rest_client import AtlassianRestAPI
 
 
+@pytest.mark.skipif(int(urllib3.__version__.split(".")[0]) < 2, reason="urllib3 retry is only used with urllib3 2+")
+@pytest.mark.parametrize("retry_after, waited", [("600", 5), ("2", 2), ("Thu, 01 Jan 1970 00:10:00 GMT", 5)])
+def test_urllib3_retry_after_is_capped_by_max_backoff_seconds(monkeypatch, retry_after, waited):
+    api = AtlassianRestAPI(url="https://jira.example.com", backoff_and_retry=True, max_backoff_seconds=5)
+    # urllib3 copies the Retry object after every attempt; the cap has to survive that.
+    retry = api.session.get_adapter("https://jira.example.com/").max_retries.new()
+    sleeps = []
+    monkeypatch.setattr("urllib3.util.retry.time.time", lambda: 0)
+    monkeypatch.setattr("urllib3.util.retry.time.sleep", sleeps.append)
+
+    retry.sleep(urllib3.HTTPResponse(status=429, headers={"Retry-After": retry_after}))
+
+    assert sleeps == [waited]
+
+
 class TestAtlassianRestAPI:
     """Test cases for AtlassianRestAPI class"""
 
@@ -741,17 +756,3 @@ class TestExtraKwargsBecomeQueryParams:
         confluence.get_content("123", params={"status": "draft"}, expand="body.storage")
 
         assert seen["url"].endswith("/rest/api/content/123?status=draft&expand=body.storage")
-
-
-@pytest.mark.skipif(int(urllib3.__version__.split(".")[0]) < 2, reason="urllib3 retry is only used with urllib3 2+")
-@pytest.mark.parametrize("retry_after, waited", [("600", 5), ("2", 2)])
-def test_urllib3_retry_after_is_capped_by_max_backoff_seconds(monkeypatch, retry_after, waited):
-    api = AtlassianRestAPI(url="https://jira.example.com", backoff_and_retry=True, max_backoff_seconds=5)
-    # urllib3 copies the Retry object after every attempt; the cap has to survive that.
-    retry = api.session.get_adapter("https://jira.example.com/").max_retries.new()
-    sleeps = []
-    monkeypatch.setattr("urllib3.util.retry.time.sleep", sleeps.append)
-
-    retry.sleep(urllib3.HTTPResponse(status=429, headers={"Retry-After": retry_after}))
-
-    assert sleeps == [waited]
