@@ -607,6 +607,10 @@ Pull Request management
     bitbucket.merge_pull_request(project_key, repository, pr_id, merge_message, close_source_branch=True,
                                  pr_version=pr_version)
 
+    # Choose the merge strategy: "merge_commit", "squash" or "fast_forward"
+    bitbucket.merge_pull_request(project_key, repository, pr_id, merge_message, merge_strategy="squash",
+                                 pr_version=pr_version)
+
     # Reopen pull request
     bitbucket.reopen_pull_request(project_key, repository, pr_id, pr_version)
 

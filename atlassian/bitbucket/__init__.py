@@ -26,6 +26,14 @@ class MergeStrategy(Enum):
     FAST_FORWARD = "fast_forward"
 
 
+# Server/Data Center has its own merge strategy ids
+SERVER_MERGE_STRATEGY_IDS = {
+    MergeStrategy.MERGE_COMMIT: "no-ff",
+    MergeStrategy.SQUASH: "squash",
+    MergeStrategy.FAST_FORWARD: "ff-only",
+}
+
+
 class Bitbucket(BitbucketBase):
     def __init__(self, url, *args, **kwargs):
         if "cloud" not in kwargs and ("bitbucket.org" in url):
@@ -2980,7 +2988,7 @@ class Bitbucket(BitbucketBase):
         pr_id,
         merge_message,
         close_source_branch=False,
-        merge_strategy=MergeStrategy.MERGE_COMMIT,
+        merge_strategy=None,
         pr_version=None,
     ):
         """
@@ -2999,19 +3007,26 @@ class Bitbucket(BitbucketBase):
             succeeded, at the commit that was merged. When that fails, e.g. because the branch
             received new commits or the user cannot delete it, a warning is logged and the
             branch is kept; the merge itself has already happened.
-        :param merge_strategy:  "squash"
+        :param merge_strategy: "merge_commit", "squash", "fast_forward" or a ``MergeStrategy``.
+            If None, Bitbucket Cloud creates a merge commit and Server/Data Center uses the default
+            strategy of the repository, where the given strategy has to be enabled.
         :return: the merged pull request
         """
         url = f"{self._url_pull_request(project_key, repository_slug, pr_id)}/merge"
         params = {}
-        data = {
-            "type": "pullrequest",
-            "message": merge_message,
-            "close_source_branch": close_source_branch,
-            "merge_strategy": MergeStrategy(merge_strategy).value,
-        }
-        if not self.cloud:
+        if self.cloud:
+            strategy = MergeStrategy.MERGE_COMMIT if merge_strategy is None else MergeStrategy(merge_strategy)
+            data = {
+                "type": "pullrequest",
+                "message": merge_message,
+                "close_source_branch": close_source_branch,
+                "merge_strategy": strategy.value,
+            }
+        else:
             params["version"] = pr_version
+            data = {"message": merge_message}
+            if merge_strategy is not None:
+                data["strategyId"] = SERVER_MERGE_STRATEGY_IDS[MergeStrategy(merge_strategy)]
         response = self.post(url, data=data, params=params)
         if close_source_branch and not self.cloud:
             merged = response.json() if self.advanced_mode else response
