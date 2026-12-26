@@ -3471,7 +3471,7 @@ class Jira(AtlassianRestAPI):
         :param application_key: The application key of the application
         :return: True if the user has the application, else False
         """
-        user = self.user(username, "applicationRoles")  # Get applications roles of the user
+        user = self.user(username, expand="applicationRoles")  # Get applications roles of the user
         if "self" in user:
             for application_role in user.get("applicationRoles").get("items"):
                 if application_role.get("key") == application_key:
