@@ -71,6 +71,19 @@ class TestJira(TestCase):
         self.assertEqual(links[0]["object"]["title"], "Example")
 
     @patch.object(jira.Jira, "get")
+    def test_is_user_in_application(self, mock_get):
+        """Asks for the application roles of the user and looks for the key"""
+        mock_get.return_value = {
+            "self": "https://jira.example.com/rest/api/2/user?username=admin",
+            "name": "admin",
+            "applicationRoles": {"size": 1, "items": [{"key": "jira-software", "name": "Jira Software"}]},
+        }
+
+        self.assertTrue(self.jira.is_user_in_application("admin", "jira-software"))
+        self.assertFalse(self.jira.is_user_in_application("admin", "jira-servicedesk"))
+        mock_get.assert_called_with("rest/api/2/user", params={"username": "admin", "expand": "applicationRoles"})
+
+    @patch.object(jira.Jira, "get")
     def test_get_all_application_roles(self, mock_get):
         """Lists ApplicationRoles from the Server v2 resource."""
         self.jira.get_all_application_roles()
