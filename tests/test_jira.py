@@ -72,7 +72,7 @@ class TestJira(TestCase):
 
     @patch.object(jira.Jira, "get")
     def test_is_user_in_application(self, mock_get):
-        """Asks for the application roles of the user and looks for the key"""
+        """Asks for the application roles of the user and looks for the key."""
         mock_get.return_value = {
             "self": "https://jira.example.com/rest/api/2/user?username=admin",
             "name": "admin",
