@@ -2,6 +2,8 @@
 
 from typing import Any, Dict, List, Optional
 
+from requests import Response
+
 from ...confluence_base import ConfluenceBase
 
 
@@ -123,30 +125,51 @@ class BlogPostOperations(ConfluenceBase):
     ) -> Optional[Dict[str, Any]]:
         """Update a blog post.
 
-        The API requires ``id``, ``status``, ``title``, ``body`` and ``version``
-        in the request body; missing values are filled from the current blog
-        post when not supplied. Extra fields (for example ``createdAt``) can be
-        passed through ``kwargs``.
+        Read omitted fields from a single revision. If a required field is
+        unavailable, raise ValueError instead of overwriting the post.
+        Pass ``body=""`` to explicitly clear the body.
         """
         if status not in ("current", "draft"):
             raise ValueError("status must be 'current' or 'draft'")
         if body_format not in ("storage", "atlas_doc_format", "wiki"):
             raise ValueError("body_format must be one of 'storage', 'atlas_doc_format', or 'wiki'")
-        if version is None:
-            current = self.get_blog_post_by_id(blogpost_id)
-            version = (current or {}).get("version", {}).get("number", 0)
-        data: Dict[str, Any] = {"id": blogpost_id, "status": status, "version": {"number": version + 1}}
-        if title is None:
-            current = self.get_blog_post_by_id(blogpost_id)
-            title = (current or {}).get("title")
-        if body is not None:
-            data["body"] = {body_format: {"representation": body_format, "value": body}}
-        elif title is not None:
-            current = self.get_blog_post_by_id(blogpost_id, body_format=body_format)
-            existing = (current or {}).get("body", {}).get(body_format, {}).get("value")
-            data["body"] = {body_format: {"representation": body_format, "value": existing or ""}}
-        if title is not None:
-            data["title"] = title
+        if body is None or title is None or (status == "current" and version is None):
+            # Wiki markup can be written but cannot be requested from GET.
+            if body is None and body_format == "wiki":
+                body_format = "storage"
+            current = self.get_blog_post_by_id(
+                blogpost_id,
+                body_format=body_format if body is None else None,
+                get_draft=True if status == "draft" else None,
+            )
+            if isinstance(current, Response):
+                self.raise_for_status(current)
+                current = current.json()
+            if current is None:
+                raise ValueError(f"Cannot read blog post {blogpost_id}")
+            if title is None:
+                title = current.get("title")
+            if body is None:
+                body = ((current.get("body") or {}).get(body_format) or {}).get("value")
+            if version is None:
+                version = (current.get("version") or {}).get("number")
+
+        if title is None or body is None:
+            raise ValueError(f"Cannot update blog post {blogpost_id} without its title and body")
+        if status == "draft":
+            next_version = 1
+        elif version is None:
+            raise ValueError(f"Cannot update blog post {blogpost_id} without its current version")
+        else:
+            next_version = version + 1
+
+        data: Dict[str, Any] = {
+            "id": blogpost_id,
+            "status": status,
+            "title": title,
+            "version": {"number": next_version},
+            "body": {body_format: {"representation": body_format, "value": body}},
+        }
         data.update(kwargs)
         return self.put(self.get_endpoint("blogpost_by_id", id=blogpost_id), data=data)
 

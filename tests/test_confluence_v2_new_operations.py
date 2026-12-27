@@ -3,6 +3,8 @@ hierarchy, label, and comment operations added from the official OpenAPI spec.""
 
 from unittest.mock import patch
 
+import pytest
+
 from atlassian.confluence.cloud.cloud import ConfluenceCloud
 
 
@@ -52,12 +54,55 @@ def test_update_blog_post_autofetches_version_and_title():
     current = {"title": "Old", "version": {"number": 2}, "body": {"storage": {"value": "old"}}}
     with patch.object(client, "get", return_value=current) as get, patch.object(client, "put", return_value={}) as put:
         client.update_blog_post("123", body="New body")
-    assert get.call_args_list[0].args == ("api/v2/blogposts/123",)
+    get.assert_called_once_with("api/v2/blogposts/123")
     assert put.call_args_list[0].args == ("api/v2/blogposts/123",)
     data = put.call_args_list[0].kwargs["data"]
     assert data["version"] == {"number": 3}
     assert data["title"] == "Old"
     assert data["body"] == {"storage": {"representation": "storage", "value": "New body"}}
+
+
+@pytest.mark.parametrize("body_format", ["storage", "atlas_doc_format", "wiki"])
+def test_blog_post_rename_preserves_body_from_the_same_revision(body_format):
+    client = _client()
+    stored_format = "storage" if body_format == "wiki" else body_format
+    value = '{"type":"doc","version":1,"content":[]}' if stored_format == "atlas_doc_format" else "<p>Original</p>"
+    current = {"version": {"number": 7}, "body": {stored_format: {"value": value}}}
+    with patch.object(client, "get", return_value=current) as get, patch.object(client, "put") as put:
+        client.update_blog_post("123", title="Renamed", body_format=body_format)
+    get.assert_called_once_with("api/v2/blogposts/123", params={"body-format": stored_format})
+    data = put.call_args.kwargs["data"]
+    assert data["title"] == "Renamed"
+    assert data["version"] == {"number": 8}
+    assert data["body"] == {stored_format: {"representation": stored_format, "value": value}}
+
+
+@pytest.mark.parametrize("body", [None, {}, {"storage": {}}, {"storage": {"value": None}}])
+def test_blog_post_rename_does_not_clear_unavailable_body(body):
+    client = _client()
+    with patch.object(client, "get", return_value={"body": body}), patch.object(client, "put") as put:
+        with pytest.raises(ValueError, match="body"):
+            client.update_blog_post("123", title="Renamed", version=7)
+    put.assert_not_called()
+
+
+def test_explicit_empty_blog_post_body_needs_no_lookup():
+    client = _client()
+    with patch.object(client, "get") as get, patch.object(client, "put") as put:
+        client.update_blog_post("123", title="Empty", body="", version=7)
+    get.assert_not_called()
+    assert put.call_args.kwargs["data"]["body"]["storage"]["value"] == ""
+
+
+def test_blog_post_rename_uses_draft_content_and_version():
+    client = _client()
+    draft = {"version": {"number": 7}, "body": {"storage": {"value": "Unpublished"}}}
+    with patch.object(client, "get", return_value=draft) as get, patch.object(client, "put") as put:
+        client.update_blog_post("123", title="Revised", status="draft")
+    get.assert_called_once_with("api/v2/blogposts/123", params={"body-format": "storage", "get-draft": True})
+    data = put.call_args.kwargs["data"]
+    assert data["body"]["storage"]["value"] == "Unpublished"
+    assert data["version"] == {"number": 1}
 
 
 def test_blog_post_subresources_use_v2_routes():

@@ -297,6 +297,14 @@ Page actions
     cloud.update_page(page_id, body=body)
     cloud.update_page(page_id, title=title, body=body, status='current', version=current_version)
 
+    # Cloud V2: rename a blog post without replacing its text. If Confluence
+    # cannot return the existing body, the update stops with ValueError.
+    # Pass body="" only when you intend to clear the text.
+    cloud.update_blog_post(blogpost_id, title="New title")
+
+    # Read omitted content from the draft, not the published post.
+    cloud.update_blog_post(blogpost_id, title="Draft title", status="draft")
+
     # Server/Data Center: retain template macros and replace explicit placeholders.
     # The template is read with get_content_template(), which is deprecated on
     # Server/Data Center (see "Template actions" below).
