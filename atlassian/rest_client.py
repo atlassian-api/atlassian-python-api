@@ -230,10 +230,13 @@ class AtlassianRestAPI(object):
             self._session.proxies = self.proxies
 
         if self.backoff_and_retry and self.use_urllib3_retry:
-            # Note: we only retry on status and not on any of the
-            # other supported reasons
+            # With total=None, unset error counters allow unlimited retries.
+            # A read timeout can occur after a write has already succeeded.
             retries = _CappedRetry(
                 total=None,
+                connect=0,
+                read=False,
+                other=0,
                 status=self.max_backoff_retries,
                 allowed_methods=None,
                 status_forcelist=self.retry_status_codes,

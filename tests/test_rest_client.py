@@ -32,6 +32,35 @@ def test_urllib3_retry_after_is_capped_by_max_backoff_seconds(monkeypatch, retry
     assert sleeps == [waited]
 
 
+@pytest.mark.skipif(int(urllib3.__version__.split(".")[0]) < 2, reason="urllib3 retry is only used with urllib3 2+")
+@pytest.mark.parametrize(
+    "error, expected",
+    [
+        (urllib3.exceptions.ReadTimeoutError(None, "/issue", "timeout"), urllib3.exceptions.ReadTimeoutError),
+        (urllib3.exceptions.ConnectTimeoutError("timeout"), urllib3.exceptions.MaxRetryError),
+        (urllib3.exceptions.SSLError("TLS error"), urllib3.exceptions.MaxRetryError),
+    ],
+)
+def test_backoff_does_not_replay_post_on_transport_errors(error, expected):
+    api = AtlassianRestAPI(url="https://jira.example.com", backoff_and_retry=True)
+    retry = api.session.get_adapter(api.url).max_retries
+    with pytest.raises(expected):
+        retry.increment(method="POST", url="/issue", error=error)
+
+
+@pytest.mark.skipif(int(urllib3.__version__.split(".")[0]) < 2, reason="urllib3 retry is only used with urllib3 2+")
+@pytest.mark.parametrize("limit", [0, 1])
+def test_backoff_still_retries_rate_limited_posts_up_to_the_limit(limit):
+    api = AtlassianRestAPI(url="https://jira.example.com", backoff_and_retry=True, max_backoff_retries=limit)
+    retry = api.session.get_adapter(api.url).max_retries
+    response = urllib3.HTTPResponse(status=429)
+    assert retry.is_retry("POST", response.status)
+    for _ in range(limit):
+        retry = retry.increment(method="POST", url="/issue", response=response)
+    with pytest.raises(urllib3.exceptions.MaxRetryError):
+        retry.increment(method="POST", url="/issue", response=response)
+
+
 class TestAtlassianRestAPI:
     """Test cases for AtlassianRestAPI class"""
 
