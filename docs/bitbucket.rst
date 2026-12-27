@@ -828,7 +828,9 @@ the use case.
         if task.is_resolved:
             print(task.description, task.resolved_by.display_name)
 
-    # Commit text or binary files, optionally deleting others, and get the new commit hash
+    # Commit text or binary files, optionally deleting others. HTTP errors
+    # raise HTTPError. Success returns the commit hash, or None when Bitbucket
+    # omits the Location header.
     commit_hash = repository.commit_files(
         {"newfile.txt": "Contents of the new file", "img/logo.png": open("logo.png", "rb")},
         message="ABC-123 doing stuff",
