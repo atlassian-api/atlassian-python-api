@@ -2551,28 +2551,17 @@ class Jira(AtlassianRestAPI):
         return self.post(url, data={"fields": fields})
 
     def issue_create_or_update(self, fields: dict):
-        """Perform the Jira issue create or update operation.
+        """Update the issue named by ``issuekey``, or create one if the key is absent or empty.
 
-        Args:
-            See the method signature for API request parameters.
-
-        Returns:
-            Decoded Jira REST response.
+        A 404 can mean an issue is not visible to the caller. Never fall back
+        to creating a new issue when a keyed update fails.
         """
-        issue_key = fields.get("issuekey", None)
-
-        if not issue_key or not self.issue_exists(issue_key):
-            log.info("IssueKey is not provided or does not exists in destination. Will attempt to create an issue")
-            fields.pop("issuekey", None)
-            return self.issue_create(fields)
-
-        if self.issue_deleted(issue_key):
-            log.warning('Issue "%s" deleted, skipping', issue_key)
-            return None
-
-        log.info('Issue "%s" exists, will update', issue_key)
-        fields.pop("issuekey", None)
-        return self.issue_update(issue_key, fields)
+        if "issuekey" in fields:
+            fields = fields.copy()
+            issue_key = fields.pop("issuekey")
+            if issue_key:
+                return self.issue_update(issue_key, fields)
+        return self.issue_create(fields)
 
     def issue_add_comment(self, issue_key: str, comment: str, visibility: Optional[dict] = None, pin: bool = False):
         """

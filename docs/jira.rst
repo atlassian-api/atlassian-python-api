@@ -424,8 +424,11 @@ Manage issues
     # Create issue
     jira.issue_create(fields)
 
-    # Issue create or update
-    jira.issue_create_or_update(fields)
+    # A non-empty issuekey means update only. Jira can return 404 for an
+    # inaccessible issue, so a failed update never creates a replacement.
+    # The input dictionary is unchanged. Omit issuekey to create an issue.
+    jira.issue_create_or_update({"issuekey": "FOO-1", "summary": "New title"})
+    jira.issue_create_or_update({"project": {"key": "FOO"}, "issuetype": {"name": "Task"}, "summary": "New task"})
 
     # Get issue transitions
     jira.get_issue_transitions(issue_key)
