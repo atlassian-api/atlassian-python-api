@@ -4,6 +4,7 @@
 from io import BytesIO
 from unittest import TestCase
 from unittest.mock import patch, sentinel
+from urllib.parse import parse_qs, urlsplit
 
 from requests import HTTPError, Request, Response
 
@@ -64,6 +65,29 @@ class TestJira(TestCase):
 
         with self.assertRaises(HTTPError):
             self.jira.scrap_regex_from_issue("FOO-123", r"FOO-\d+")
+
+    def test_delete_version_passes_only_requested_replacements_in_query(self):
+        for cloud in (False, True):
+            client = jira.Jira(mockup_server(), cloud=cloud)
+            for fixed, affected, expected in (
+                (None, None, {}),
+                ("12", None, {"moveFixIssuesTo": ["12"]}),
+                (None, "13", {"moveAffectedIssuesTo": ["13"]}),
+                ("12", "13", {"moveFixIssuesTo": ["12"], "moveAffectedIssuesTo": ["13"]}),
+            ):
+                with self.subTest(cloud=cloud, fixed=fixed, affected=affected):
+                    response = Response()
+                    response.status_code = 204
+                    with patch.object(client.session, "request", return_value=response) as request:
+                        client.delete_version("11", moved_fixed=fixed, move_affected=affected)
+
+                    sent = request.call_args.kwargs
+                    url = urlsplit(sent["url"])
+                    self.assertEqual(sent["method"], "DELETE")
+                    self.assertEqual(url.path, "/rest/api/2/version/11")
+                    self.assertEqual(parse_qs(url.query, keep_blank_values=True), expected)
+                    self.assertIsNone(sent["data"])
+                    self.assertIsNone(sent["json"])
 
     def test_get_issue_remote_links_supports_json_list_responses(self):
         links = self.jira.get_issue_remote_links("FOO-123")
