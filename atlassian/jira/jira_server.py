@@ -3055,7 +3055,7 @@ class Jira(AtlassianRestAPI):
         url = f"{base_url}/{issue_key}/properties/{property_key}"
         return self.delete(url)
 
-    def get_updated_worklogs(self, since: str, expand: Optional[str] = None):
+    def get_updated_worklogs(self, since: Optional[Union[int, str]], expand: Optional[str] = None):
         """
         Returns a list of IDs and update timestamps for worklogs updated after a date and time.
         :param since: The date and time, as a UNIX timestamp in milliseconds, after which updated worklogs are returned.
@@ -3064,22 +3064,22 @@ class Jira(AtlassianRestAPI):
         """
         url = self.resource_url("worklog/updated")
         params: dict = {}
-        if since:
-            params["since"] = str(int(since * 1000))
+        if since is not None:
+            params["since"] = since
         if expand:
             params["expand"] = expand
 
         return self.get(url, params=params)
 
-    def get_deleted_worklogs(self, since: str):
+    def get_deleted_worklogs(self, since: Optional[Union[int, str]]):
         """
         Returns a list of IDs and timestamps for worklogs deleted after a date and time.
         :param since: The date and time, as a UNIX timestamp in milliseconds, after which deleted worklogs are returned.
         """
         url = self.resource_url("worklog/deleted")
         params: dict = {}
-        if since:
-            params["since"] = str(int(since * 1000))
+        if since is not None:
+            params["since"] = since
 
         return self.get(url, params=params)
 
