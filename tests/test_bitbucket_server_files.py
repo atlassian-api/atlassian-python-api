@@ -130,6 +130,29 @@ class TestBitbucketServerFiles(unittest.TestCase):
             self.assertIsNone(self.bitbucket.unwatch_repo("PRJ", "repo"))
         delete.assert_called_once_with(f"{REPO_URL}/watch")
 
+    def test_pull_requests_containing_commit_follow_server_offsets(self):
+        pages = [
+            {"values": [{"id": 7}], "isLastPage": False, "nextPageStart": 25},
+            {"values": [], "isLastPage": False, "nextPageStart": 91},
+            {"values": [{"id": 3}], "isLastPage": True},
+        ]
+        starts = []
+
+        def get_page(url, params, **kwargs):
+            self.assertEqual(url, f"{REPO_URL}/commits/abc123/pull-requests")
+            starts.append(params.get("start", 0))
+            return pages[len(starts) - 1]
+
+        with patch.object(self.bitbucket, "get", side_effect=get_page):
+            result = self.bitbucket.get_pull_requests_contain_commit("PRJ", "repo", "abc123")
+
+        self.assertEqual(starts, [0, 25, 91])
+        self.assertEqual(result, [{"id": 7}, {"id": 3}])
+
+    def test_commit_without_pull_requests_returns_empty_list(self):
+        with patch.object(self.bitbucket, "get", return_value={"values": [], "isLastPage": True}):
+            self.assertEqual(self.bitbucket.get_pull_requests_contain_commit("PRJ", "repo", "abc123"), [])
+
     def test_get_commit_comments_paginates(self):
         pages = [
             {"values": [{"id": 1, "text": "first"}], "isLastPage": False, "nextPageStart": 25},
