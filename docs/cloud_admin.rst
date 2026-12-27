@@ -117,6 +117,14 @@ API Access management covers organization API tokens and keys, OAuth clients,
 and service accounts. Listing and count methods are read-only; revoke and
 delete methods immediately affect credentials or accounts.
 
+.. warning::
+
+   ``delete_org_api_tokens`` revokes **all managed user tokens** in the
+   organization. ``delete_service_account_api_tokens`` revokes **all tokens**
+   for the specified service account. Both require the keyword argument
+   ``confirm_all=True`` and reject the old ``data`` argument before sending
+   a request. For one token, use ``delete_user_api_token(account_id, token_id)``.
+
 .. code-block:: python
 
     tokens = admin.get_org_api_tokens("<org-id>", limit=100)

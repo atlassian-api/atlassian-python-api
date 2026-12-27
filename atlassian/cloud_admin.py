@@ -351,9 +351,11 @@ class CloudAdmin(AtlassianRestAPI):
         """List organization API tokens."""
         return self.get(self._api_access_url(org_id, "/api-tokens"), absolute=True, params=self._params(**params))
 
-    def delete_org_api_tokens(self, org_id, data):
-        """Delete organization API tokens selected by the API Access request body."""
-        return self.delete(self._api_access_url(org_id, "/api-tokens"), data=data, absolute=True)
+    def delete_org_api_tokens(self, org_id, *, confirm_all=False):
+        """Revoke all managed user API tokens in the organization. No filtering is supported."""
+        if confirm_all is not True:
+            raise ValueError("Pass confirm_all=True to revoke all managed user API tokens in the organization")
+        return self.delete(self._api_access_url(org_id, "/api-tokens"), absolute=True)
 
     def get_org_api_token_count(self, org_id):
         """Return API-token count for an organization."""
@@ -371,11 +373,11 @@ class CloudAdmin(AtlassianRestAPI):
             params=self._params(**params),
         )
 
-    def delete_service_account_api_tokens(self, org_id, account_id, data):
-        """Delete selected service-account API tokens."""
-        return self.delete(
-            self._api_access_url(org_id, f"/service-accounts/{account_id}/api-tokens"), data=data, absolute=True
-        )
+    def delete_service_account_api_tokens(self, org_id, account_id, *, confirm_all=False):
+        """Revoke all API tokens for the service account. No filtering is supported."""
+        if confirm_all is not True:
+            raise ValueError("Pass confirm_all=True to revoke all API tokens for the service account")
+        return self.delete(self._api_access_url(org_id, f"/service-accounts/{account_id}/api-tokens"), absolute=True)
 
     def get_org_api_key_count(self, org_id):
         """Return API-key count for an organization."""

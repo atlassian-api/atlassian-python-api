@@ -3,6 +3,11 @@
 Unit tests for atlassian.cloud_admin module
 """
 
+from unittest.mock import patch
+
+import pytest
+from requests import Response
+
 from tests.mockup import mockup_server
 from atlassian.cloud_admin import CloudAdmin, CloudAdminOrgs, CloudAdminUsers
 
@@ -119,6 +124,38 @@ class TestCloudAdmin:
                 {"data": {"accountIds": ["account"]}, "absolute": True},
             ),
         ]
+
+    @pytest.mark.parametrize(
+        "method, args, path",
+        [
+            ("delete_org_api_tokens", ("org",), "api-tokens"),
+            ("delete_service_account_api_tokens", ("org", "acct"), "service-accounts/acct/api-tokens"),
+        ],
+    )
+    def test_bulk_token_revocation_requires_explicit_confirmation(self, method, args, path):
+        admin = CloudAdmin(admin_api_key="test_api_key")
+        revoke = getattr(admin, method)
+        selection = {"tokenIds": ["one"]}
+        response = Response()
+        response.status_code = 204
+        with patch.object(admin.session, "request", return_value=response) as request:
+            with pytest.raises(TypeError):
+                revoke(*args, selection)
+            with pytest.raises(TypeError):
+                revoke(*args, data=selection)
+            with pytest.raises(ValueError, match="confirm_all"):
+                revoke(*args)
+            with pytest.raises(ValueError, match="confirm_all"):
+                revoke(*args, confirm_all=selection)
+            request.assert_not_called()
+
+            revoke(*args, confirm_all=True)
+
+        request.assert_called_once()
+        sent = request.call_args.kwargs
+        assert sent["method"] == "DELETE"
+        assert sent["url"] == f"https://api.atlassian.com/admin/api-access/v1/orgs/org/{path}"
+        assert sent["data"] is None and sent["json"] is None
 
     def test_api_access_uses_dedicated_api_surface(self, monkeypatch):
         admin = CloudAdmin(admin_api_key="test_api_key")
