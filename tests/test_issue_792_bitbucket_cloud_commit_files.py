@@ -2,7 +2,7 @@ from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs
 
 import pytest
-from requests import Request
+from requests import HTTPError, Request, Response
 
 from atlassian.bitbucket.cloud import Cloud
 from atlassian.bitbucket.cloud.repositories import Repository
@@ -85,6 +85,19 @@ def test_commit_files_delete_only_is_form_encoded(repository):
     assert kwargs["files"] is None
     assert kwargs["headers"]["Content-Type"].startswith("application/x-www-form-urlencoded")
     assert parse_qs(kwargs["data"]) == {"files": ["a.txt", "b/c.txt"], "message": ["cleanup"]}
+
+
+@pytest.mark.parametrize("changes", [{"files": {"a.txt": "new"}}, {"delete": ["a.txt"]}])
+@pytest.mark.parametrize("status", [403, 404, 409])
+def test_commit_files_reports_rejected_commits(repository, changes, status):
+    response = Response()
+    response.status_code = status
+    response._content = b'{"error":{"message":"Commit rejected"}}'
+    with patch.object(repository.session, "request", return_value=response):
+        with pytest.raises(HTTPError, match="Commit rejected") as exc:
+            repository.commit_files(**changes)
+
+    assert exc.value.response is response
 
 
 def test_commit_files_returns_none_without_location(repository):

@@ -478,6 +478,7 @@ class Repository(BitbucketCloudBase):
         :param delete: list (default is None): Repository-relative paths to delete.
 
         :return: The hash of the new commit, or None if Bitbucket did not report it.
+        :raises HTTPError: If Bitbucket rejects the commit.
 
         API docs:
         https://developer.atlassian.com/cloud/bitbucket/rest/api-group-source/#api-repositories-workspace-repo-slug-src-post
@@ -509,6 +510,7 @@ class Repository(BitbucketCloudBase):
             response = self.post("src", data=data, files=uploads, advanced_mode=True)
         else:
             response = self.post("src", data=data, headers=self.form_token_headers, advanced_mode=True)
+        self.raise_for_status(response)
         location = response.headers.get("Location")
         return location.rstrip("/").rsplit("/", 1)[-1] if location else None
 
