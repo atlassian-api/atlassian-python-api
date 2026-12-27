@@ -3767,11 +3767,12 @@ class Jira(AtlassianRestAPI):
                                   the affected version, If null then the affectedVersion is removed.
         :return:
         """
-        payload = {
-            "moveFixIssuesTo": moved_fixed,
-            "moveAffectedIssuesTo": move_affected,
-        }
-        return self.delete(f"rest/api/2/version/{version}", data=payload)
+        params = {}
+        if moved_fixed is not None:
+            params["moveFixIssuesTo"] = moved_fixed
+        if move_affected is not None:
+            params["moveAffectedIssuesTo"] = move_affected
+        return self.delete(f"rest/api/2/version/{version}", params=params)
 
     def update_version(
         self,

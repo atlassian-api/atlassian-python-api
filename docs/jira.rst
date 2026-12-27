@@ -291,6 +291,11 @@ Manage projects
     # Update an existing version
     jira.update_version(version, name=None, description=None, is_archived=None, is_released=None, start_date=None, release_date=None)
 
+    # Delete a version and move its fix and affected references to other
+    # versions in the same project. Omitting either target clears those
+    # references instead of moving them.
+    jira.delete_version("10001", moved_fixed="10002", move_affected="10003")
+
     # Remote links of a version (Jira Server/Data Center)
     jira.get_version_remote_links(version_id)
     jira.get_version_remote_link(version_id, link_id)
