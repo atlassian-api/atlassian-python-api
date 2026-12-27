@@ -929,13 +929,11 @@ class TestConfluenceV2(unittest.TestCase):
     def test_get_page_property_by_key(self, mock_get):
         # Setup the mock
         mock_property = {"id": "123", "key": "prop1", "value": {"num": 42}}
-        mock_get.return_value = mock_property
+        mock_get.return_value = {"results": [mock_property]}
 
-        # Call the method
         response = self.confluence_v2.get_page_property_by_key("PAGE123", "prop1")
 
-        # Assertions
-        mock_get.assert_called_once_with("api/v2/pages/PAGE123/properties/prop1")
+        mock_get.assert_called_once_with("api/v2/pages/PAGE123/properties", params={"key": "prop1"})
         self.assertEqual(response, mock_property)
 
     @patch("atlassian.confluence.cloud.ConfluenceCloud.post")
@@ -982,11 +980,13 @@ class TestConfluenceV2(unittest.TestCase):
             "value": "updated",
             "version": {"number": 2, "message": "Updated via Python API"},
         }
-        mock_put.assert_called_once_with("api/v2/pages/PAGE123/properties/prop1", data=expected_data)
+        mock_put.assert_called_once_with("api/v2/pages/PAGE123/properties/123", data=expected_data)
         self.assertEqual(response, mock_response)
 
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
     @patch("atlassian.confluence.cloud.ConfluenceCloud.put")
-    def test_update_page_property_with_explicit_version(self, mock_put):
+    def test_update_page_property_with_explicit_version(self, mock_put, mock_get):
+        mock_get.return_value = {"results": [{"id": "123", "key": "prop1", "version": {"number": 7}}]}
         # Setup the mock
         mock_response = {"id": "123", "key": "prop1", "value": "updated", "version": {"number": 5}}
         mock_put.return_value = mock_response
@@ -1002,20 +1002,54 @@ class TestConfluenceV2(unittest.TestCase):
             "value": "updated",
             "version": {"number": 5, "message": "Updated via Python API"},
         }
-        mock_put.assert_called_once_with("api/v2/pages/PAGE123/properties/prop1", data=expected_data)
+        mock_put.assert_called_once_with("api/v2/pages/PAGE123/properties/123", data=expected_data)
         self.assertEqual(response, mock_response)
 
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
     @patch("atlassian.confluence.cloud.ConfluenceCloud.delete")
-    def test_delete_page_property(self, mock_delete):
-        # Setup the mock
-        mock_delete.return_value = None
+    def test_delete_page_property_distinguishes_numeric_key_from_id(self, mock_delete, mock_get):
+        mock_get.return_value = {"results": [{"id": "87", "key": "42"}]}
 
-        # Call the method
-        result = self.confluence_v2.delete_page_property("PAGE123", "prop1")
+        self.assertTrue(self.confluence_v2.delete_page_property("123", "42"))
 
-        # Assertions
-        mock_delete.assert_called_once_with("api/v2/pages/PAGE123/properties/prop1")
-        self.assertTrue(result)
+        mock_get.assert_called_once_with("api/v2/pages/123/properties", params={"key": "42"})
+        mock_delete.assert_called_once_with("api/v2/pages/123/properties/87")
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.delete")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.put")
+    def test_unmatched_property_keys_never_write(self, mock_put, mock_delete, mock_get):
+        for results in ([], [{"id": "42", "key": "other"}]):
+            mock_get.return_value = {"results": results}
+            with self.assertRaises(ValueError):
+                self.confluence_v2.delete_page_property("123", "42")
+            with self.assertRaises(ValueError):
+                self.confluence_v2.update_custom_content_property("123", "42", "new", 2)
+        mock_put.assert_not_called()
+        mock_delete.assert_not_called()
+
+    def test_advanced_property_delete_reports_rejected_write(self):
+        client = ConfluenceV2("https://example.atlassian.net", advanced_mode=True)
+        lookup = Response()
+        lookup.status_code = 200
+        lookup._content = b'{"results":[{"id":"87","key":"42"}]}'
+        denied = Response()
+        denied.status_code = 403
+        denied._content = b'{"message":"Forbidden"}'
+        with patch.object(client.session, "request", side_effect=[lookup, denied]) as request:
+            with self.assertRaises(HTTPError) as error:
+                client.delete_page_property("123", "42")
+        self.assertIs(error.exception.response, denied)
+        self.assertEqual(
+            request.call_args.kwargs["url"], "https://example.atlassian.net/wiki/api/v2/pages/123/properties/87"
+        )
+
+    def test_v1_page_property_still_uses_key_without_lookup(self):
+        client = ConfluenceV2("https://example.atlassian.net", api_version=1)
+        with patch.object(client, "get") as get, patch.object(client, "delete") as delete:
+            client.delete_page_property("123", "report")
+        get.assert_not_called()
+        delete.assert_called_once_with("rest/api/content/123/property/report")
 
     # Tests for Label Methods (Phase 3)
 
@@ -1631,13 +1665,15 @@ class TestConfluenceV2(unittest.TestCase):
         property_key = "test-prop"
 
         mock_response = {"id": "prop1", "key": property_key, "value": {"test": "value"}, "version": {"number": 1}}
-        mock_get.return_value = mock_response
+        mock_get.return_value = {"results": [mock_response]}
 
         result = self.confluence_v2.get_custom_content_property_by_key(
             custom_content_id=custom_content_id, property_key=property_key
         )
 
-        mock_get.assert_called_with(f"api/v2/custom-content/{custom_content_id}/properties/{property_key}")
+        mock_get.assert_called_once_with(
+            f"api/v2/custom-content/{custom_content_id}/properties", params={"key": property_key}
+        )
 
         self.assertEqual(result, mock_response)
 
@@ -1661,14 +1697,16 @@ class TestConfluenceV2(unittest.TestCase):
         self.assertEqual(result["key"], property_key)
         self.assertEqual(result["value"], property_value)
 
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
     @patch("atlassian.confluence.cloud.ConfluenceCloud.put")
-    def test_update_custom_content_property(self, mock_put):
+    def test_update_custom_content_property(self, mock_put, mock_get):
         """Test updating a custom content property"""
         custom_content_id = "123456"
         property_key = "test-prop"
         property_value = {"test": "updated"}
         version_number = 2
         version_message = "Update via test"
+        mock_get.return_value = {"results": [{"id": "987", "key": property_key}]}
 
         expected_data = {
             "key": property_key,
@@ -1677,7 +1715,7 @@ class TestConfluenceV2(unittest.TestCase):
         }
 
         mock_put.return_value = {
-            "id": "prop1",
+            "id": "987",
             "key": property_key,
             "value": property_value,
             "version": {"number": version_number},
@@ -1691,23 +1729,22 @@ class TestConfluenceV2(unittest.TestCase):
             version_message=version_message,
         )
 
-        mock_put.assert_called_with(
-            f"api/v2/custom-content/{custom_content_id}/properties/{property_key}", data=expected_data
+        mock_put.assert_called_once_with(
+            f"api/v2/custom-content/{custom_content_id}/properties/987", data=expected_data
         )
 
         self.assertEqual(result["key"], property_key)
         self.assertEqual(result["value"], property_value)
         self.assertEqual(result["version"]["number"], version_number)
 
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
     @patch("atlassian.confluence.cloud.ConfluenceCloud.delete")
-    def test_delete_custom_content_property(self, mock_delete):
-        """Test deleting a custom content property"""
-        custom_content_id = "123456"
-        property_key = "test-prop"
+    def test_delete_custom_content_property(self, mock_delete, mock_get):
+        mock_get.return_value = {"results": [{"id": "87", "key": "42"}]}
 
-        self.confluence_v2.delete_custom_content_property(custom_content_id=custom_content_id, key=property_key)
+        self.assertTrue(self.confluence_v2.delete_custom_content_property("123", "42"))
 
-        mock_delete.assert_called_with(f"api/v2/custom-content/{custom_content_id}/properties/{property_key}")
+        mock_delete.assert_called_once_with("api/v2/custom-content/123/properties/87")
 
     @patch("atlassian.confluence.cloud.ConfluenceCloud.delete")
     def test_delete_comment(self, mock_delete):

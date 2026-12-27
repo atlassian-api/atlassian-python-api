@@ -2,6 +2,8 @@
 
 from typing import Any, Dict, List, Optional
 
+from requests import Response
+
 from ...confluence_base import ConfluenceBase
 
 
@@ -31,6 +33,17 @@ class ContentPropertyOperations(ConfluenceBase):
     def _content_properties_url(self, content_type: str, content_id: str, property_id: Optional[str] = None) -> str:
         url = f"api/v2/{self._property_resource(content_type)}/{content_id}/properties"
         return f"{url}/{property_id}" if property_id is not None else url
+
+    def _get_v2_property_by_key(self, content_type: str, content_id: str, key: str) -> Dict[str, Any]:
+        """Resolve an exact key through the collection, never as a property ID."""
+        result = self.get(self._content_properties_url(content_type, content_id), params={"key": key})
+        if isinstance(result, Response):
+            self.raise_for_status(result)
+            result = result.json()
+        for prop in (result or {}).get("results", []):
+            if prop["key"] == key:
+                return prop
+        raise ValueError(f"No property with key {key!r} on {content_type} {content_id}")
 
     def get_v2_content_properties(
         self, content_type: str, content_id: str, cursor: Optional[str] = None, limit: int = 25
