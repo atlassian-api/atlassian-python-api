@@ -3181,9 +3181,8 @@ class Jira(AtlassianRestAPI):
         :param data:
         :return:
         """
-        base_url = self.resource_url("user")
-        url = f"{base_url}?username={username}"
-        return self.put(url, data=data)
+        url = self.resource_url("user")
+        return self.put(url, data=data, params={"username": username})
 
     def user_update_username(self, old_username: str, new_username: str):
         """
@@ -3292,13 +3291,13 @@ class Jira(AtlassianRestAPI):
         :return:
         """
         base_url = self.resource_url("user/properties")
-        url = ""
+        params: dict = {}
         if username or not self.cloud:
-            url = f"{base_url}/{key_property}?username={username}"
+            params = {"username": username}
         elif account_id or self.cloud:
-            url = f"{base_url}/{key_property}?accountId={account_id}"
+            params = {"accountId": account_id}
 
-        return self.put(url, data=value_property)
+        return self.put(f"{base_url}/{key_property}", data=value_property, params=params)
 
     def user_delete_property(
         self, username: Optional[str] = None, account_id: Optional[str] = None, key_property: Optional[str] = None
@@ -4246,11 +4245,11 @@ class Jira(AtlassianRestAPI):
                 fixed system limits. Default by built-in method: 50
         :return:
         """
-        base_url = self.resource_url("user/assignable/search")
-        url = f"{base_url}?issueKey={issue_key}&startAt={start}&maxResults={limit}"
+        url = self.resource_url("user/assignable/search")
+        params: dict = {"issueKey": issue_key, "startAt": start, "maxResults": limit}
         if username:
-            url += f"&username={username}"
-        return self.get(url)
+            params["username"] = username
+        return self.get(url, params=params)
 
     def get_status_id_from_name(self, status_name: str):
         """Perform the Jira get status id from name operation.
