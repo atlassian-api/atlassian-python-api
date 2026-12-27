@@ -236,6 +236,11 @@ networks or VPNs, for example ``Jira(..., timeout=120)``. A connection timeout
 means the host was unreachable in time; it is distinct from an HTTP 401/403
 authentication or authorization response.
 
+``backoff_and_retry=True`` retries HTTP responses with status codes in
+``retry_status_codes``. It does not replay requests on connection errors
+or read timeouts. After a timeout, check whether a write succeeded before
+submitting it again.
+
 And to Bitbucket Cloud:
 
 .. code-block:: python
