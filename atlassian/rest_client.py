@@ -82,6 +82,14 @@ class _ExplicitTokenAuth(AuthBase):
         return request
 
 
+class _CappedRetry(Retry):
+    """urllib3 ``Retry`` that applies ``backoff_max`` to ``Retry-After`` delays too."""
+
+    def get_retry_after(self, response):
+        delay = super().get_retry_after(response)
+        return None if delay is None else min(delay, self.backoff_max)
+
+
 class AtlassianRestAPI(object):
     default_headers = {
         "Content-Type": "application/json",
@@ -224,7 +232,7 @@ class AtlassianRestAPI(object):
         if self.backoff_and_retry and self.use_urllib3_retry:
             # Note: we only retry on status and not on any of the
             # other supported reasons
-            retries = Retry(
+            retries = _CappedRetry(
                 total=None,
                 status=self.max_backoff_retries,
                 allowed_methods=None,
