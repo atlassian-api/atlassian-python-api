@@ -48,7 +48,6 @@ class ConfluenceEndpoints:
         "spaces": "api/v2/spaces",
         "space_by_id": "api/v2/spaces/{id}",
         "page_properties": "api/v2/pages/{id}/properties",
-        "page_property_by_key": "api/v2/pages/{id}/properties/{key}",
         "page_labels": "api/v2/pages/{id}/labels",
         # The v2 label endpoints are read-only (only GET is defined in the Confluence
         # Cloud v2 OpenAPI spec), so adding and deleting labels stays on the v1 API.
@@ -139,7 +138,6 @@ class ConfluenceEndpoints:
         "custom_content_version": "api/v2/custom-content/{id}/versions/{version_number}",
         "custom_content_attachments": "api/v2/custom-content/{id}/attachments",
         "custom_content_properties": "api/v2/custom-content/{id}/properties",
-        "custom_content_property_by_key": "api/v2/custom-content/{id}/properties/{key}",
         # Page children (spec path, distinct from direct-children)
         "page_children": "api/v2/pages/{id}/children",
         # App (Forge) property endpoints

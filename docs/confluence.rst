@@ -715,6 +715,11 @@ attachments, comments, custom content, folders, whiteboards, databases, and
 embeds. ``content_type`` selects the documented V2 resource name; pagination is
 handled automatically when listing properties.
 
+The page and custom content helpers that accept a property key look up the
+exact key before updating or deleting its property. Numeric keys are still
+keys, not IDs. A missing key raises ``ValueError`` without sending a write.
+If you already have the property ID, use the ID-based methods below.
+
 .. code-block:: python
 
     properties = confluence.get_v2_content_properties("page", page_id)

@@ -1135,15 +1135,12 @@ class ConfluenceCloud(
             The page property object
 
         Raises:
-            HTTPError: If the API call fails or the property doesn't exist
+            HTTPError: If the API call fails
+            ValueError: If no V2 property matches the key
         """
-        endpoint = self.get_endpoint("page_property_by_key", id=page_id, key=property_key)
-
-        try:
-            return self.get(endpoint)
-        except Exception as e:
-            log.error(f"Failed to retrieve property {property_key} for page {page_id}: {e}")
-            raise
+        if self.api_version == 1:
+            return self.get(self.get_endpoint("page_property_by_key", id=page_id, key=property_key))
+        return self._get_v2_property_by_key("page", page_id, property_key)
 
     def create_page_property(self, page_id: str, property_key: str, property_value: Any) -> Dict[str, Any]:
         """
@@ -1196,15 +1193,10 @@ class ConfluenceCloud(
             HTTPError: If the API call fails
             ValueError: If the property doesn't exist
         """
-        endpoint = self.get_endpoint("page_property_by_key", id=page_id, key=property_key)
-
-        # Get current version if not provided
-        if version is None:
-            try:
-                current_property = self.get_page_property_by_key(page_id, property_key)
-                version = current_property.get("version", {}).get("number", 1)
-            except Exception as e:
-                raise ValueError(f"Property {property_key} doesn't exist for page {page_id}") from e
+        if self.api_version == 2 or version is None:
+            current_property = self.get_page_property_by_key(page_id, property_key)
+            if version is None:
+                version = current_property["version"]["number"]
 
         data = {
             "key": property_key,
@@ -1212,11 +1204,9 @@ class ConfluenceCloud(
             "version": {"number": version + 1, "message": "Updated via Python API"},
         }
 
-        try:
-            return self.put(endpoint, data=data)
-        except Exception as e:
-            log.error(f"Failed to update property {property_key} for page {page_id}: {e}")
-            raise
+        if self.api_version == 1:
+            return self.put(self.get_endpoint("page_property_by_key", id=page_id, key=property_key), data=data)
+        return self.update_v2_content_property("page", page_id, current_property["id"], data)
 
     def delete_page_property(self, page_id: str, property_key: str) -> bool:
         """
@@ -1227,19 +1217,20 @@ class ConfluenceCloud(
             property_key: The key of the property to delete
 
         Returns:
-            True if the property was successfully deleted, False otherwise
+            True if the property was successfully deleted.
 
         Raises:
             HTTPError: If the API call fails
+            ValueError: If no V2 property matches the key
         """
-        endpoint = self.get_endpoint("page_property_by_key", id=page_id, key=property_key)
-
-        try:
-            self.delete(endpoint)
-            return True
-        except Exception as e:
-            log.error(f"Failed to delete property {property_key} for page {page_id}: {e}")
-            raise
+        if self.api_version == 1:
+            response = self.delete(self.get_endpoint("page_property_by_key", id=page_id, key=property_key))
+        else:
+            prop = self.get_page_property_by_key(page_id, property_key)
+            response = self.delete_v2_content_property("page", page_id, prop["id"])
+        if self.advanced_mode:
+            self.raise_for_status(response)
+        return True
 
     # --------------------------------------------------
     # Label Methods (Phase 3)
@@ -2481,19 +2472,14 @@ class ConfluenceCloud(
         Raises:
             HTTPError: If the API call fails
         """
-        endpoint = self.get_endpoint("custom_content_property_by_key", id=custom_content_id, key=key)
-
+        prop = self.get_custom_content_property_by_key(custom_content_id, key)
         data = {
             "key": key,
             "value": value,
             "version": {"number": version_number, "message": version_message},
         }
 
-        try:
-            return self.put(endpoint, data=data)
-        except Exception as e:
-            log.error(f"Failed to update property {key} for custom content {custom_content_id}: {e}")
-            raise
+        return self.update_v2_content_property("custom_content", custom_content_id, prop["id"], data)
 
     def delete_custom_content_property(self, custom_content_id: str, key: str) -> bool:
         """
@@ -2504,19 +2490,17 @@ class ConfluenceCloud(
             key: The key of the property to delete
 
         Returns:
-            True if the property was successfully deleted, False otherwise
+            True if the property was successfully deleted.
 
         Raises:
             HTTPError: If the API call fails
+            ValueError: If no property matches the key
         """
-        endpoint = self.get_endpoint("custom_content_property_by_key", id=custom_content_id, key=key)
-
-        try:
-            self.delete(endpoint)
-            return True
-        except Exception as e:
-            log.error(f"Failed to delete property {key} for custom content {custom_content_id}: {e}")
-            raise
+        prop = self.get_custom_content_property_by_key(custom_content_id, key)
+        response = self.delete_v2_content_property("custom_content", custom_content_id, prop["id"])
+        if self.advanced_mode:
+            self.raise_for_status(response)
+        return True
 
     def update_custom_content(
         self,
@@ -2549,7 +2533,7 @@ class ConfluenceCloud(
 
     def get_custom_content_property_by_key(self, custom_content_id: str, property_key: str):
         """Return a custom-content property by key."""
-        return self.get(self.get_endpoint("custom_content_property_by_key", id=custom_content_id, key=property_key))
+        return self._get_v2_property_by_key("custom_content", custom_content_id, property_key)
 
     def delete_custom_content(self, custom_content_id: str):
         """Delete a custom-content item."""
