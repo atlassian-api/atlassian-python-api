@@ -613,6 +613,102 @@ class TestConfluenceV2(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.confluence_v2.update_page(page_id="123", status="invalid")
 
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.post")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.put")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
+    def test_update_or_create_updates_direct_child(self, mock_get, mock_put, mock_post):
+        mock_get.side_effect = [
+            {"id": "10", "spaceId": "1"},
+            {"results": [{"id": "20", "title": "Report", "parentId": "10"}]},
+            {"id": "20", "status": "current", "title": "Report", "version": {"number": 3}},
+        ]
+
+        response = self.confluence_v2.update_or_create(10, "Report", "<p>New</p>")
+
+        self.assertEqual(
+            mock_get.call_args_list[:2],
+            [
+                call("api/v2/pages/10", params={}),
+                call(
+                    "api/v2/pages",
+                    trailing=None,
+                    params={"limit": 25, "space-id": "1", "title": "Report", "status": "current"},
+                    data=None,
+                    flags=None,
+                    absolute=False,
+                ),
+            ],
+        )
+        mock_put.assert_called_once_with(
+            "api/v2/pages/20",
+            data={
+                "id": "20",
+                "status": "current",
+                "title": "Report",
+                "version": {"number": 4, "message": "Updated via Python API"},
+                "body": {"storage": {"value": "<p>New</p>", "representation": "storage"}},
+            },
+        )
+        mock_post.assert_not_called()
+        self.assertEqual(response, mock_put.return_value)
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.post")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.put")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
+    def test_update_or_create_does_not_touch_page_under_other_parent(self, mock_get, mock_put, mock_post):
+        mock_get.side_effect = [
+            {"id": "10", "spaceId": "1"},
+            {"results": [{"id": "20", "title": "Report", "parentId": "99"}]},
+        ]
+
+        response = self.confluence_v2.update_or_create("10", "Report", "<p>New</p>")
+
+        mock_put.assert_not_called()
+        mock_post.assert_called_once_with(
+            "api/v2/pages",
+            data={
+                "spaceId": "1",
+                "status": "current",
+                "title": "Report",
+                "body": {"storage": {"value": "<p>New</p>", "representation": "storage"}},
+                "parentId": "10",
+            },
+        )
+        self.assertEqual(response, mock_post.return_value)
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.create_page")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.update_page")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get_pages")
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get_space_by_key")
+    def test_update_or_create_with_space_key(self, mock_get_space, mock_get_pages, mock_update, mock_create):
+        mock_get_space.return_value = {"id": "1", "key": "TEAM"}
+        wiki = {"body_format": "wiki", "representation": "wiki"}
+
+        mock_get_pages.return_value = [{"id": "20", "title": "Report", "parentId": "99"}]
+        response = self.confluence_v2.update_or_create(title="Report", body="h1. New", space="TEAM", **wiki)
+        mock_update.assert_called_once_with("20", title="Report", body="h1. New", **wiki)
+        mock_create.assert_not_called()
+        self.assertEqual(response, mock_update.return_value)
+
+        mock_get_pages.return_value = []
+        response = self.confluence_v2.update_or_create(title="Report", body="h1. New", space="TEAM", **wiki)
+        mock_update.assert_called_once()
+        mock_create.assert_called_once_with(space_id="1", title="Report", body="h1. New", parent_id=None, **wiki)
+        self.assertEqual(response, mock_create.return_value)
+
+        mock_get_space.assert_called_with("TEAM")
+        mock_get_pages.assert_called_with(space_id="1", title="Report")
+
+    @patch("atlassian.confluence.cloud.ConfluenceCloud.get")
+    def test_update_or_create_requires_title_body_and_location(self, mock_get):
+        with self.assertRaisesRegex(ValueError, "title and body are required"):
+            self.confluence_v2.update_or_create("10", body="<p>New</p>")
+        with self.assertRaisesRegex(ValueError, "title and body are required"):
+            self.confluence_v2.update_or_create("10", "Report")
+        with self.assertRaisesRegex(ValueError, "space is required"):
+            self.confluence_v2.update_or_create(title="Report", body="<p>New</p>")
+        mock_get.assert_not_called()
+
     @patch("atlassian.confluence.cloud.ConfluenceCloud.delete")
     def test_delete_page(self, mock_delete):
         # Setup the mock
