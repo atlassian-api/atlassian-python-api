@@ -304,6 +304,11 @@ Page actions
 
     # Read omitted content from the draft, not the published post.
     cloud.update_blog_post(blogpost_id, title="Draft title", status="draft")
+    # Cloud V2: update the page with this title, or create it. With parent_id only a direct
+    # child of that page is updated. Pass a space key for a page without a given parent.
+    cloud.update_or_create(parent_id, title, body)
+    cloud.update_or_create(title=title, body=body, space='SPACEKEY')
+
 
     # Server/Data Center: retain template macros and replace explicit placeholders.
     # The template is read with get_content_template(), which is deprecated on

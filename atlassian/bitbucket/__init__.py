@@ -3306,8 +3306,9 @@ class Bitbucket(BitbucketBase):
         return f"{self._url_commit(project_key, repository_slug, commit_id)}/pull-requests"
 
     def get_pull_requests_contain_commit(self, project_key, repository_slug, commit):
+        """Return all pull requests containing the commit, in server order."""
         url = self._url_commit_pull_requests(project_key, repository_slug, commit)
-        return (self.get(url) or {}).get("values")
+        return list(self._get_paged(url))
 
     def _url_commit_comments(self, project_key, repository_slug, commit_id):
         return f"{self._url_commit(project_key, repository_slug, commit_id)}/comments"

@@ -122,8 +122,10 @@ Release report from two refs (Server/Data Center)
 
 To report merged pull requests between two release tags or commit hashes, first
 iterate ``get_changelog()`` and then resolve the pull requests associated with
-each returned commit. A pull request can be associated with multiple commits,
-so retain the results by pull request ID to avoid duplicates.
+each returned commit. ``get_pull_requests_contain_commit()`` follows all
+pages and returns a list in server order. A pull request can be associated
+with multiple commits, so retain the results by pull request ID to avoid
+duplicates.
 
 .. code-block:: python
 

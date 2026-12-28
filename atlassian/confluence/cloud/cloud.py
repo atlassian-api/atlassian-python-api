@@ -629,6 +629,72 @@ class ConfluenceCloud(
 
         return self.put(endpoint, data=data)
 
+    def update_or_create(
+        self,
+        parent_id: Optional[str] = None,
+        title: Optional[str] = None,
+        body: Optional[str] = None,
+        body_format: str = "storage",
+        representation: Optional[str] = None,
+        space: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """
+        Updates the page with the given title, or creates it if it does not exist.
+
+        API Version: 2 (Cloud only)
+
+        Compatibility: This method is equivalent to update_or_create in v1, but takes
+        ``body_format`` and does not support ``minor_edit``, ``version_comment``,
+        ``editor`` or ``full_width``.
+
+        Args:
+            parent_id: (optional) The ID of the parent page. Only a direct child of this
+                       page is updated; a page with the same title elsewhere in the space
+                       is not updated or moved.
+            title: The title of the page
+            body: The content of the page. An empty string creates an empty page, but
+                  leaves the content of an existing page as it is, see ``update_page``.
+            body_format: (optional) The format of the body. Default is 'storage'.
+                         Valid values: 'storage', 'atlas_doc_format', 'wiki'
+            representation: (optional) The content representation - used only for wiki format.
+                           Valid value: 'wiki'
+            space: (optional) The key of the space. Required when ``parent_id`` is omitted or
+                   is not a page, for example a folder. Defaults to the space of the parent page.
+
+        Returns:
+            The updated or created page object in v2 API format
+
+        Raises:
+            HTTPError: If the API call fails
+            ValueError: If invalid parameters are provided
+        """
+        if not title or body is None:
+            raise ValueError("title and body are required")
+
+        if space:
+            space_id = self.get_space_by_key(space)["id"]
+        elif parent_id:
+            space_id = self.get_page_by_id(parent_id, get_body=False)["spaceId"]
+        else:
+            raise ValueError("space is required when parent_id is omitted")
+
+        pages: Any = self.get_pages(space_id=space_id, title=title)
+        if parent_id:
+            pages = [page for page in pages if str(page.get("parentId")) == str(parent_id)]
+
+        if pages:
+            return self.update_page(
+                pages[0]["id"], title=title, body=body, body_format=body_format, representation=representation
+            )
+        return self.create_page(
+            space_id=space_id,
+            title=title,
+            body=body,
+            parent_id=parent_id,
+            body_format=body_format,
+            representation=representation,
+        )
+
     def delete_page(self, page_id: str, *, purge: bool = False) -> bool:
         """
         Move a page to the trash, or permanently delete an already-trashed page.
