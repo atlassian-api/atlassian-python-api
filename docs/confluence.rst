@@ -297,6 +297,11 @@ Page actions
     cloud.update_page(page_id, body=body)
     cloud.update_page(page_id, title=title, body=body, status='current', version=current_version)
 
+    # Cloud V2: update the page with this title, or create it. With parent_id only a direct
+    # child of that page is updated. Pass a space key for a page without a given parent.
+    cloud.update_or_create(parent_id, title, body)
+    cloud.update_or_create(title=title, body=body, space='SPACEKEY')
+
     # Server/Data Center: retain template macros and replace explicit placeholders.
     # The template is read with get_content_template(), which is deprecated on
     # Server/Data Center (see "Template actions" below).
