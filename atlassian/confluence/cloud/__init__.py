@@ -5,6 +5,7 @@ import re
 import time
 import warnings
 from urllib.parse import quote
+from .attachments import AttachmentUploads
 from .base import ConfluenceCloudBase
 from requests import HTTPError
 from atlassian import utils
@@ -19,7 +20,7 @@ from .cloud import ConfluenceCloud  # noqa: F401
 log = logging.getLogger(__name__)
 
 
-class Cloud(ConfluenceCloudBase):
+class Cloud(AttachmentUploads, ConfluenceCloudBase):
     """
     Confluence Cloud REST API wrapper
     """
