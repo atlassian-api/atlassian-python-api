@@ -1,6 +1,5 @@
 # coding=utf-8
 import logging
-import re
 
 from requests import HTTPError
 
@@ -134,12 +133,14 @@ class Xray(AtlassianRestAPI):
         """
         Retrieve test runs of a test filtered by tests environments.
         :param test_key: Test key (eg. 'TEST-001').
-        :param test_environments: Test execution environments separated by ','.
+        :param test_environments: Test execution environments, as a list of names or as one string
+            separated by ','. In a string, a comma that belongs to a name has to be escaped with a backslash.
         :return: Returns the exported test runs.
         """
-        env = f"?testEnvironments={','.join([re.escape(env) for env in test_environments])}"
-        url = self.resource_url(f"test/{test_key}/testruns{env}")
-        return self.get(url)
+        if not isinstance(test_environments, str):
+            test_environments = ",".join(env.replace(",", "\\,") for env in test_environments)
+        url = self.resource_url(f"test/{test_key}/testruns")
+        return self.get(url, params={"testEnvironments": test_environments})
 
     def get_test_preconditions(self, test_key):
         """

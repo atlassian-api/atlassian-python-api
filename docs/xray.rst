@@ -41,6 +41,7 @@ Manage Test
 
     # Retrieve test runs of a test filtered by tests environments
     xray.get_test_runs_with_environment('TEST-001', 'Android,iOS')
+    xray.get_test_runs_with_environment('TEST-001', ['Android', 'Windows 10'])
 
     # Retrieve pre-conditions of a test
     xray.get_test_preconditions('TEST-001')

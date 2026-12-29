@@ -5,6 +5,9 @@ Test cases for Xray API client.
 
 import unittest
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from requests import Response
 
 from atlassian.xray import Xray
 
@@ -198,12 +201,30 @@ class TestXrayTestsAPI(unittest.TestCase):
         """Test get_test_runs_with_environment method."""
         mock_get.return_value = [{"id": 1, "issueKey": "TEST-001"}]
         result = self.xray.get_test_runs_with_environment("TEST-001", ["chrome", "firefox"])
-        mock_get.assert_called_once()
-        call_args = mock_get.call_args
-        # The URL should contain the encoded environments
-        url = call_args[0][0]
-        self.assertIn("testEnvironments", url)
+        mock_get.assert_called_once_with(
+            "rest/raven/1.0/api/test/TEST-001/testruns", params={"testEnvironments": "chrome,firefox"}
+        )
         self.assertEqual(len(result), 1)
+
+    def test_get_test_runs_with_environment_query(self):
+        """The environment names reach Xray unchanged, with only a comma in a name escaped."""
+        cases = [
+            ("Android,iOS", "Android,iOS"),
+            (["Windows 10", "macOS-14.1"], "Windows 10,macOS-14.1"),
+            (["R&D #1", "C++"], "R&D #1,C++"),
+            (["Chrome, beta", "iOS"], "Chrome\\, beta,iOS"),
+        ]
+        for test_environments, expected in cases:
+            with self.subTest(test_environments=test_environments):
+                response = Response()
+                response.status_code = 200
+                response._content = b"[]"
+                with patch.object(self.xray._session, "request", return_value=response) as request:
+                    self.xray.get_test_runs_with_environment("TEST-001", test_environments)
+                url = urlsplit(request.call_args[1]["url"])
+                self.assertEqual(url.path, "/rest/raven/1.0/api/test/TEST-001/testruns")
+                self.assertEqual(url.fragment, "")
+                self.assertEqual(parse_qs(url.query), {"testEnvironments": [expected]})
 
     @patch.object(Xray, "get")
     def test_get_test_preconditions(self, mock_get):
