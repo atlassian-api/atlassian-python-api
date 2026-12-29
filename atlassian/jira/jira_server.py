@@ -5157,7 +5157,7 @@ api-group-workflows/#api-rest-api-2-workflow-search-get)
             "X-Atlassian-Token": "no-check",
             "Content-Type": "application/vnd.atl.plugins+json",
         }
-        url = f"rest/plugins/1.0/{plugin_key}/license"
+        url = f"rest/plugins/1.0/{plugin_key}-key/license"
         data = {"rawLicense": raw_license}
         return self.put(url, data=data, headers=app_headers)
 
