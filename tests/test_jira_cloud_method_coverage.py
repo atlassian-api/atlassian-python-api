@@ -33,7 +33,7 @@ class RecordingClient:
 
 class TestJiraCloudMethodCoverage(TestCase):
     METHOD_GROUPS = (
-        (JiraCloudCoreMethods, 619, "rest/api/3/"),
+        (JiraCloudCoreMethods, 619, "rest/"),
         (JiraSoftwareMethods, 105, "rest/"),
         (JiraServiceManagementMethods, 75, "rest/servicedeskapi/"),
     )
@@ -59,8 +59,50 @@ class TestJiraCloudMethodCoverage(TestCase):
 
                 self.assertEqual(result["method"], client.calls[0][0])
                 self.assertTrue(client.calls[0][1].startswith(prefix))
+                self.assertNotIn("/rest/", client.calls[0][1])
                 self.assertNotIn("{", client.calls[0][1])
                 self.assertEqual(client.calls[0][2]["data"], None)
+
+    def test_core_methods_outside_the_platform_api_use_their_own_root(self):
+        connect = "rest/atlassian-connect/1"
+        properties = "rest/forge/1/app/properties"
+        expected = {
+            "addon_properties_resource_get_addon_properties_get": ("get", f"{connect}/addons/value/properties"),
+            "addon_properties_resource_delete_addon_property_delete": (
+                "delete",
+                f"{connect}/addons/value/properties/value",
+            ),
+            "addon_properties_resource_get_addon_property_get": ("get", f"{connect}/addons/value/properties/value"),
+            "addon_properties_resource_put_addon_property_put": ("put", f"{connect}/addons/value/properties/value"),
+            "dynamic_modules_resource_remove_modules_delete": ("delete", f"{connect}/app/module/dynamic"),
+            "dynamic_modules_resource_get_modules_get": ("get", f"{connect}/app/module/dynamic"),
+            "dynamic_modules_resource_register_modules_post": ("post", f"{connect}/app/module/dynamic"),
+            "app_issue_field_value_update_resource_update_issue_fields_put": ("put", f"{connect}/migration/field"),
+            "migration_resource_update_entity_properties_value_put": ("put", f"{connect}/migration/properties/value"),
+            "migration_resource_workflow_rule_search_post": ("post", f"{connect}/migration/workflow/rule/search"),
+            "connect_to_forge_migration_fetch_task_resource_fetch_migration_task_get": (
+                "get",
+                f"{connect}/migration/value/value/task",
+            ),
+            "connect_to_forge_migration_task_submission_resource_submit_task_post": (
+                "post",
+                f"{connect}/migration/value/value/task",
+            ),
+            "service_registry_resource_services_get": ("get", f"{connect}/service-registry"),
+            "get_forge_app_property_keys": ("get", properties),
+            "delete_forge_app_property": ("delete", f"{properties}/value"),
+            "get_forge_app_property": ("get", f"{properties}/value"),
+            "put_forge_app_property": ("put", f"{properties}/value"),
+            "get_worklogs_by_issue_id_and_worklog_id": ("post", "rest/internal/api/latest/worklog/bulk"),
+        }
+        actual = {}
+        for name, method in inspect.getmembers(JiraCloudCoreMethods, inspect.isfunction):
+            client = RecordingClient()
+            method(client, *self._required_arguments(method))
+            if not client.calls[0][1].startswith("rest/api/3/"):
+                actual[name] = client.calls[0][:2]
+
+        self.assertEqual(actual, expected)
 
     def test_every_cloud_method_has_a_complete_docstring(self):
         for method_group, _, _ in self.METHOD_GROUPS:

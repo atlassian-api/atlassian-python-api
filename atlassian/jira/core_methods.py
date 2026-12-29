@@ -11412,9 +11412,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            f"rest/atlassian-connect/1/addons/{addon_key}/properties", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url(f"addons/{addon_key}/properties", api_root="rest/atlassian-connect", api_version=1)
         params = None
         return self.get(url, params=params, data=data, **request_kwargs)
 
@@ -11433,9 +11431,9 @@ class JiraCloudCoreMethods:
             Decoded Jira REST response.
         """
         url = self.resource_url(
-            f"rest/atlassian-connect/1/addons/{addon_key}/properties/{property_key}",
-            api_root="rest/api",
-            api_version=self.api_version,
+            f"addons/{addon_key}/properties/{property_key}",
+            api_root="rest/atlassian-connect",
+            api_version=1,
         )
         params = None
         return self.delete(url, params=params, data=data, **request_kwargs)
@@ -11453,9 +11451,9 @@ class JiraCloudCoreMethods:
             Decoded Jira REST response.
         """
         url = self.resource_url(
-            f"rest/atlassian-connect/1/addons/{addon_key}/properties/{property_key}",
-            api_root="rest/api",
-            api_version=self.api_version,
+            f"addons/{addon_key}/properties/{property_key}",
+            api_root="rest/atlassian-connect",
+            api_version=1,
         )
         params = None
         return self.get(url, params=params, data=data, **request_kwargs)
@@ -11473,9 +11471,9 @@ class JiraCloudCoreMethods:
             Decoded Jira REST response.
         """
         url = self.resource_url(
-            f"rest/atlassian-connect/1/addons/{addon_key}/properties/{property_key}",
-            api_root="rest/api",
-            api_version=self.api_version,
+            f"addons/{addon_key}/properties/{property_key}",
+            api_root="rest/atlassian-connect",
+            api_version=1,
         )
         params = None
         return self.put(url, params=params, data=data, **request_kwargs)
@@ -11491,9 +11489,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            "rest/atlassian-connect/1/app/module/dynamic", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url("app/module/dynamic", api_root="rest/atlassian-connect", api_version=1)
         params = {"moduleKey": module_key}
         params = {key: value for key, value in params.items() if value is not None} or None
         return self.delete(url, params=params, data=data, **request_kwargs)
@@ -11508,9 +11504,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            "rest/atlassian-connect/1/app/module/dynamic", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url("app/module/dynamic", api_root="rest/atlassian-connect", api_version=1)
         params = None
         return self.get(url, params=params, data=data, **request_kwargs)
 
@@ -11524,9 +11518,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            "rest/atlassian-connect/1/app/module/dynamic", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url("app/module/dynamic", api_root="rest/atlassian-connect", api_version=1)
         params = None
         return self.post(url, params=params, data=data, **request_kwargs)
 
@@ -11540,9 +11532,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            "rest/atlassian-connect/1/migration/field", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url("migration/field", api_root="rest/atlassian-connect", api_version=1)
         params = None
         return self.put(url, params=params, data=data, **request_kwargs)
 
@@ -11558,9 +11548,9 @@ class JiraCloudCoreMethods:
             Decoded Jira REST response.
         """
         url = self.resource_url(
-            f"rest/atlassian-connect/1/migration/properties/{entity_type}",
-            api_root="rest/api",
-            api_version=self.api_version,
+            f"migration/properties/{entity_type}",
+            api_root="rest/atlassian-connect",
+            api_version=1,
         )
         params = None
         return self.put(url, params=params, data=data, **request_kwargs)
@@ -11576,9 +11566,9 @@ class JiraCloudCoreMethods:
             Decoded Jira REST response.
         """
         url = self.resource_url(
-            "rest/atlassian-connect/1/migration/workflow/rule/search",
-            api_root="rest/api",
-            api_version=self.api_version,
+            "migration/workflow/rule/search",
+            api_root="rest/atlassian-connect",
+            api_version=1,
         )
         params = None
         return self.post(url, params=params, data=data, **request_kwargs)
@@ -11598,9 +11588,9 @@ class JiraCloudCoreMethods:
             Decoded Jira REST response.
         """
         url = self.resource_url(
-            f"rest/atlassian-connect/1/migration/{connect_key}/{jira_issue_fields_key}/task",
-            api_root="rest/api",
-            api_version=self.api_version,
+            f"migration/{connect_key}/{jira_issue_fields_key}/task",
+            api_root="rest/atlassian-connect",
+            api_version=1,
         )
         params = None
         return self.get(url, params=params, data=data, **request_kwargs)
@@ -11621,9 +11611,9 @@ class JiraCloudCoreMethods:
             Decoded Jira REST response.
         """
         url = self.resource_url(
-            f"rest/atlassian-connect/1/migration/{connect_key}/{jira_issue_fields_key}/task",
-            api_root="rest/api",
-            api_version=self.api_version,
+            f"migration/{connect_key}/{jira_issue_fields_key}/task",
+            api_root="rest/atlassian-connect",
+            api_version=1,
         )
         params = {"retriggerCompletedMigration": retrigger_completed_migration}
         params = {key: value for key, value in params.items() if value is not None} or None
@@ -11640,9 +11630,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            "rest/atlassian-connect/1/service-registry", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url("service-registry", api_root="rest/atlassian-connect", api_version=1)
         params = {"serviceIds": service_ids}
         params = {key: value for key, value in params.items() if value is not None} or None
         return self.get(url, params=params, data=data, **request_kwargs)
@@ -11657,7 +11645,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url("rest/forge/1/app/properties", api_root="rest/api", api_version=self.api_version)
+        url = self.resource_url("app/properties", api_root="rest/forge", api_version=1)
         params = None
         return self.get(url, params=params, data=data, **request_kwargs)
 
@@ -11672,9 +11660,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            f"rest/forge/1/app/properties/{property_key}", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url(f"app/properties/{property_key}", api_root="rest/forge", api_version=1)
         params = None
         return self.delete(url, params=params, data=data, **request_kwargs)
 
@@ -11689,9 +11675,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            f"rest/forge/1/app/properties/{property_key}", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url(f"app/properties/{property_key}", api_root="rest/forge", api_version=1)
         params = None
         return self.get(url, params=params, data=data, **request_kwargs)
 
@@ -11706,9 +11690,7 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            f"rest/forge/1/app/properties/{property_key}", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url(f"app/properties/{property_key}", api_root="rest/forge", api_version=1)
         params = None
         return self.put(url, params=params, data=data, **request_kwargs)
 
@@ -11722,8 +11704,6 @@ class JiraCloudCoreMethods:
         Returns:
             Decoded Jira REST response.
         """
-        url = self.resource_url(
-            "rest/internal/api/latest/worklog/bulk", api_root="rest/api", api_version=self.api_version
-        )
+        url = self.resource_url("worklog/bulk", api_root="rest/internal/api", api_version="latest")
         params = None
         return self.post(url, params=params, data=data, **request_kwargs)
