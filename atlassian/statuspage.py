@@ -9,14 +9,14 @@ from .rest_client import AtlassianRestAPI
 log = logging.getLogger(__name__)
 
 
-class Branding(Enum):
+class Branding(str, Enum):
     """The main template your statuspage will use"""
 
     PREMIUM = "premium"
     BASIC = "basic"
 
 
-class SubscriberType(Enum):
+class SubscriberType(str, Enum):
     """The type of subscriber"""
 
     EMAIL = "email"
@@ -26,7 +26,7 @@ class SubscriberType(Enum):
     INTEGRATION_PARTNER = "integration_partner"
 
 
-class SubscriberState(Enum):
+class SubscriberState(str, Enum):
     """The state of the subscriber"""
 
     ACTIVE = "active"
@@ -35,7 +35,7 @@ class SubscriberState(Enum):
     ALL = "all"
 
 
-class SortField(Enum):
+class SortField(str, Enum):
     """The field to sort by
 
     Attributes
@@ -56,14 +56,14 @@ class SortField(Enum):
     RELEVANCE = "relevance"
 
 
-class SortOrder(Enum):
+class SortOrder(str, Enum):
     """The order to sort by"""
 
     ASC = "asc"
     DESC = "desc"
 
 
-class Status(Enum):
+class Status(str, Enum):
     """The status of the incident"""
 
     INVESTIGATING = "investigating"
@@ -76,7 +76,7 @@ class Status(Enum):
     COMPLETED = "completed"
 
 
-class Impact(Enum):
+class Impact(str, Enum):
     """The impact of the incident"""
 
     CRITICAL = "critical"
@@ -86,7 +86,7 @@ class Impact(Enum):
     NONE = "none"
 
 
-class Transform(Enum):
+class Transform(str, Enum):
     """The transform to apply to the metric"""
 
     AVERAGE = "average"
@@ -96,7 +96,7 @@ class Transform(Enum):
     SUM = "sum"
 
 
-class MetricProviderType(Enum):
+class MetricProviderType(str, Enum):
     """The type of metric provider"""
 
     PINGDOM = "Pingdom"

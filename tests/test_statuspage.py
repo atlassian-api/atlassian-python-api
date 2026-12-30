@@ -3,8 +3,11 @@
 Test cases for Statuspage API client.
 """
 
+import json
 import unittest
 from unittest.mock import patch
+
+from requests import Response
 
 from atlassian.statuspage import (
     StatusPage,
@@ -111,6 +114,54 @@ class TestStatusPageEnums(unittest.TestCase):
         self.assertEqual(MetricProviderType.LIBRATO.value, "Librato")
         self.assertEqual(MetricProviderType.DATADOG.value, "Datadog")
         self.assertEqual(MetricProviderType.SELF.value, "Self")
+
+
+class TestStatusPageEnumRequests(unittest.TestCase):
+    """Test cases for enum values in the requests that are sent."""
+
+    def setUp(self):
+        """Set up a client whose session records the request instead of sending it."""
+        self.statuspage = StatusPage(url="https://api.statuspage.io", token="test-token")
+        response = Response()
+        response.status_code = 200
+        response._content = b"{}"
+        patcher = patch.object(self.statuspage._session, "request", return_value=response)
+        self.request = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_enums_in_the_query(self):
+        """Test that the query contains the enum values."""
+        search_by = {
+            "subscriber_type": SubscriberType.EMAIL,
+            "subscriber_state": SubscriberState.ALL,
+            "sort_field": SortField.CREATED_AT,
+        }
+        self.statuspage.page_get_subscribers("page123", search_by=search_by, sort_direction=SortOrder.DESC)
+        url = self.request.call_args[1]["url"]
+        self.assertIn("?type=email&state=all&sort_field=created_at&sort_direction=desc&", url)
+
+    def test_enums_and_their_values_send_the_same_request(self):
+        """Test that callers who already pass the value or a string are not affected."""
+        urls = []
+        for subscriber_type, subscriber_state in (
+            (SubscriberType.EMAIL, SubscriberState.ALL),
+            (SubscriberType.EMAIL.value, SubscriberState.ALL.value),
+            ("email", "all"),
+        ):
+            self.statuspage.page_count_subscribers_by_type("page123", subscriber_type, subscriber_state)
+            urls.append(self.request.call_args[1]["url"])
+        self.assertTrue(urls[0].endswith("?type=email&state=all"))
+        self.assertEqual(len(set(urls)), 1)
+
+    def test_enum_in_the_body(self):
+        """Test that the body contains the enum value."""
+        self.statuspage.page_unsubscribe_subscribers("page123", ["sub1"], SubscriberType.EMAIL)
+        self.assertEqual(json.loads(self.request.call_args[1]["data"])["type"], "email")
+
+    def test_enum_inside_a_dict_in_the_body(self):
+        """Test that the body contains the enum value when it is nested."""
+        self.statuspage.page_create_metric_provider("page123", {"type": MetricProviderType.DATADOG})
+        self.assertEqual(json.loads(self.request.call_args[1]["data"]), {"metrics_provider": {"type": "Datadog"}})
 
 
 class TestStatusPagePages(unittest.TestCase):
