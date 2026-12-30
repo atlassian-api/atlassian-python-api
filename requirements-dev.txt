@@ -5,7 +5,7 @@ pytest-cov
 flake8
 flake8-no-fstring
 black
-tox
+tox>=4
 coverage
 codecov
 # used for example confluence attach file
