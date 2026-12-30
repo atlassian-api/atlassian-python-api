@@ -169,7 +169,8 @@ class AttachmentOperations(AttachmentUploads, ConfluenceBase):
         height: Optional[int] = None,
         width: Optional[int] = None,
     ) -> Optional[bytes]:
-        """Return the thumbnail image bytes of an attachment.
+        """
+        Return the thumbnail image bytes of an attachment.
 
         :raises HTTPError: If Confluence answers with an error
         """
