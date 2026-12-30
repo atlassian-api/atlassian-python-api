@@ -289,7 +289,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/organizations/{organization_id}/permissions/{user_id}"
-        return self.patch(url, data={"pages": pages})
+        return self.put(url, data={"pages": pages})
 
     def page_get_embed_config_settings(self, page_id):
         """
@@ -2059,7 +2059,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/incidents/{incident_id}/postmortem"
-        return self.post(url, data={"postmortem": {"body_draft": postmortem}})
+        return self.put(url, data={"postmortem": {"body_draft": postmortem}})
 
     def page_delete_postmortem(self, page_id, incident_id):
         """
@@ -2117,7 +2117,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/incidents/{incident_id}/postmortem/publish"
-        return self.post(url, data={"postmortem": postmortem})
+        return self.put(url, data={"postmortem": postmortem})
 
     def page_revert_postmortem(self, page_id, incident_id):
         """
@@ -2145,7 +2145,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/incidents/{incident_id}/postmortem/revert"
-        return self.post(url)
+        return self.put(url)
 
     def page_create_component(self, page_id, component):
         """
