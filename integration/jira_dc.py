@@ -3,7 +3,7 @@
 import pytest
 from requests import HTTPError
 
-from atlassian import AssetsDataCenter
+from atlassian import AssetsDataCenter, Insight
 
 pytestmark = pytest.mark.integration
 
@@ -86,3 +86,19 @@ def test_append_assets_keeps_existing_equipment(jira, issue, equipment):
     jira.issue_update(issue, fields={}, update={field: [{"set": [{"key": first}]}]})
     jira.issue_update(issue, fields={}, update={field: [{"add": [{"key": second}]}]})
     assert set(jira.issue_field_value(issue, field)) == {f"First ({first})", f"Second ({second})"}
+
+
+@pytest.mark.parametrize(
+    "options, expected",
+    [({"add": True}, ["First", "Second"]), ({}, ["Second"])],
+    ids=["add", "default"],
+)
+def test_update_issue_insight_field_when_already_set(jira, issue, equipment, options, expected):
+    field, (first, second) = equipment
+    names = {"First": f"First ({first})", "Second": f"Second ({second})"}
+    jira.issue_update(issue, fields={}, update={field: [{"set": [{"key": first}]}]})
+    assert jira.issue_field_value(issue, field) == [names["First"]]
+
+    insight = Insight(jira.url, session=jira.session)
+    insight.update_issue_insight_field(issue, field, [second], **options)
+    assert sorted(jira.issue_field_value(issue, field)) == [names[name] for name in expected]
