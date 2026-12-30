@@ -1307,7 +1307,7 @@ class Jira(AtlassianRestAPI):
         data: dict = {"name": name}
         if jql:
             data["jql"] = jql
-        if description:
+        if description is not None:
             data["description"] = description
         if favourite:
             data["favourite"] = favourite
