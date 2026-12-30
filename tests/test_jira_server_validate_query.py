@@ -30,3 +30,13 @@ class TestJiraServerValidateQuery(TestCase):
         for method, args, name in CALLS[:3]:
             with self.subTest(method=method):
                 self.assertNotIn("validateQuery", self._params(method, args))
+
+    def test_edit_filter_sends_an_empty_description(self):
+        with patch.object(self.jira, "put", return_value={}) as put:
+            self.jira.edit_filter(1, "My filter", description="")
+        put.assert_called_once_with("rest/api/2/filter/1", data={"name": "My filter", "description": ""})
+
+    def test_edit_filter_omits_values_that_are_not_given(self):
+        with patch.object(self.jira, "put", return_value={}) as put:
+            self.jira.edit_filter(1, "My filter")
+        put.assert_called_once_with("rest/api/2/filter/1", data={"name": "My filter"})

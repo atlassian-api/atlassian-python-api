@@ -1145,6 +1145,16 @@ class TestConfluenceServer:
         assert confluence_server.get_space_names(limit=2) == ["Engineering", "Operations", "Support"]
         assert mock_get_all_spaces.call_args_list[1].kwargs["start"] == 2
 
+    @patch.object(ConfluenceServer, "get_all_spaces")
+    def test_get_space_names_with_server_page_limit(self, mock_get_all_spaces, confluence_server):
+        mock_get_all_spaces.side_effect = [
+            {"results": [{"name": "Engineering"}, {"name": "Operations"}], "limit": 2},
+            {"results": [{"name": "Support"}], "limit": 2},
+        ]
+
+        assert confluence_server.get_space_names(limit=50) == ["Engineering", "Operations", "Support"]
+        assert mock_get_all_spaces.call_args_list[1].kwargs["start"] == 2
+
     @patch.object(ConfluenceServer, "get")
     def test_get_space(self, mock_get, confluence_server):
         """Test get_space method."""
@@ -1536,6 +1546,20 @@ class TestConfluenceServer:
             "attachments_downloaded": 0,
             "path": "/tmp",
         }
+
+    @patch.object(ConfluenceServer, "get", return_value=b"attachment_content")
+    @patch.object(ConfluenceServer, "get_attachments_from_content")
+    def test_download_attachments_reports_a_missing_directory(
+        self, mock_get_attachments, mock_get, confluence_server, tmp_path
+    ):
+        mock_get_attachments.return_value = {
+            "results": [{"id": "att1", "title": "first.txt", "_links": {"download": "download/first"}}],
+            "totalSize": 1,
+        }
+        missing = str(tmp_path / "missing")
+
+        with pytest.raises(FileNotFoundError, match="missing' does not exist"):
+            confluence_server.download_attachments_from_page("123", path=missing)
 
     @patch.object(ConfluenceServer, "get")
     @patch.object(ConfluenceServer, "get_attachments_from_content")

@@ -1,0 +1,8 @@
+# Pull request checks
+
+- Identify the product, Cloud vs Data Center, API version and supported callers. Check the endpoint against Atlassian's documentation for that deployment.
+- Keep fast unit tests. Run `make test TEST_OPTS="tests/test_jira.py -x"` with the affected files and `make lint`. A mocked request is not evidence that the server accepted or persisted a change.
+- For a Jira DC or Assets change, add a focused case to `integration/jira_dc.py` and run `make test-jira` on a local Docker Engine. For one case use `make test-jira TEST_OPTS="-k worklog -v"`. Each run provisions a fresh licensed Jira Service Management instance and PostgreSQL. Never point these write tests at an existing instance.
+- For Confluence Cloud use `make test-confluence-cloud` against a trusted sandbox as described in [CONTRIBUTING.rst](CONTRIBUTING.rst). For other products, verify the affected operation in the corresponding test system. Never use production, private data or a real token with unreviewed PR code.
+- Run live tests separately from `tests/`: its fixtures replace the HTTP transport. Do not patch the client, replay HTTP responses, or convert setup or permission failures into passes. Seed synthetic records, change them through the public client and verify the result with a fresh read. Check omissions, clearing values, paging and error paths when relevant.
+- In the PR record the revisions, product/version, commands, observed before/after behavior, cleanup and gaps. If a sandbox was unavailable, say **not tested** for that product. Do not include licenses, tokens, cookies, database dumps or raw server logs.

@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: jira
+      POSTGRES_USER: jira
+      POSTGRES_PASSWORD: ${JIRA_DB_PASSWORD:?Run make test-jira}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "jira", "-d", "jira"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  jira:
+    image: atlassian/jira-servicemanagement:10.3.28
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1::8080"
+    environment:
+      ATL_JDBC_URL: jdbc:postgresql://db:5432/jira
+      ATL_JDBC_USER: jira
+      ATL_JDBC_PASSWORD: ${JIRA_DB_PASSWORD:?Run make test-jira}
+      ATL_DB_DRIVER: org.postgresql.Driver
+      ATL_DB_TYPE: postgres72
+      JVM_MINIMUM_MEMORY: 768m
+      JVM_MAXIMUM_MEMORY: 2048m
+      JVM_SUPPORT_RECOMMENDED_ARGS: >-
+        -Datlassian.mail.senddisabled=true -Datlassian.mail.fetchdisabled=true
+        -Datlassian.mail.popdisabled=true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/status | grep -Eq 'FIRST_RUN|RUNNING'"]
+      interval: 5s
+      timeout: 10s
+      retries: 90

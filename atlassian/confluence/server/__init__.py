@@ -900,9 +900,10 @@ class Server(ConfluenceServerBase):
         restrictions_in_page = self.get_all_restrictions_from_page_json_rpc(page_id=page_id)
         try:
             if len(restrictions_in_page) > 0:
+                users = []
                 for restriction_type_in_page in restrictions_in_page:
                     if dict(restriction_type_in_page).get("type") == restriction_type:
-                        users = dict(restriction_type_in_page).get("contentPermissions")
+                        users = dict(restriction_type_in_page).get("contentPermissions") or []
                 return users
             else:
                 raise JsonRPCRestrictionsError(
@@ -965,11 +966,13 @@ class Server(ConfluenceServerBase):
                         current_user_content_edit = self.create_restricts_from_from_user(
                             user_name=user_name, restriction_type=restriction_type
                         )
-                        users_content_view.append(current_user_content_view)
                         users_content_edit.append(current_user_content_edit)
-                        self.update_restrictions_for_page_json_rpc(
-                            page_id=page_id, permission_type="View", content_permissions=users_content_view
-                        )
+                        # Without View restrictions everybody can view the page, so do not add the first one here.
+                        if users_content_view and not user_find_view_bool:
+                            users_content_view.append(current_user_content_view)
+                            self.update_restrictions_for_page_json_rpc(
+                                page_id=page_id, permission_type="View", content_permissions=users_content_view
+                            )
                         self.update_restrictions_for_page_json_rpc(
                             page_id=page_id, permission_type=restriction_type, content_permissions=users_content_edit
                         )
@@ -988,7 +991,6 @@ class Server(ConfluenceServerBase):
 
     def remove_user_from_restricted_page(self, user_name: str, page_id: str):
         page_name = self.get_page_by_id(page_id=page_id).get("title")
-        user_find_bool = False
         users_content_view: list = self.get_users_from_restricts_in_page_by_type(
             page_id=page_id, restriction_type="View"
         )
@@ -997,22 +999,27 @@ class Server(ConfluenceServerBase):
         )
         current_user_content_view = self.create_restricts_from_from_user(user_name=user_name, restriction_type="View")
         current_user_content_edit = self.create_restricts_from_from_user(user_name=user_name, restriction_type="Edit")
-        for user_index, user_value in enumerate(users_content_view):
-            if dict(user_value).get("userName") == current_user_content_view.get("userName"):
-                user_find_bool = True
-                users_content_view.pop(user_index)
-        for user_index, user_value in enumerate(users_content_edit):
-            if dict(user_value).get("userName") == current_user_content_edit.get("userName"):
-                user_find_bool = True
-                users_content_edit.pop(user_index)
+        remaining_view = [
+            user
+            for user in users_content_view
+            if dict(user).get("userName") != current_user_content_view.get("userName")
+        ]
+        remaining_edit = [
+            user
+            for user in users_content_edit
+            if dict(user).get("userName") != current_user_content_edit.get("userName")
+        ]
+        user_find_bool = remaining_view != users_content_view or remaining_edit != users_content_edit
         try:
             if user_find_bool:
-                self.update_restrictions_for_page_json_rpc(
-                    page_id=page_id, permission_type="View", content_permissions=users_content_view
-                )
-                self.update_restrictions_for_page_json_rpc(
-                    page_id=page_id, permission_type="Edit", content_permissions=users_content_edit
-                )
+                if remaining_view != users_content_view:
+                    self.update_restrictions_for_page_json_rpc(
+                        page_id=page_id, permission_type="View", content_permissions=remaining_view
+                    )
+                if remaining_edit != users_content_edit:
+                    self.update_restrictions_for_page_json_rpc(
+                        page_id=page_id, permission_type="Edit", content_permissions=remaining_edit
+                    )
                 log.info(f'User "{user_name}" has been deleted from restrictions on page "{page_name}"')
             elif not user_find_bool:
                 raise JsonRPCRestrictionsError(
@@ -1673,7 +1680,7 @@ class Server(ConfluenceServerBase):
                 return downloaded_files
             else:
                 return {"attachments_downloaded": len(attachments), "path": path}
-        except NotADirectoryError:
+        except (FileNotFoundError, NotADirectoryError):
             raise FileNotFoundError(f"The directory '{path}' does not exist.")
         except PermissionError:
             raise PermissionError(f"Permission denied when trying to save files to '{path}'.")
@@ -2715,7 +2722,8 @@ class Server(ConfluenceServerBase):
             total_size = response.get("totalSize")
             if not spaces or (total_size is not None and current_start + len(spaces) >= total_size):
                 return names
-            if total_size is None and len(spaces) < limit:
+            page_limit = response.get("limit") or limit
+            if total_size is None and len(spaces) < page_limit:
                 return names
             current_start += len(spaces)
 
