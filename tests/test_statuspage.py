@@ -411,6 +411,8 @@ class TestStatusPageSubscribers(unittest.TestCase):
             params["sort_direction"].value if hasattr(params["sort_direction"], "value") else params["sort_direction"]
         )
         self.assertEqual(sort_dir, "asc")
+        self.assertEqual(params["limit"], 100)
+        self.assertNotIn("per_page", params)
         self.assertEqual(len(result), 2)
 
     @patch.object(StatusPage, "patch")
@@ -598,8 +600,14 @@ class TestStatusPageIncidents(unittest.TestCase):
             {"id": "inc2", "name": "Incident 2"},
         ]
         result = self.statuspage.page_list_incidents("page123", q="test", page=1, per_page=100)
-        mock_get.assert_called_once_with("v1/pages/page123/incidents", params={"q": "test", "page": 1, "per_page": 100})
+        mock_get.assert_called_once_with("v1/pages/page123/incidents", params={"q": "test", "page": 1, "limit": 100})
         self.assertEqual(len(result), 2)
+
+    @patch.object(StatusPage, "get")
+    def test_page_list_incidents_per_page_zero(self, mock_get):
+        """Test that per_page=0 asks for the default of 100, as documented."""
+        self.statuspage.page_list_incidents("page123", q="test", per_page=0)
+        self.assertEqual(mock_get.call_args[1]["params"]["limit"], 100)
 
     @patch.object(StatusPage, "get")
     def test_page_list_active_maintenances(self, mock_get):
