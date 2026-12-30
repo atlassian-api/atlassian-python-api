@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass, field
 from typing import Any, Optional, Type, Union
 
@@ -165,15 +166,15 @@ class UpdateBuilder:  # pylint: disable=too-many-public-methods
     def build(self) -> UpdatePayload:
         return UpdatePayload(
             issue_key=self._issue_key,
-            fields=dict(self._fields),
-            update=dict(self._update),
+            fields=copy.deepcopy(self._fields),
+            update=copy.deepcopy(self._update),
         )
 
     def build_dict(self) -> dict[str, Any]:
         """Return the raw dict payload for direct use with issue_update()."""
         result: dict[str, Any] = {}
         if self._fields:
-            result["fields"] = dict(self._fields)
+            result["fields"] = copy.deepcopy(self._fields)
         if self._update:
-            result["update"] = dict(self._update)
+            result["update"] = copy.deepcopy(self._update)
         return result

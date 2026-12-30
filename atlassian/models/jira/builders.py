@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import datetime
 from typing import Any, Generic, Optional, Type, TypeVar, Union
 
@@ -150,7 +151,8 @@ class IssueBuilder(Generic[T]):  # pylint: disable=too-many-public-methods
 
     def build(self) -> T:
         issue = self._issue_cls()
-        issue.fields = self._fields
+        # copy so that later calls on this builder do not change issues already built
+        issue.fields = copy.deepcopy(self._fields)
         type_name = self._issue_cls._issue_type_name
         if type_name:
             issue.fields.issue_type = IssueType(name=type_name)
