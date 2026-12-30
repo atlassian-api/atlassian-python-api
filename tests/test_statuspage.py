@@ -431,9 +431,18 @@ class TestStatusPageSubscribers(unittest.TestCase):
         result = self.statuspage.page_unsubscribe_subscriber("page123", "sub1", skip_unsubscription_notifications=True)
         mock_delete.assert_called_once_with(
             "v1/pages/page123/subscribers/sub1",
-            params={"skip_unsubscription_notifications": True},
+            params={"skip_unsubscription_notification": "true"},
         )
         self.assertTrue(result["success"])
+
+    @patch.object(StatusPage, "delete")
+    def test_page_unsubscribe_subscriber_notifies_by_default(self, mock_delete):
+        """Test that page_unsubscribe_subscriber doesn't skip the notification unless asked to."""
+        self.statuspage.page_unsubscribe_subscriber("page123", "sub1")
+        mock_delete.assert_called_once_with(
+            "v1/pages/page123/subscribers/sub1",
+            params={"skip_unsubscription_notification": "false"},
+        )
 
     @patch.object(StatusPage, "post")
     def test_page_resend_confirmation_subscribers(self, mock_post):
