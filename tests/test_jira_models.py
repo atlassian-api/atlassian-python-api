@@ -777,3 +777,25 @@ def test_jira_models_project_import():
     from atlassian.jira_models import Project as jm_Project
 
     assert jm_Project is Project
+
+
+def test_reusing_issue_builder_does_not_change_built_issues():
+    base = IssueBuilder(Task).project("PLAT")
+    first = base.summary("First").add_label("one").build()
+    second = base.summary("Second").add_label("two").build()
+
+    assert first.fields.summary == "First"
+    assert first.fields.labels == ["one"]
+    assert second.fields.summary == "Second"
+    assert second.fields.labels == ["one", "two"]
+
+
+def test_update_builder_does_not_change_built_payloads():
+    builder = UpdateBuilder("PLAT-1").add_labels("one")
+    payload = builder.build()
+    result = builder.build_dict()
+
+    builder.add_labels("two")
+
+    assert payload.update == {"labels": [{"add": "one"}]}
+    assert result == {"update": {"labels": [{"add": "one"}]}}
