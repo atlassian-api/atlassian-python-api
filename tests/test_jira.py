@@ -171,6 +171,18 @@ class TestJira(TestCase):
             mock_get.call_args.kwargs["params"], {"query": "Customer tier", "startAt": 1, "maxResults": 50}
         )
 
+    @patch.object(jira.Jira, "post")
+    @patch.object(jira.Jira, "get")
+    def test_user_get_websudo_sends_the_token_headers(self, mock_get, mock_post):
+        mock_get.return_value = b'<meta id="atlassian-token" name="atlassian-token" content="TOKEN">\n'
+
+        self.jira.user_get_websudo()
+
+        mock_get.assert_called_once_with(
+            "secure/admin/WebSudoAuthenticate.jspa", headers=self.jira.form_token_headers, not_json_response=True
+        )
+        self.assertEqual(mock_post.call_args.kwargs["data"]["atl_token"], "TOKEN")
+
     @patch.object(jira.Jira, "get")
     def test_get_all_fields_uses_v3_for_cloud(self, mock_get):
         self.jira.get_all_fields()
