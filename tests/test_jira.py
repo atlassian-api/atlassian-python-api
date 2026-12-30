@@ -171,17 +171,31 @@ class TestJira(TestCase):
             mock_get.call_args.kwargs["params"], {"query": "Customer tier", "startAt": 1, "maxResults": 50}
         )
 
-    @patch.object(jira.Jira, "post")
-    @patch.object(jira.Jira, "get")
-    def test_user_get_websudo_sends_the_token_headers(self, mock_get, mock_post):
-        mock_get.return_value = b'<meta id="atlassian-token" name="atlassian-token" content="TOKEN">\n'
+    def test_user_get_websudo_requests(self):
+        """Mock only the session, to check what is sent after the headers and the bodies are built."""
+        client = jira.Jira("https://jira.example.com", username="admin", password="secret")
+        page = Response()
+        page.status_code = 200
+        page._content = b'<meta id="atlassian-token" name="atlassian-token" content="TOKEN">\n'
+        empty = Response()
+        empty.status_code = 200
+        empty._content = b""
 
-        self.jira.user_get_websudo()
+        with patch.object(client._session, "request", side_effect=[page, empty]) as mock_request:
+            client.user_get_websudo()
 
-        mock_get.assert_called_once_with(
-            "secure/admin/WebSudoAuthenticate.jspa", headers=self.jira.form_token_headers, not_json_response=True
+        get, post = (call.kwargs for call in mock_request.call_args_list)
+        url = "https://jira.example.com/secure/admin/WebSudoAuthenticate.jspa"
+        self.assertEqual((get["method"], get["url"]), ("GET", url))
+        self.assertEqual(get["headers"]["X-Atlassian-Token"], "no-check")
+        self.assertIsNone(get["data"])
+        self.assertIsNone(get["json"])
+        self.assertEqual((post["method"], post["url"]), ("POST", url))
+        self.assertEqual(post["headers"]["X-Atlassian-Token"], "no-check")
+        self.assertEqual(
+            parse_qs(post["data"]),
+            {"webSudoPassword": ["secret"], "webSudoIsPost": ["false"], "atl_token": ["TOKEN"]},
         )
-        self.assertEqual(mock_post.call_args.kwargs["data"]["atl_token"], "TOKEN")
 
     @patch.object(jira.Jira, "get")
     def test_get_all_fields_uses_v3_for_cloud(self, mock_get):
