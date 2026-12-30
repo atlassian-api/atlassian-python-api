@@ -1,11 +1,71 @@
-"""Confluence Cloud V2 attachment operations."""
+"""Confluence Cloud attachment uploads and V2 attachment operations."""
 
+import mimetypes
+import os
 from typing import Any, Dict, List, Optional
 
+from requests import HTTPError
+
 from ...confluence_base import ConfluenceBase
+from ...errors import ApiError, ApiNotFoundError, ApiValueError
 
 
-class AttachmentOperations(ConfluenceBase):
+class AttachmentUploads:
+    """Page attachment uploads shared by both Confluence Cloud clients."""
+
+    def attach_file(self, filename, name=None, content_type=None, page_id=None, title=None, space=None, comment=None):
+        """Upload a local file, using its filename and media type unless overridden.
+
+        Supply either ``page_id`` or both ``space`` and ``title``. Uploading the
+        same name again creates a new revision of the attachment.
+        """
+        if not name:
+            name = os.path.basename(filename)
+        if content_type is None:
+            content_type = mimetypes.guess_type(os.fspath(filename))[0] or "application/binary"
+
+        with open(filename, "rb") as stream:
+            return self.attach_content(
+                stream, name, content_type, page_id=page_id, title=title, space=space, comment=comment
+            )
+
+    def attach_content(
+        self, content, name, content_type="application/binary", page_id=None, title=None, space=None, comment=None
+    ):
+        """Upload bytes or an open binary stream without closing the caller's stream.
+
+        Cloud's create-or-update endpoint is a multipart PUT in REST v1, even
+        for V2 clients. It versions an existing attachment by filename.
+        """
+        name = str(name or "").replace("\\", "/").rsplit("/", 1)[-1]
+        if not name:
+            raise ApiValueError("Attachment name must contain a filename")
+        if not page_id:
+            if not space or not title:
+                raise ApiValueError("Supply page_id or both space and title")
+            page_id = self.get_page_id(space=space, title=title)
+            if page_id is None:
+                raise ApiNotFoundError("No page ID was supplied and the target page could not be found")
+
+        try:
+            return self.put(
+                path=f"rest/api/content/{page_id}/child/attachment",
+                headers={"X-Atlassian-Token": "nocheck", "Accept": "application/json"},
+                data={"minorEdit": "true"},
+                files={
+                    "file": (name, content, content_type),
+                    "comment": (None, comment or f"Uploaded {name}.", "text/plain; charset=utf-8"),
+                },
+            )
+        except HTTPError as error:
+            if error.response is not None and error.response.status_code == 403:
+                raise ApiError("Attachments are disabled or the user cannot add attachments to this page", reason=error)
+            if error.response is not None and error.response.status_code == 404:
+                raise ApiError("The page is missing or inaccessible, or the attachment is too large", reason=error)
+            raise
+
+
+class AttachmentOperations(AttachmentUploads, ConfluenceBase):
     """Base component implementing Confluence Cloud attachment endpoints."""
 
     def get_attachments(

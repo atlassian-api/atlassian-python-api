@@ -3,16 +3,36 @@
 Test cases for Confluence Cloud API client.
 """
 
-import pytest
+import io
 import logging
 from unittest.mock import patch
 
-from requests import HTTPError, Response
+import pytest
+from requests import HTTPError, Request, Response
 
 from atlassian.confluence import Confluence, ConfluenceCloud
 from atlassian.confluence.cloud import Cloud
 from atlassian.confluence.cloud.cloud import ConfluenceCloud as ConfluenceCloudV2
-from atlassian.errors import ApiError, ApiNotFoundError, ApiPermissionError
+from atlassian.errors import ApiError, ApiNotFoundError, ApiPermissionError, ApiValueError
+
+
+def _json_response(content, status=200):
+    response = Response()
+    response.status_code = status
+    response._content = content
+    return response
+
+
+def _upload_requests(client, *responses):
+    """Prepare multipart bodies while files opened by attach_file are still open."""
+    replies = iter(responses)
+
+    def request(method, url, headers, data, files, **kwargs):
+        response = next(replies)
+        response.request = Request(method, url, headers=headers, data=data, files=files).prepare()
+        return response
+
+    return patch.object(client.session, "request", side_effect=request)
 
 
 @pytest.fixture
@@ -999,6 +1019,66 @@ class TestConfluenceCloud:
         mock_delete.assert_called_once_with(path="rest/api/content/123/label", params={"name": "report"})
 
     # Attachment Management Tests
+    @pytest.mark.parametrize("client_class", [Confluence, ConfluenceCloudV2])
+    def test_attach_file_sends_multipart_put(self, client_class, tmp_path):
+        client = client_class(url="https://test.atlassian.net", cloud=True)
+        filename = tmp_path / "diagram.png"
+        filename.write_bytes(b"\x89PNG\x00\xff")
+        response = _json_response(b'{"results":[{"id":"att1"}]}')
+
+        with _upload_requests(client, response):
+            result = client.attach_file(filename, page_id="123", comment="Schéma")
+
+        assert result["results"][0]["id"] == "att1"
+        request = response.request
+        assert request.method == "PUT"
+        assert request.url == "https://test.atlassian.net/wiki/rest/api/content/123/child/attachment"
+        assert request.headers["X-Atlassian-Token"] == "nocheck"
+        assert request.headers["Content-Type"].startswith("multipart/form-data; boundary=")
+        assert b'name="file"; filename="diagram.png"' in request.body
+        assert b"Content-Type: image/png\r\n\r\n\x89PNG\x00\xff" in request.body
+        assert b'name="minorEdit"\r\n\r\ntrue' in request.body
+        assert 'name="comment"\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nSchéma'.encode() in request.body
+
+    @pytest.mark.parametrize("client_class", [ConfluenceCloud, ConfluenceCloudV2])
+    def test_attach_content_resolves_page_and_preserves_caller_stream(self, client_class):
+        client = client_class(url="https://test.atlassian.net/wiki")
+        content = io.BytesIO(b"ready")
+        responses = [
+            _json_response(b'{"results":[{"id":"10","key":"TEAM"}]}'),
+            _json_response(b'{"results":[{"id":"42","title":"News"}]}'),
+            _json_response(b'{"results":[{"id":"att1"}]}'),
+        ]
+        with _upload_requests(client, *responses):
+            client.attach_content(content, r"reports/daily\status.txt", "text/plain", title="News", space="TEAM")
+
+        request = responses[-1].request
+        assert request.url == "https://test.atlassian.net/wiki/rest/api/content/42/child/attachment"
+        assert b'name="file"; filename="status.txt"' in request.body
+        assert b"Content-Type: text/plain\r\n\r\nready" in request.body
+        assert not content.closed
+
+    def test_attach_content_does_not_upload_to_an_unresolved_page(self, confluence_cloud):
+        responses = [_json_response(b'{"results":[{"id":"10"}]}'), _json_response(b'{"results":[]}')]
+        with _upload_requests(confluence_cloud, *responses):
+            with pytest.raises(ApiNotFoundError):
+                confluence_cloud.attach_content(b"content", "report.txt", space="TEAM", title="Missing")
+        assert [response.request.method for response in responses] == ["GET", "GET"]
+
+    def test_attach_content_rejects_missing_filename_or_target(self, confluence_cloud):
+        with pytest.raises(ApiValueError, match="filename"):
+            confluence_cloud.attach_content(b"content", "reports/", page_id="123")
+        with pytest.raises(ApiValueError, match="page_id"):
+            confluence_cloud.attach_content(b"content", "report.txt", space="TEAM")
+
+    @pytest.mark.parametrize("status", [403, 404])
+    def test_attach_content_preserves_upload_error(self, confluence_cloud, status):
+        response = _json_response(b'{"message":"Upload denied"}', status)
+        with _upload_requests(confluence_cloud, response):
+            with pytest.raises(ApiError) as error:
+                confluence_cloud.attach_content(b"content", "report.txt", page_id="123")
+        assert error.value.reason.response is response
+
     @patch.object(ConfluenceCloud, "get")
     def test_get_attachments(self, mock_get, confluence_cloud):
         """Test get_attachments method."""

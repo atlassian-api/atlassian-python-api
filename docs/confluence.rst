@@ -450,15 +450,14 @@ Page actions
     # Get page ancestors
     confluence.get_page_ancestors(page_id)
 
-    # Attach (upload) a file to a page, if it exists it will update the
-    # automatically version the new file and keep the old one
-    # content_type is default to "application/binary"
-    confluence.attach_file(filename, name=None, content_type=None, page_id=None, title=None, space=None, comment=None)
+    # Upload a file by page ID, or use space and title to find the page.
+    # Confluence(cloud=True), ConfluenceCloud and ConfluenceV2 use the Cloud
+    # REST v1 upload endpoint. Reusing the name creates a new revision.
+    # The local filename and media type can be overridden with name and content_type.
+    confluence.attach_file("images/diagram.png", page_id=page_id, comment="Updated diagram")
 
-    # Attach (upload) a content to a page, if it exists it will update the
-    # automatically version the new file and keep the old one
-    # content_type is default to "application/binary"
-    confluence.attach_content(content, name=None, content_type=None, page_id=None, title=None, space=None, comment=None)
+    # Upload bytes or an open binary stream. The caller owns the stream.
+    confluence.attach_content(b"Ready", "status.txt", "text/plain", space="TEAM", title="Release notes")
 
     # Download attachments from a page to local system. If path is None, current working directory will be used.
     # Downloads every attachment, following Confluence pagination automatically.
