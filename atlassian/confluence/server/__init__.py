@@ -7,11 +7,11 @@ import re
 import sys
 import time
 import warnings
-from typing import Optional, cast
+from typing import List, Optional, cast
 from urllib.parse import urljoin
 
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 from deprecated import deprecated
 from .base import ConfluenceServerBase
 from requests import HTTPError
@@ -900,7 +900,7 @@ class Server(ConfluenceServerBase):
         restrictions_in_page = self.get_all_restrictions_from_page_json_rpc(page_id=page_id)
         try:
             if len(restrictions_in_page) > 0:
-                users = []
+                users: List[dict] = []
                 for restriction_type_in_page in restrictions_in_page:
                     if dict(restriction_type_in_page).get("type") == restriction_type:
                         users = dict(restriction_type_in_page).get("contentPermissions") or []
@@ -4108,7 +4108,7 @@ class Server(ConfluenceServerBase):
             # Getting the poll URL to get the export progress status
             try:
                 poll_tag = parsed_html.find("meta", {"name": "ajs-pollURI"})
-                if poll_tag is None:
+                if not isinstance(poll_tag, Tag):
                     raise ValueError("poll URL meta tag not found in export response")
                 poll_url = cast("str", poll_tag.get("content"))
             except Exception as e:
@@ -4122,7 +4122,7 @@ class Server(ConfluenceServerBase):
                     if progress_response and progress_response.get("complete"):
                         parsed_html = BeautifulSoup(progress_response.get("message") or "", "html.parser")
                         download_tag = parsed_html.find("a", {"class": "space-export-download-path"})
-                        if download_tag is None:
+                        if not isinstance(download_tag, Tag):
                             raise ValueError("download link not found in export completion message")
                         download_url = cast("str", download_tag.get("href"))
                         return urljoin(ui_base_url + "/", download_url)
