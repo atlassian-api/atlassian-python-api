@@ -167,9 +167,19 @@ class TestJira(TestCase):
     def test_get_custom_fields_uses_query_parameter_in_cloud(self, mock_get):
         self.jira.get_custom_fields(search="Customer tier")
 
-        self.assertEqual(
-            mock_get.call_args.kwargs["params"], {"query": "Customer tier", "startAt": 1, "maxResults": 50}
-        )
+        self.assertEqual(mock_get.call_args.kwargs["params"], {"query": "Customer tier", "maxResults": 50})
+
+    @patch.object(jira.Jira, "get")
+    def test_get_custom_fields_default_start(self, mock_get):
+        """Cloud counts from 0, so a default of 1 would leave out the first field."""
+        self.jira.get_custom_fields()
+        self.assertNotIn("startAt", mock_get.call_args.kwargs["params"])
+
+        jira.Jira("https://jira.example.com").get_custom_fields()
+        self.assertEqual(mock_get.call_args.kwargs["params"]["startAt"], 1)
+
+        self.jira.get_custom_fields(start=50)
+        self.assertEqual(mock_get.call_args.kwargs["params"]["startAt"], 50)
 
     @patch.object(jira.Jira, "get")
     def test_get_all_fields_uses_v3_for_cloud(self, mock_get):
