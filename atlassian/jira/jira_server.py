@@ -650,9 +650,13 @@ class Jira(AtlassianRestAPI):
         Download created support zip file
         :param file_name: str
         :return: bytes of zip file
+        :raises HTTPError: If Jira answers with an error
         """
         url = f"/rest/troubleshooting/latest/support-zip/download/{file_name}"
-        return self.get(url, advanced_mode=True).content
+        response = self.get(url, advanced_mode=True)
+        # advanced_mode skips the status check, and an error body is not a zip file.
+        self.raise_for_status(response)
+        return response.content
 
     """
     ZDU (Zero Downtime upgrade) module. (Available for DC)
