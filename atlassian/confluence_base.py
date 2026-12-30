@@ -4,8 +4,9 @@ Confluence base module for shared functionality between API versions
 
 import logging
 from typing import Dict, List, Optional, Union
-from urllib.parse import parse_qsl, urlparse
+from urllib.parse import urlparse
 
+from atlassian.request_utils import parse_query_params
 from atlassian.rest_client import AtlassianRestAPI
 
 log = logging.getLogger(__name__)
@@ -342,7 +343,7 @@ class ConfluenceBase(AtlassianRestAPI):
                     absolute = True
                     params = {}
                 elif parsed_next.query:
-                    params = dict(parse_qsl(parsed_next.query, keep_blank_values=True))
+                    params = parse_query_params(parsed_next.query)
                 else:
                     # A relative link without a query is unusual for cursor
                     # pagination; retain the previous behavior as a safe
