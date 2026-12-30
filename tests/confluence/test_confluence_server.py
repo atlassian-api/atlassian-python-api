@@ -1561,6 +1561,30 @@ class TestConfluenceServer:
         assert mock_get_attachments.call_args_list[0].kwargs == {"page_id": "123", "start": 0, "limit": 2}
         assert mock_get_attachments.call_args_list[1].kwargs == {"page_id": "123", "start": 2, "limit": 2}
 
+    @patch.object(ConfluenceServer, "get")
+    @patch.object(ConfluenceServer, "get_attachments_from_content")
+    def test_download_attachments_continues_when_the_server_caps_the_limit(
+        self, mock_get_attachments, mock_get, confluence_server
+    ):
+        mock_get_attachments.side_effect = [
+            {
+                "results": [
+                    {"id": "att1", "title": "first.txt", "_links": {"download": "download/first"}},
+                    {"id": "att2", "title": "second.txt", "_links": {"download": "download/second"}},
+                ],
+                "limit": 2,
+            },
+            {
+                "results": [{"id": "att3", "title": "third.txt", "_links": {"download": "download/third"}}],
+                "limit": 2,
+            },
+        ]
+        mock_get.return_value = b"attachment_content"
+
+        result = confluence_server.download_attachments_from_page("123", limit=500, to_memory=True)
+
+        assert list(result) == ["first.txt", "second.txt", "third.txt"]
+
     # Comment Management Tests
     @patch.object(ConfluenceServer, "get")
     def test_get_page_comments_expands_body_and_author_metadata(self, mock_get, confluence_server):

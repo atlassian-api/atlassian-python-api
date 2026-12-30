@@ -1629,7 +1629,9 @@ class Server(ConfluenceServerBase):
                     total_size = attachment_page.get("totalSize")
                     if not page_results or (total_size is not None and current_start + len(page_results) >= total_size):
                         break
-                    if total_size is None and len(page_results) < limit:
+                    # The server may cap the page size below the requested limit
+                    page_limit = attachment_page.get("limit") or limit
+                    if total_size is None and len(page_results) < page_limit:
                         break
                     current_start += len(page_results)
                 if not attachments:
