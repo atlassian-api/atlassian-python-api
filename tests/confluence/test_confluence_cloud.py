@@ -529,6 +529,7 @@ class TestConfluenceCloud:
     @patch.object(ConfluenceCloud, "delete")
     def test_remove_page_passes_status(self, mock_delete, confluence_cloud):
         mock_delete.return_value = Response()
+        mock_delete.return_value.status_code = 204
 
         confluence_cloud.remove_page("123", status="trashed")
 
@@ -539,6 +540,7 @@ class TestConfluenceCloud:
     def test_remove_page_recursive_removes_children_first(self, mock_get_children, mock_delete, confluence_cloud):
         mock_get_children.side_effect = [iter([{"id": "first"}, {"id": "second"}]), iter(()), iter(())]
         mock_delete.return_value = Response()
+        mock_delete.return_value.status_code = 204
 
         confluence_cloud.remove_page("root", recursive=True)
 
@@ -556,6 +558,12 @@ class TestConfluenceCloud:
 
         with pytest.raises(ApiPermissionError, match="does not have permission to trash or purge"):
             confluence_cloud.remove_page("123")
+
+    @pytest.mark.parametrize("status, error", [(403, ApiPermissionError), (404, ApiError), (500, HTTPError)])
+    def test_remove_page_raises_http_errors(self, confluence_cloud, status, error):
+        with patch.object(confluence_cloud.session, "request", return_value=_json_response(b"", status)):
+            with pytest.raises(error):
+                confluence_cloud.remove_page("123")
 
     @patch.object(ConfluenceCloud, "delete")
     def test_remove_page_through_confluence_with_cloud_url(self, mock_delete):
