@@ -174,10 +174,10 @@ class TestStatusPageOrganization(unittest.TestCase):
         mock_get.assert_called_once_with("v1/organizations/org123/permissions/user123")
         self.assertTrue(result["page_configuration"])
 
-    @patch.object(StatusPage, "patch")
-    def test_organization_set_user_permissions(self, mock_patch):
+    @patch.object(StatusPage, "put")
+    def test_organization_set_user_permissions(self, mock_put):
         """Test organization_set_user_permissions method."""
-        mock_patch.return_value = {"success": True}
+        mock_put.return_value = {"success": True}
         pages = {
             "page123": {
                 "page_configuration": True,
@@ -186,7 +186,7 @@ class TestStatusPageOrganization(unittest.TestCase):
             }
         }
         result = self.statuspage.organization_set_user_permissions("org123", "user123", pages)
-        mock_patch.assert_called_once_with("v1/organizations/org123/permissions/user123", data={"pages": pages})
+        mock_put.assert_called_once_with("v1/organizations/org123/permissions/user123", data={"pages": pages})
         self.assertTrue(result["success"])
 
 
@@ -673,6 +673,44 @@ class TestStatusPageIncidents(unittest.TestCase):
         result = self.statuspage.page_get_incident("page123", "inc1")
         mock_get.assert_called_once_with("v1/pages/page123/incidents/inc1")
         self.assertEqual(result["id"], "inc1")
+
+
+class TestStatusPagePostmortems(unittest.TestCase):
+    """Test cases for StatusPage postmortem operations."""
+
+    def setUp(self):
+        """Set up test fixtures."""
+        self.statuspage = StatusPage(url="https://api.statuspage.io", token="test-token")
+
+    @patch.object(StatusPage, "put")
+    def test_page_create_postmortem(self, mock_put):
+        """Test page_create_postmortem method."""
+        mock_put.return_value = {"body_draft": "What happened"}
+        result = self.statuspage.page_create_postmortem("page123", "inc1", "What happened")
+        mock_put.assert_called_once_with(
+            "v1/pages/page123/incidents/inc1/postmortem",
+            data={"postmortem": {"body_draft": "What happened"}},
+        )
+        self.assertEqual(result["body_draft"], "What happened")
+
+    @patch.object(StatusPage, "put")
+    def test_page_publish_postmortem(self, mock_put):
+        """Test page_publish_postmortem method."""
+        mock_put.return_value = {"body": "What happened"}
+        postmortem = {"notify_twitter": False, "notify_subscribers": True}
+        result = self.statuspage.page_publish_postmortem("page123", "inc1", postmortem)
+        mock_put.assert_called_once_with(
+            "v1/pages/page123/incidents/inc1/postmortem/publish", data={"postmortem": postmortem}
+        )
+        self.assertEqual(result["body"], "What happened")
+
+    @patch.object(StatusPage, "put")
+    def test_page_revert_postmortem(self, mock_put):
+        """Test page_revert_postmortem method."""
+        mock_put.return_value = {"body_draft": "What happened"}
+        result = self.statuspage.page_revert_postmortem("page123", "inc1")
+        mock_put.assert_called_once_with("v1/pages/page123/incidents/inc1/postmortem/revert")
+        self.assertEqual(result["body_draft"], "What happened")
 
 
 class TestStatusPageComponents(unittest.TestCase):
