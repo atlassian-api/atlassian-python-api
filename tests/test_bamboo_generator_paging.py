@@ -76,3 +76,35 @@ def test_search_branches_honours_nonzero_start(bamboo):
 
     assert names == ["10", "11"]
     assert mock_get.call_count == 1
+
+
+def test_get_projects_advances_by_returned_page_size(bamboo):
+    # The server caps a page below the requested limit: advancing by the
+    # limit would skip the projects between the pages.
+    import re
+
+    calls = []
+
+    def get(path, **kwargs):
+        match = re.search(r"start-index=(\d+)&max-result=(\d+)", path)
+        start, limit = int(match.group(1)), int(match.group(2))
+        calls.append(start)
+        size = min(limit, 10)
+        page = [{"key": str(i)} for i in range(start, min(start + size, 25))]
+        return {"projects": {"size": 25, "start-index": start, "max-result": size, "project": page}}
+
+    with patch.object(bamboo, "get", side_effect=get):
+        keys = [project["key"] for project in bamboo.get_projects(limit=25)]
+
+    assert keys == [str(i) for i in range(25)]
+    assert calls == [0, 10, 20]
+
+
+def test_get_projects_stops_on_empty_page(bamboo):
+    def get(path, **kwargs):
+        return {"projects": {"size": 25, "start-index": 0, "max-result": 0, "project": []}}
+
+    with patch.object(bamboo, "get", side_effect=get) as mock_get:
+        assert list(bamboo.get_projects()) == []
+
+    assert mock_get.call_count == 1

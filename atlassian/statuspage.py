@@ -1259,7 +1259,9 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/subscribers/{subscriber_id}"
-        return self.delete(url, params={"skip_unsubscription_notifications": skip_unsubscription_notifications})
+        # The value goes into the URL as text, where str(False) would be "False".
+        params = {"skip_unsubscription_notification": "true" if skip_unsubscription_notifications else "false"}
+        return self.delete(url, params=params)
 
     def page_resend_confirmation_subscribers(self, page_id, subscriber_id):
         """
@@ -1343,7 +1345,7 @@ class StatusPage(AtlassianRestAPI):
         -------
         any
         """
-        url = f"v1/pages/{page_id}/unsubscribed"
+        url = f"v1/pages/{page_id}/subscribers/unsubscribed"
         return self.get(url, params={"page": page, "per_page": per_page})
 
     def page_count_subscribers_by_type(self, page_id, subscriber_type, subscriber_state):
@@ -1398,7 +1400,7 @@ class StatusPage(AtlassianRestAPI):
         -------
         any
         """
-        url = f"v1/pages/{page_id}/subscribers/histogram"
+        url = f"v1/pages/{page_id}/subscribers/histogram_by_state"
         return self.get(url)
 
     def page_reactivate_subscribers(self, page_id, subscriber_ids, subscriber_type):
@@ -1858,7 +1860,7 @@ class StatusPage(AtlassianRestAPI):
         -------
         any
         """
-        url = f"v1/pages/{page_id}/incidents/{incident_id}/incidents_update/{incident_update_id}"
+        url = f"v1/pages/{page_id}/incidents/{incident_id}/incident_updates/{incident_update_id}"
         return self.patch(url, data={"incident_update": incident_update})
 
     def page_create_incident_subscriber(self, page_id, incident_id, subscriber):

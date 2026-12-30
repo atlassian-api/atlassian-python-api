@@ -962,13 +962,16 @@ class Bamboo(AtlassianRestAPI):
             if r is None:
                 break
 
-            if start_idx > r["projects"]["size"]:
-                break
-
-            start_idx += max_results
-
-            for project in r["projects"]["project"]:
+            page = r["projects"]["project"]
+            for project in page:
                 yield project
+
+            # "size" is the total, a page holds at most as many results as
+            # the server allows, so advance by what was actually returned
+            # rather than the requested limit.
+            start_idx += len(page)
+            if not page or start_idx >= r["projects"]["size"]:
+                break
 
     """ Deployments """
 

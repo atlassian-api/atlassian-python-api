@@ -484,9 +484,18 @@ class TestStatusPageSubscribers(unittest.TestCase):
         result = self.statuspage.page_unsubscribe_subscriber("page123", "sub1", skip_unsubscription_notifications=True)
         mock_delete.assert_called_once_with(
             "v1/pages/page123/subscribers/sub1",
-            params={"skip_unsubscription_notifications": True},
+            params={"skip_unsubscription_notification": "true"},
         )
         self.assertTrue(result["success"])
+
+    @patch.object(StatusPage, "delete")
+    def test_page_unsubscribe_subscriber_notifies_by_default(self, mock_delete):
+        """Test that page_unsubscribe_subscriber doesn't skip the notification unless asked to."""
+        self.statuspage.page_unsubscribe_subscriber("page123", "sub1")
+        mock_delete.assert_called_once_with(
+            "v1/pages/page123/subscribers/sub1",
+            params={"skip_unsubscription_notification": "false"},
+        )
 
     @patch.object(StatusPage, "post")
     def test_page_resend_confirmation_subscribers(self, mock_post):
@@ -516,7 +525,9 @@ class TestStatusPageSubscribers(unittest.TestCase):
         """Test page_get_list_unsubscribed method."""
         mock_get.return_value = [{"id": "sub1", "email": "test@example.com"}]
         result = self.statuspage.page_get_list_unsubscribed("page123", page=1, per_page=100)
-        mock_get.assert_called_once_with("v1/pages/page123/unsubscribed", params={"page": 1, "per_page": 100})
+        mock_get.assert_called_once_with(
+            "v1/pages/page123/subscribers/unsubscribed", params={"page": 1, "per_page": 100}
+        )
         self.assertEqual(len(result), 1)
 
     @patch.object(StatusPage, "get")
@@ -544,7 +555,7 @@ class TestStatusPageSubscribers(unittest.TestCase):
         """Test page_get_histogram_of_subscribers_with_state method."""
         mock_get.return_value = {"active": 100, "pending": 50, "quarantined": 5}
         result = self.statuspage.page_get_histogram_of_subscribers_with_state("page123")
-        mock_get.assert_called_once_with("v1/pages/page123/subscribers/histogram")
+        mock_get.assert_called_once_with("v1/pages/page123/subscribers/histogram_by_state")
         self.assertEqual(result["active"], 100)
 
     @patch.object(StatusPage, "post")
@@ -720,6 +731,17 @@ class TestStatusPageIncidents(unittest.TestCase):
             data={"incident": {"status": "resolved"}},
         )
         self.assertEqual(result["status"], "resolved")
+
+    @patch.object(StatusPage, "patch")
+    def test_page_update_incident_updates(self, mock_patch):
+        """Test page_update_incident_updates method."""
+        mock_patch.return_value = {"id": "update1", "body": "Fixed"}
+        result = self.statuspage.page_update_incident_updates("page123", "inc1", "update1", {"body": "Fixed"})
+        mock_patch.assert_called_once_with(
+            "v1/pages/page123/incidents/inc1/incident_updates/update1",
+            data={"incident_update": {"body": "Fixed"}},
+        )
+        self.assertEqual(result["id"], "update1")
 
     @patch.object(StatusPage, "get")
     def test_page_get_incident(self, mock_get):
