@@ -31,6 +31,7 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.mark.integration
 class TestConfluenceV2Integration(unittest.TestCase):
     """
     Integration tests for ConfluenceV2 methods using real API calls

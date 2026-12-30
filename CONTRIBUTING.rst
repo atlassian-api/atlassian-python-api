@@ -34,8 +34,26 @@ Getting Started
 
             docker run -i -t -p 6990:6990 atlassian-sdk:latest atlas-run-standalone --product bamboo
 
-* Run the quality checks with `make qa` or if you have docker installed with `make docker-qa`
+* Run the quality checks with ``make qa`` or, with Docker, ``make docker-qa``.
 * Send pull request
+
+Running tests
+-------------
+
+Use ``make test`` for tests only or ``make lint`` for the static checks.
+Both use tox 4. Pass pytest arguments with ``TEST_OPTS``, for example::
+
+   make test TEST_OPTS="tests/test_jira.py -x"
+   make test TEST_OPTS='-m "not integration" --no-cov'
+
+By default, ``make test`` writes ``coverage.xml`` and ``htmlcov/``.
+With ``TEST_OPTS``, add ``--cov-report=html`` if you also want HTML.
+To run a single test in your active environment without tox, use
+``python -m pytest tests/test_jira.py -k test_delete_version``.
+
+On GitHub Actions, each Python version publishes a JUnit report, including
+when tests fail. Download the corresponding ``junit-<version>`` artifact
+from the workflow run for up to seven days.
 
 .. _Fork: https://help.github.com/articles/fork-a-repo/
 .. _sync: https://help.github.com/articles/syncing-a-fork/
