@@ -367,16 +367,16 @@ class Bamboo(AtlassianRestAPI):
             "masterPlanKey": plan_key,
             "includeMasterBranch": include_default_branch,
         }
-        size = 1
+        size = params["start-index"] + 1
         while params["start-index"] < size:
             results = self.get(self.resource_url("search/branches"), params=params)
             size = results["size"]
-            page_size = results["max-result"]
-            if page_size <= 0:
+            page = results["searchResults"]
+            if not page:
                 break
-            for r in results["searchResults"]:
+            for r in page:
                 yield r
-            params["start-index"] += page_size
+            params["start-index"] += len(page)
 
     def plan_branches(
         self,
