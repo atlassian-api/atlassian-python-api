@@ -2171,7 +2171,7 @@ class TestCrowdHealthAndPlugins(unittest.TestCase):
         """Test update_plugin_license method."""
         self.crowd.update_plugin_license("plugin1", "raw-license-text")
         mock_put.assert_called_once_with(
-            "rest/plugins/1.0/plugin1/license",
+            "rest/plugins/1.0/plugin1-key/license",
             data={"rawLicense": "raw-license-text"},
             headers={
                 "X-Atlassian-Token": "no-check",
