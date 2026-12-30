@@ -2485,7 +2485,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/component-groups"
-        return self.post(url, data={"description": description, "components_group": components_group})
+        return self.post(url, data={"description": description, "component_group": components_group})
 
     def page_get_list_of_component_groups(self, page_id, per_page=100, page=1):
         """
@@ -3043,7 +3043,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/metrics_providers"
-        return self.post(url, data={"metric_provider": metric_provider})
+        return self.post(url, data={"metrics_provider": metric_provider})
 
     def page_get_metric_provider(self, page_id, metric_provider_id):
         """
@@ -3108,7 +3108,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/metrics_providers/{metric_provider_id}"
-        return self.patch(url, data={"metric_provider": metric_provider})
+        return self.patch(url, data={"metrics_provider": metric_provider})
 
     def page_delete_metric_provider(self, page_id, metric_provider_id):
         """

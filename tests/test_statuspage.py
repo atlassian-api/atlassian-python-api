@@ -783,6 +783,26 @@ class TestStatusPageComponents(unittest.TestCase):
         self.assertEqual(result["id"], "comp1")
 
 
+class TestStatusPageComponentGroups(unittest.TestCase):
+    """Test cases for StatusPage component group operations."""
+
+    def setUp(self):
+        """Set up test fixtures."""
+        self.statuspage = StatusPage(url="https://api.statuspage.io", token="test-token")
+
+    @patch.object(StatusPage, "post")
+    def test_page_create_component_group(self, mock_post):
+        """Test page_create_component_group method."""
+        mock_post.return_value = {"id": "group1", "name": "Core"}
+        group = {"name": "Core", "components": ["comp1", "comp2"]}
+        result = self.statuspage.page_create_component_group("page123", "Core services", group)
+        mock_post.assert_called_once_with(
+            "v1/pages/page123/component-groups",
+            data={"description": "Core services", "component_group": group},
+        )
+        self.assertEqual(result["id"], "group1")
+
+
 class TestStatusPageMetricProviders(unittest.TestCase):
     """Test cases for StatusPage metric provider operations."""
 
@@ -817,7 +837,7 @@ class TestStatusPageMetricProviders(unittest.TestCase):
         result = self.statuspage.page_create_metric_provider("page123", metric_provider)
         mock_post.assert_called_once_with(
             "v1/pages/page123/metrics_providers",
-            data={"metric_provider": metric_provider},
+            data={"metrics_provider": metric_provider},
         )
         self.assertEqual(result["id"], "prov1")
 
@@ -848,7 +868,7 @@ class TestStatusPageMetricProviders(unittest.TestCase):
         result = self.statuspage.page_update_metric_provider("page123", "prov1", metric_provider)
         mock_patch.assert_called_once_with(
             "v1/pages/page123/metrics_providers/prov1",
-            data={"metric_provider": metric_provider},
+            data={"metrics_provider": metric_provider},
         )
         self.assertEqual(result["type"], "Datadog")
 
