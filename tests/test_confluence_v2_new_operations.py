@@ -4,6 +4,7 @@ hierarchy, label, and comment operations added from the official OpenAPI spec.""
 from unittest.mock import patch
 
 import pytest
+from requests import HTTPError, Response
 
 from atlassian.confluence.cloud.cloud import ConfluenceCloud
 
@@ -173,12 +174,28 @@ def test_attachment_operations_use_v2_routes():
 
 def test_attachment_thumbnail_returns_bytes():
     client = _client()
-    response = type("R", (), {"content": b"png-bytes", "status_code": 200})()
+    response = Response()
+    response.status_code = 200
+    response._content = b"png-bytes"
     with patch.object(client, "get", return_value=response) as get:
         assert client.get_attachment_thumbnail("123", height=200, width=300) == b"png-bytes"
     assert get.call_args_list[0].args == ("api/v2/attachments/123/thumbnail/download",)
     assert get.call_args_list[0].kwargs["params"] == {"height": 200, "width": 300}
     assert get.call_args_list[0].kwargs["advanced_mode"] is True
+
+
+@pytest.mark.parametrize("params", [{}, {"width": 300}])
+@pytest.mark.parametrize("status_code", [400, 401, 404])
+def test_attachment_thumbnail_error_is_raised(status_code, params):
+    client = _client()
+    response = Response()
+    response.status_code = status_code
+    response._content = b'{"message": "No thumbnail"}'
+    response.headers["Content-Type"] = "application/json;charset=UTF-8"
+    with patch.object(client._session, "request", return_value=response):
+        with pytest.raises(HTTPError, match="No thumbnail") as error:
+            client.get_attachment_thumbnail("123", **params)
+    assert error.value.response.status_code == status_code
 
 
 # ---------------------------------------------------------------------------

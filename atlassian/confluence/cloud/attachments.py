@@ -169,10 +169,17 @@ class AttachmentOperations(AttachmentUploads, ConfluenceBase):
         height: Optional[int] = None,
         width: Optional[int] = None,
     ) -> Optional[bytes]:
-        """Return the thumbnail image bytes of an attachment."""
+        """Return the thumbnail image bytes of an attachment.
+
+        :raises HTTPError: If Confluence answers with an error
+        """
         optional_params = {"version": version, "height": height, "width": width}
         params = {key: value for key, value in optional_params.items() if value is not None}
         endpoint = self.get_endpoint("attachment_thumbnail", id=attachment_id)
         if params:
-            return self.get(endpoint, params=params, advanced_mode=True).content
-        return self.get(endpoint, advanced_mode=True).content
+            response = self.get(endpoint, params=params, advanced_mode=True)
+        else:
+            response = self.get(endpoint, advanced_mode=True)
+        # advanced_mode skips the status check, and an error body is not an image.
+        self.raise_for_status(response)
+        return response.content
