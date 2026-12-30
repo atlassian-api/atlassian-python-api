@@ -1196,7 +1196,7 @@ class StatusPage(AtlassianRestAPI):
 
         params["sort_direction"] = sort_direction
         params["page"] = page
-        params["per_page"] = per_page
+        params["limit"] = per_page
 
         return self.get(url, params=params)
 
@@ -1620,7 +1620,7 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/incidents"
-        return self.get(url, params={"q": q, "page": page, "per_page": per_page})
+        return self.get(url, params={"q": q, "page": page, "limit": per_page or 100})
 
     def page_list_active_maintenances(self, page_id, page=1, per_page=100):
         """
