@@ -190,6 +190,30 @@ class TestAtlassianRestAPI:
 
         assert captured["url"].endswith("tasks?task-id=1&task-id=2")
 
+    @pytest.mark.parametrize(
+        "params, flags, expected",
+        [
+            ({"dateFrom": "2026-01-01", "dateTo": None}, None, "report?dateFrom=2026-01-01"),
+            ({"start": 0, "active": False, "name": "", "query": None}, None, "report?start=0&active=False&name="),
+            ({"dateTo": None}, None, "report"),
+            ({"dateTo": None}, ["favourite"], "report?favourite"),
+        ],
+    )
+    def test_request_leaves_out_query_parameters_without_a_value(self, monkeypatch, params, flags, expected):
+        captured = {}
+
+        def request(**kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(status_code=200, reason="OK", text="", encoding=None)
+
+        monkeypatch.setattr(self.api._session, "request", request)
+        given = dict(params)
+
+        self.api.request("GET", "report", params=params, flags=flags, advanced_mode=True)
+
+        assert captured["url"].endswith(f"/{expected}")
+        assert params == given
+
     def test_request_serializes_boolean_data_for_requests(self, monkeypatch):
         captured = {}
 
