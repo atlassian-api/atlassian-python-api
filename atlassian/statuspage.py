@@ -1259,7 +1259,9 @@ class StatusPage(AtlassianRestAPI):
         any
         """
         url = f"v1/pages/{page_id}/subscribers/{subscriber_id}"
-        return self.delete(url, params={"skip_unsubscription_notifications": skip_unsubscription_notifications})
+        # The value goes into the URL as text, where str(False) would be "False".
+        params = {"skip_unsubscription_notification": "true" if skip_unsubscription_notifications else "false"}
+        return self.delete(url, params=params)
 
     def page_resend_confirmation_subscribers(self, page_id, subscriber_id):
         """
