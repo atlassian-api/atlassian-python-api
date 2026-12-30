@@ -512,6 +512,9 @@ class Cloud(AttachmentUploads, ConfluenceCloudBase):
 
         try:
             response = self.delete(url, params=params, advanced_mode=True)
+            # advanced_mode skips the status check, so the errors below would never be raised.
+            if not self.advanced_mode:
+                self.raise_for_status(response)
         except HTTPError as e:
             if e.response.status_code == 403:
                 raise ApiPermissionError(

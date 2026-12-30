@@ -448,7 +448,9 @@ class TestConfluenceServer:
 
         def delete_after_children_are_listed(*args, **kwargs):
             assert children_fully_listed
-            return Response()
+            response = Response()
+            response.status_code = 204
+            return response
 
         mock_delete.side_effect = delete_after_children_are_listed
 
@@ -460,6 +462,28 @@ class TestConfluenceServer:
             "rest/api/content/second",
             "rest/api/content/root",
         ]
+
+    @pytest.mark.parametrize("status, error", [(403, ApiPermissionError), (404, ApiError), (500, HTTPError)])
+    def test_remove_page_raises_http_errors(self, confluence_server, status, error):
+        response = Response()
+        response.status_code = status
+
+        with patch.object(confluence_server._session, "request", return_value=response):
+            with pytest.raises(error):
+                confluence_server.remove_page("123")
+
+    @patch.object(ConfluenceServer, "get_page_child_by_type")
+    def test_remove_page_recursive_stops_before_the_parent(self, mock_get_children, confluence_server):
+        mock_get_children.side_effect = [iter([{"id": "child"}]), iter(())]
+        response = Response()
+        response.status_code = 403
+
+        with patch.object(confluence_server._session, "request", return_value=response) as request:
+            with pytest.raises(ApiPermissionError):
+                confluence_server.remove_page("root", recursive=True)
+
+        request.assert_called_once()
+        assert request.call_args.kwargs["url"] == "https://test.confluence.com/rest/api/content/child"
 
     @patch.object(ConfluenceServer, "put")
     @patch.object(ConfluenceServer, "history")
