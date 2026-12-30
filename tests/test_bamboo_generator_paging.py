@@ -63,3 +63,16 @@ def test_projects_raises_on_non_json_response(bamboo):
 def test_projects_yields_nothing_when_there_are_no_results(bamboo):
     with patch.object(bamboo, "get", side_effect=fake_server(total=0, page_cap=25)):
         assert list(bamboo.projects()) == []
+
+
+def test_search_branches_honours_nonzero_start(bamboo):
+    def get(path, params=None, **kwargs):
+        start = params["start-index"]
+        page = [{"name": str(i)} for i in range(start, min(start + 2, 12))]
+        return {"size": 12, "max-result": 25, "searchResults": page}
+
+    with patch.object(bamboo, "get", side_effect=get) as mock_get:
+        names = [branch["name"] for branch in bamboo.search_branches("TST", start=10)]
+
+    assert names == ["10", "11"]
+    assert mock_get.call_count == 1
