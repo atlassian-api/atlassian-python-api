@@ -1680,7 +1680,7 @@ class Server(ConfluenceServerBase):
                 return downloaded_files
             else:
                 return {"attachments_downloaded": len(attachments), "path": path}
-        except NotADirectoryError:
+        except (FileNotFoundError, NotADirectoryError):
             raise FileNotFoundError(f"The directory '{path}' does not exist.")
         except PermissionError:
             raise PermissionError(f"Permission denied when trying to save files to '{path}'.")

@@ -1547,6 +1547,20 @@ class TestConfluenceServer:
             "path": "/tmp",
         }
 
+    @patch.object(ConfluenceServer, "get", return_value=b"attachment_content")
+    @patch.object(ConfluenceServer, "get_attachments_from_content")
+    def test_download_attachments_reports_a_missing_directory(
+        self, mock_get_attachments, mock_get, confluence_server, tmp_path
+    ):
+        mock_get_attachments.return_value = {
+            "results": [{"id": "att1", "title": "first.txt", "_links": {"download": "download/first"}}],
+            "totalSize": 1,
+        }
+        missing = str(tmp_path / "missing")
+
+        with pytest.raises(FileNotFoundError, match="missing' does not exist"):
+            confluence_server.download_attachments_from_page("123", path=missing)
+
     @patch.object(ConfluenceServer, "get")
     @patch.object(ConfluenceServer, "get_attachments_from_content")
     def test_download_attachments_fetches_all_attachment_pages(self, mock_get_attachments, mock_get, confluence_server):
