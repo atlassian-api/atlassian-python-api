@@ -4187,6 +4187,7 @@ class Bitbucket(BitbucketBase):
         :param prefix: string: Optional, a prefix to apply to all entries in the streamed archive;
                     if the supplied prefix does not end with a trailing /, one will be added automatically
         :param chunk_size: int: Optional, download chunk size. Defeault is 128
+        :raises HTTPError: If Bitbucket answers with an error. Nothing is written to dest_fd then.
         """
         url = f"{self._url_repo(project_key, repository_slug)}/archive"
         params = {}
@@ -4202,6 +4203,8 @@ class Bitbucket(BitbucketBase):
             params["prefix"] = prefix
         headers = {"Accept": "*/*"}
         response = self.get(url, params=params, headers=headers, advanced_mode=True)
+        # advanced_mode skips the status check, and an error body must not end up in dest_fd.
+        self.raise_for_status(response)
         for chunk in response.iter_content(chunk_size=chunk_size):
             dest_fd.write(chunk)
 
