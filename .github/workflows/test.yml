@@ -71,10 +71,33 @@ jobs:
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 
+  jira-dc:
+    name: Jira DC and Assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: tox.ini
+      - run: python -m pip install 'tox>=4'
+      - name: Test against disposable Jira Service Management and PostgreSQL
+        run: make test-jira TEST_OPTS="--junitxml=junit.xml -v --durations=5"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && hashFiles('junit.xml') != '' }}
+        with:
+          name: junit-jira-dc
+          path: junit.xml
+          retention-days: 7
+
   # Require this check instead of individual Python versions in branch protection.
   ci:
     name: CI
-    needs: [quality, run-docker]
+    needs: [quality, run-docker, jira-dc]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -83,4 +106,5 @@ jobs:
         env:
           QUALITY: ${{ needs.quality.result }}
           TESTS: ${{ needs.run-docker.result }}
-        run: test "$QUALITY" = success && test "$TESTS" = success
+          JIRA: ${{ needs.jira-dc.result }}
+        run: test "$QUALITY" = success && test "$TESTS" = success && test "$JIRA" = success

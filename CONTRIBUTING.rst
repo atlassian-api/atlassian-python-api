@@ -12,7 +12,8 @@ Getting Started
 * Fork_ repository
 * Keep it sync_'ed while you are developing
 * Install pyenv_
-* Install related atlassian product for testing through SDK_ or use the cloud instance
+* For Jira and Assets, use Docker Compose as described below. For other
+  products, use the SDK_ or an isolated sandbox for the affected API.
 * `apt install libkrb5-dev`
 * Install Kerberos Dependency:
 
@@ -23,7 +24,7 @@ Getting Started
 * Start up related product:
     - Standalone product atlas-run-standalone_
     - For cloud product, just do registration
-    - Atlassian SDK in doker
+    - Atlassian SDK in Docker
         - Build the image
         ::
 
@@ -44,7 +45,7 @@ Use ``make test`` for tests only or ``make lint`` for the static checks.
 Both use tox 4. Pass pytest arguments with ``TEST_OPTS``, for example::
 
    make test TEST_OPTS="tests/test_jira.py -x"
-   make test TEST_OPTS='-m "not integration" --no-cov'
+   make test TEST_OPTS="tests/test_jira_version_creation.py --no-cov"
 
 By default, ``make test`` writes ``coverage.xml`` and ``htmlcov/``.
 With ``TEST_OPTS``, add ``--cov-report=html`` if you also want HTML.
@@ -54,6 +55,58 @@ To run a single test in your active environment without tox, use
 On GitHub Actions, each Python version publishes a JUnit report, including
 when tests fail. Download the corresponding ``junit-<version>`` artifact
 from the workflow run for up to seven days.
+
+Testing a pull request against a product
+----------------------------------------
+
+``make test`` is offline. Its HTTP fixtures replace the requests transport.
+Run live checks separately, not with ``make test TEST_OPTS="-m integration"``.
+For API changes, reproduce the bug on the base revision, add a regression
+case and run it on the PR revision. Report the product, version, command,
+observed result and anything not tested. Do not attach credentials, license
+keys, real customer data or complete HTTP logs.
+
+Jira Data Center and Assets
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use Python, tox 4, make and a local Docker Engine with Compose v2.17 or
+newer. Allocate at least 6 GiB to Docker. The initial download and setup
+take several minutes. No existing Jira URL, account or database is used::
+
+   make test-jira
+   make test-jira TEST_OPTS="-k worklog -v"
+
+Each run starts Jira Service Management Data Center 10.3.28 and PostgreSQL
+16 in a unique Compose project. The setup wizard uses Atlassian's public
+`three-hour Jira Service Desk host license`_ for testing. Internet access
+to Docker Hub, PyPI and developer.atlassian.com is required. A missing
+license or failed setup fails the job rather than skipping the tests.
+
+Only Jira is published, on an ephemeral loopback port. The suite creates
+its own admin, project, issues, filters, worklogs and Assets inventory.
+It removes the containers and their volumes on success or failure. After
+a hard kill, use only the project name printed by that run (``-s`` shows
+it immediately) with ``docker compose ls`` and clean up that project::
+
+   JIRA_DB_PASSWORD=unused docker compose -p <project-name> -f integration/compose.yml down -v
+
+GitHub Actions runs this job once per PR, independently of the offline
+Python matrix. The aggregate CI check requires both and the quality job.
+The live JUnit artifact is named ``junit-jira-dc``.
+
+.. _three-hour Jira Service Desk host license: https://developer.atlassian.com/platform/marketplace/timebomb-licenses-for-testing-server-apps/#data-center-host-product-licenses
+
+Confluence Cloud
+~~~~~~~~~~~~~~~~
+
+Use a small non-production space with a published, indexed page titled
+``AtlasRegressionPage``. On a trusted checkout only, export
+``CONFLUENCE_URL`` (``https://<site>.atlassian.net``),
+``CONFLUENCE_USERNAME``, ``CONFLUENCE_API_TOKEN`` and
+``CONFLUENCE_SPACE_KEY`` in your shell. Run ``make test-confluence-cloud``.
+This read-only suite checks space and page lookup and CQL search. It is
+never run with repository secrets on fork PRs. Docker tests for Data Center
+do not validate Cloud APIs.
 
 .. _Fork: https://help.github.com/articles/fork-a-repo/
 .. _sync: https://help.github.com/articles/syncing-a-fork/
