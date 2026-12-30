@@ -2715,7 +2715,8 @@ class Server(ConfluenceServerBase):
             total_size = response.get("totalSize")
             if not spaces or (total_size is not None and current_start + len(spaces) >= total_size):
                 return names
-            if total_size is None and len(spaces) < limit:
+            page_limit = response.get("limit") or limit
+            if total_size is None and len(spaces) < page_limit:
                 return names
             current_start += len(spaces)
 

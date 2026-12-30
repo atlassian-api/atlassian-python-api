@@ -181,6 +181,7 @@ Get page info
     members = confluence.get_all_members("confluence-users")
 
     # Returns only space names and follows the space-directory pagination.
+    # On Server/Data Center, a smaller server-side page limit is respected.
     space_names = confluence.get_space_names()
 
     # Provide content by type (page, blog, comment)
