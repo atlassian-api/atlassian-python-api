@@ -57,5 +57,5 @@ class TestInsightUpdateIssueField(TestCase):
     def test_field_is_set_by_default(self):
         self._assert_sent("set")
 
-    def test_add_keeps_the_existing_objects(self):
+    def test_add_is_sent_as_add(self):
         self._assert_sent("add", add=True)
