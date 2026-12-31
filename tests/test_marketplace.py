@@ -34,7 +34,7 @@ class TestMarketPlacePlugins(unittest.TestCase):
         """Test get_plugins_info method with default parameters."""
         mock_get.return_value = {"plugins": [{"key": "plugin1"}, {"key": "plugin2"}]}
         result = self.marketplace.get_plugins_info()
-        mock_get.assert_called_once_with("rest/1.0/plugins", params={"offset": 10, "limit": 10})
+        mock_get.assert_called_once_with("rest/1.0/plugins", params={"limit": 10})
         self.assertEqual(len(result), 2)
 
     @patch.object(MarketPlace, "get")
@@ -73,7 +73,7 @@ class TestMarketPlaceVendors(unittest.TestCase):
         """Test get_vendors_info method with default parameters."""
         mock_get.return_value = {"vendors": [{"name": "vendor1"}, {"name": "vendor2"}]}
         result = self.marketplace.get_vendors_info()
-        mock_get.assert_called_once_with("rest/1.0/vendors", params={"offset": 10, "limit": 10})
+        mock_get.assert_called_once_with("rest/1.0/vendors", params={"limit": 10})
         self.assertEqual(len(result), 2)
 
     @patch.object(MarketPlace, "get")
@@ -110,7 +110,7 @@ class TestMarketPlaceApplications(unittest.TestCase):
             ]
         }
         result = self.marketplace.get_application_info()
-        mock_get.assert_called_once_with("rest/2/applications", params={"offset": 10, "limit": 10})
+        mock_get.assert_called_once_with("rest/2/applications", params={"limit": 10})
         self.assertEqual(len(result["applications"]), 2)
 
     @patch.object(MarketPlace, "get")

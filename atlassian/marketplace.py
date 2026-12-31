@@ -9,7 +9,7 @@ log = logging.getLogger(__name__)
 class MarketPlace(AtlassianRestAPI):
     """Marketplace API wrapper."""
 
-    def get_plugins_info(self, limit=10, offset=10):
+    def get_plugins_info(self, limit=10, offset=0):
         """
         Provide plugins info
         :param limit:
@@ -24,7 +24,7 @@ class MarketPlace(AtlassianRestAPI):
         url = "rest/1.0/plugins"
         return (self.get(url, params=params) or {}).get("plugins")
 
-    def get_vendors_info(self, limit=10, offset=10):
+    def get_vendors_info(self, limit=10, offset=0):
         """
         Provide vendors info
         :param limit:
@@ -39,7 +39,7 @@ class MarketPlace(AtlassianRestAPI):
         url = "rest/1.0/vendors"
         return (self.get(url, params=params) or {}).get("vendors")
 
-    def get_application_info(self, limit=10, offset=10):
+    def get_application_info(self, limit=10, offset=0):
         """
         Information about applications
         :param limit:
