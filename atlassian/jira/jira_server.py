@@ -11,12 +11,6 @@ from warnings import warn
 
 from deprecated import deprecated
 from requests import HTTPError, Response
-import sys
-
-if sys.version_info >= (3, 8):
-    from typing import Literal  # Python 3.8+
-else:
-    from typing_extensions import Literal  # Python <=3.7
 from ..errors import ApiNotFoundError, ApiPermissionError
 from ..rest_client import AtlassianRestAPI
 from ..typehints import T_id, T_resp_json, copy_type
@@ -3847,7 +3841,7 @@ class Jira(AtlassianRestAPI):
         project_key: str,
         role_id: T_id,
         actor: str,
-        actor_type: Union[Literal["user"], Literal["group"], None] = None,
+        actor_type: Optional[str] = None,
     ):
         """
         Deletes actors (users or groups) from a project role.
@@ -3856,14 +3850,17 @@ class Jira(AtlassianRestAPI):
         :param project_key:
         :param role_id:
         :param actor:
-        :param actor_type: str : group or user string
+        :param actor_type: "user" or "group", or the role actor types
+            "atlassian-user-role-actor" and "atlassian-group-role-actor"
         :return:
         """
         base_url = self.resource_url("project")
         url = f"{base_url}/{project_key}/role/{role_id}"
         params: dict = {}
-        if actor_type is not None and actor_type in ["group", "user"]:
-            params[actor_type] = actor
+        if actor_type in ["group", "atlassian-group-role-actor"]:
+            params["group"] = actor
+        elif actor_type in ["user", "atlassian-user-role-actor"]:
+            params["user"] = actor
         return self.delete(url, params=params)
 
     def add_user_into_project_role(self, project_key: str, role_id: T_id, user_name: str):
