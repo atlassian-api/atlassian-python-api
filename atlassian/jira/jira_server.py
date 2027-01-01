@@ -3355,7 +3355,7 @@ class Jira(AtlassianRestAPI):
             "webSudoPassword": self.password,
             "webSudoIsPost": "false",
         }
-        answer = self.get("secure/admin/WebSudoAuthenticate.jspa", self.form_token_headers, not_json_response=True)
+        answer = self.get(url, headers=self.form_token_headers, not_json_response=True)
         decoded_answer = answer.decode()
         atl_token = None
         if decoded_answer:

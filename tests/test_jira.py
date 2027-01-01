@@ -171,6 +171,32 @@ class TestJira(TestCase):
             mock_get.call_args.kwargs["params"], {"query": "Customer tier", "startAt": 1, "maxResults": 50}
         )
 
+    def test_user_get_websudo_requests(self):
+        """Mock only the session, to check what is sent after the headers and the bodies are built."""
+        client = jira.Jira("https://jira.example.com", username="admin", password="secret")
+        page = Response()
+        page.status_code = 200
+        page._content = b'<meta id="atlassian-token" name="atlassian-token" content="TOKEN">\n'
+        empty = Response()
+        empty.status_code = 200
+        empty._content = b""
+
+        with patch.object(client._session, "request", side_effect=[page, empty]) as mock_request:
+            client.user_get_websudo()
+
+        get, post = (call.kwargs for call in mock_request.call_args_list)
+        url = "https://jira.example.com/secure/admin/WebSudoAuthenticate.jspa"
+        self.assertEqual((get["method"], get["url"]), ("GET", url))
+        self.assertEqual(get["headers"]["X-Atlassian-Token"], "no-check")
+        self.assertIsNone(get["data"])
+        self.assertIsNone(get["json"])
+        self.assertEqual((post["method"], post["url"]), ("POST", url))
+        self.assertEqual(post["headers"]["X-Atlassian-Token"], "no-check")
+        self.assertEqual(
+            parse_qs(post["data"]),
+            {"webSudoPassword": ["secret"], "webSudoIsPost": ["false"], "atl_token": ["TOKEN"]},
+        )
+
     @patch.object(jira.Jira, "get")
     def test_get_all_fields_uses_v3_for_cloud(self, mock_get):
         self.jira.get_all_fields()
