@@ -40,3 +40,22 @@ class TestInsightObjectTypeAttributes(TestCase):
             insight.get_object_type_attributes("1", include_children=False)
 
         self.assertEqual(get.call_args.kwargs["params"], {"includeChildren": False})
+
+
+class TestInsightUpdateIssueField(TestCase):
+    def _assert_sent(self, action, **kwargs):
+        insight = Insight("https://jira.example.com")
+
+        with patch.object(insight, "put", return_value=None) as put:
+            insight.update_issue_insight_field("SFT-446", "customfield_10200", ["IT-1", "IT-2"], **kwargs)
+
+        put.assert_called_once_with(
+            "rest/api/2/issue/SFT-446",
+            data={"update": {"customfield_10200": [{action: [{"key": "IT-1"}, {"key": "IT-2"}]}]}},
+        )
+
+    def test_field_is_set_by_default(self):
+        self._assert_sent("set")
+
+    def test_add_is_sent_as_add(self):
+        self._assert_sent("add", add=True)

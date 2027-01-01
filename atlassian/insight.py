@@ -654,14 +654,14 @@ class Insight(AtlassianRestAPI):
         Returns:
             [type]: The insight object updated.
         """
-        base_url = self.resource_url("issue")
+        # The field belongs to a Jira issue, which is not under the Insight API root.
+        base_url = self.resource_url("issue", api_root="rest/api", api_version="2")
         action = "add" if add else "set"
         data = {
             "update": {
                 field_id: [{action: [{"key": i} for i in insight_keys]}],
             }
         }
-        data = {"fields": {field_id: [{"key": i} for i in insight_keys]}}
         return self.put(f"{base_url}/{key}", data=data)
 
     def check_duplicate_attribute_values(self):
