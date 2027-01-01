@@ -49,24 +49,24 @@ class ServiceDesk(AtlassianRestAPI):
         if not fetch_all:
             return service_desks
 
-        current_start = int(start or 0)
-        while service_desks_list and not service_desks_list.get("isLastPage", True):
-            next_start = service_desks_list.get("nextPageStart")
+        return self._get_all_values("rest/servicedeskapi/servicedesk", params, service_desks_list)
+
+    def _get_all_values(self, url, params, page):
+        """Follow the remaining pages of a Service Desk list, starting from an already fetched ``page``."""
+        values = (page or {}).get("values", [])
+        current_start = params.get("start", 0)
+        while page and not page.get("isLastPage", True):
+            next_start = page.get("nextPageStart")
             if next_start is None:
-                next_start = current_start + len((service_desks_list or {}).get("values", []))
+                next_start = current_start + len(page.get("values", []))
             if next_start == current_start:
                 break
 
             current_start = int(next_start)
-            page_params = dict(params, start=current_start)
-            service_desks_list = self.get(
-                "rest/servicedeskapi/servicedesk",
-                headers=self.experimental_headers,
-                params=page_params,
-            )
-            service_desks.extend((service_desks_list or {}).get("values", []))
+            page = self.get(url, headers=self.experimental_headers, params=dict(params, start=current_start))
+            values.extend((page or {}).get("values", []))
 
-        return service_desks
+        return values
 
     def get_service_desk_by_id(self, service_desk_id):
         """
@@ -111,12 +111,29 @@ class ServiceDesk(AtlassianRestAPI):
             headers=self.experimental_headers,
         )
 
-    def get_my_customer_requests(self):
-        """Returning requests where you are the assignee"""
-        response = self.get("rest/servicedeskapi/request", headers=self.experimental_headers)
+    def get_my_customer_requests(self, start=0, limit=50, fetch_all=True):
+        """
+        Return customer requests of the authenticated user.
+
+        By default every API page is retrieved. Set ``fetch_all=False`` to
+        retrieve only one page when a bounded request is required.
+
+        :return: Customer requests
+        :param start: Index of the first request to return.
+        :param limit: Maximum number of requests per page.
+        :param fetch_all: Whether to retrieve subsequent API pages.
+        """
+        params = {}
+        if start is not None:
+            params["start"] = int(start)
+        if limit is not None:
+            params["limit"] = int(limit)
+        response = self.get("rest/servicedeskapi/request", headers=self.experimental_headers, params=params)
         if self.advanced_mode:
             return response
-        return (response or {}).get("values")
+        if not fetch_all:
+            return (response or {}).get("values", [])
+        return self._get_all_values("rest/servicedeskapi/request", params, response)
 
     def create_customer_request(
         self,

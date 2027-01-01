@@ -80,8 +80,11 @@ The Request actions
     # Get customer request by ID
     sd.get_customer_request(issue_id_or_key)
 
-    # Get customer requests
+    # Get all of your customer requests (following every API page)
     sd.get_my_customer_requests()
+
+    # Get one page only
+    sd.get_my_customer_requests(start=0, limit=50, fetch_all=False)
 
     # Get customer request status
     sd.get_customer_request_status(issue_id_or_key)
