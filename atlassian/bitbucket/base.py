@@ -111,7 +111,7 @@ class BitbucketBase(AtlassianRestAPI):
         ):
             return True
         else:
-            ValueError("Expected [None] or [lambda function] for argument [timeformat_func]")
+            raise ValueError("Expected [None] or [lambda function] for argument [timeformat_func]")
 
     def _sub_url(self, url):
         """
