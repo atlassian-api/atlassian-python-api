@@ -593,6 +593,11 @@ Manage issues
     # Get all worklogs for an issue, following the pages
     jira.issue_get_all_worklogs(issue_key, started_after=None, started_before=None)
 
+    # Find changed worklogs across issues. Pass Unix milliseconds, not
+    # seconds. The integer or numeric string is sent unchanged, including 0.
+    jira.get_updated_worklogs(since=1700000000123, expand="properties")
+    jira.get_deleted_worklogs(since=1700000000123)
+
     # Create a new worklog entry for an issue
     # started is a date string in the format %Y-%m-%dT%H:%M:%S.000+0000%z
     jira.issue_worklog(issue_key, started, time_in_sec)

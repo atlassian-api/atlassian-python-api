@@ -89,6 +89,23 @@ class TestJira(TestCase):
                     self.assertIsNone(sent["data"])
                     self.assertIsNone(sent["json"])
 
+    def test_worklog_changes_keep_millisecond_timestamps(self):
+        for since in (1700000000123, "1700000000123", 0, "0", None):
+            with self.subTest(since=since):
+                response = Response()
+                response.status_code = 200
+                response._content = b'{"values":[]}'
+                with patch.object(self.jira.session, "request", return_value=response) as request:
+                    self.jira.get_updated_worklogs(since, expand="properties")
+                    self.jira.get_deleted_worklogs(since)
+
+                updated, deleted = [urlsplit(call.kwargs["url"]) for call in request.call_args_list]
+                self.assertEqual(updated.path, "/jira/rest/api/2/worklog/updated")
+                self.assertEqual(deleted.path, "/jira/rest/api/2/worklog/deleted")
+                expected = {} if since is None else {"since": [str(since)]}
+                self.assertEqual(parse_qs(updated.query), {**expected, "expand": ["properties"]})
+                self.assertEqual(parse_qs(deleted.query), expected)
+
     def test_get_issue_remote_links_supports_json_list_responses(self):
         links = self.jira.get_issue_remote_links("FOO-123")
         self.assertEqual(links[0]["id"], 10001)
