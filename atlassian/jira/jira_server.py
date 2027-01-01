@@ -1123,13 +1123,15 @@ class Jira(AtlassianRestAPI):
             params["useAllContexts"] = use_all_contexts
         return self.get(url, params=params)
 
-    def get_custom_fields(self, search: Optional[str] = None, start: int = 1, limit: int = 50) -> T_resp_json:
+    def get_custom_fields(
+        self, search: Optional[str] = None, start: Optional[int] = None, limit: int = 50
+    ) -> T_resp_json:
         """
         Get custom fields. Evaluated on 7.12
         Get fields paginated in cloud
         :param search: str. For Jira Cloud this is sent as the API's ``query``
             parameter; Jira Server/Data Center continues to use ``search``.
-        :param start: long Default: 1
+        :param start: long Default: 0 for Jira Cloud, 1 for Jira Server/Data Center
         :param limit: int Default: 50
         :return:
         """
@@ -1137,6 +1139,8 @@ class Jira(AtlassianRestAPI):
             url = self.resource_url("field/search")
         else:
             url = self.resource_url("customFields")
+            if start is None:
+                start = 1
         params: dict = {}
         if search:
             params["query" if self.cloud else "search"] = search

@@ -361,7 +361,7 @@ Manage projects
     jira.get_user_with_permission_by_project("BROWSE_PROJECTS", username="john", project_key="ABC", start=0, limit=50)
 
     # Get existing custom fields or find by filter
-    jira.get_custom_fields(search=None, start=1, limit=50):
+    jira.get_custom_fields(search=None, start=None, limit=50)
 
     # Returns a full representation of a Custom Field Option that has the given id.
     option_id = 10001
