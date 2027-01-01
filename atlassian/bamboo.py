@@ -744,6 +744,7 @@ class Bamboo(AtlassianRestAPI):
         :param start:
         :param max_results:
         """
+        params = {"includeAllStates": include_all_states} if include_all_states else {}
         try:
             int(build_key.split("-")[-1])
             resource = f"result/{build_key}"
@@ -754,7 +755,7 @@ class Bamboo(AtlassianRestAPI):
                 clover_enabled=False,
                 start_index=start,
                 max_results=max_results,
-                include_all_states=include_all_states,
+                **params,
             )
         except ValueError:
             raise ValueError(f'The key "{build_key}" does not correspond to a build result')
@@ -770,6 +771,7 @@ class Bamboo(AtlassianRestAPI):
         :param plan_key: Should be in the form XX-YY[-ZZ]
         :param include_all_states:
         """
+        params = {"includeAllStates": include_all_states} if include_all_states else {}
         try:
             resource = f"result/{plan_key}/latest.json"
             return self.base_list_call(
@@ -779,7 +781,7 @@ class Bamboo(AtlassianRestAPI):
                 clover_enabled=False,
                 start_index=0,
                 max_results=25,
-                include_all_states=include_all_states,
+                **params,
             )
         except ValueError:
             raise ValueError(f'The key "{plan_key}" does not correspond to the latest build result')
@@ -1566,7 +1568,7 @@ class Bamboo(AtlassianRestAPI):
         date_to=None,
         width=None,
         height=None,
-        start_index=9,
+        start_index=0,
         max_results=25,
     ):
         """

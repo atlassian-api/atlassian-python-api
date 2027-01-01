@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import pytest
+
 from atlassian.bamboo import Bamboo
 
 
@@ -1883,3 +1885,19 @@ def test_spec_op_deactivate_filter(mock_put):
     bamboo = Bamboo("https://bamboo.example.test", token="token")
     bamboo.deactivate_filter("7")
     assert mock_put.call_args.args[0] == "rest/api/latest/quickFilter/7/deactivate"
+
+
+@pytest.mark.parametrize("method, key", [("build_result", "ABC-DEF-1"), ("build_latest_result", "ABC-DEF")])
+@pytest.mark.parametrize("include_all_states, expected", [(False, {}), (True, {"includeAllStates": True})])
+def test_build_result_include_all_states(method, key, include_all_states, expected):
+    bamboo = Bamboo("https://bamboo.example.test", token="token")
+    with patch.object(Bamboo, "get") as mock_get:
+        getattr(bamboo, method)(key, include_all_states=include_all_states)
+    assert mock_get.call_args.kwargs["params"] == {"max-results": 25, "start-index": 0, **expected}
+
+
+@patch.object(Bamboo, "get")
+def test_chart_starts_at_the_first_result(mock_get):
+    bamboo = Bamboo("https://bamboo.example.test", token="token")
+    bamboo.chart("com.atlassian.bamboo.report", ["ABC-DEF"], "AUTO")
+    assert mock_get.call_args.kwargs["params"]["start-index"] == 0
