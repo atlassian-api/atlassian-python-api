@@ -2044,8 +2044,10 @@ class Server(ConfluenceServerBase):
         :param title: Title to compare
         :return: True if the same
         """
-        confluence_content = self.get_page_by_id(page_id)
         if title:
+            confluence_content = self.get_page_by_id(page_id)
+            if self.advanced_mode:
+                confluence_content = confluence_content.json() or {}
             current_title = confluence_content.get("title", None)
             if title != current_title:
                 log.info("Title of %s is different", page_id)
