@@ -2,11 +2,12 @@
 
 import copy
 import re
-from urllib.parse import parse_qsl, urljoin, urlparse
+from urllib.parse import urljoin, urlparse
 import logging
 from requests import HTTPError
 from ..rest_client import AtlassianRestAPI
 from ..errors import ApiValueError
+from ..request_utils import parse_query_params
 
 log = logging.getLogger(__name__)
 
@@ -236,7 +237,7 @@ class ConfluenceBase(AtlassianRestAPI):
                 and (not next_path or next_path == current_path)
             ):
                 url = current_url
-                params = dict(parse_qsl(parsed_next.query, keep_blank_values=True))
+                params = parse_query_params(parsed_next.query)
                 trailing = False
                 continue
 
