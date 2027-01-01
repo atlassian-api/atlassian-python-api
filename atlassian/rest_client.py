@@ -539,13 +539,16 @@ class AtlassianRestAPI(object):
         """
         url = self.url_joiner(None if absolute else self.url, path, trailing)
         params_already_in_url = True if "?" in url else False
+        if params:
+            # Like ``requests``, leave out unset parameters instead of sending ``key=None``.
+            params = {key: value for key, value in params.items() if value is not None}
         if params or flags:
             if params_already_in_url:
                 url += "&"
             else:
                 url += "?"
         if params:
-            url += urlencode((params or {}), safe=",", doseq=True)
+            url += urlencode(params, safe=",", doseq=True)
         if flags:
             url += ("&" if params or params_already_in_url else "") + "&".join(flags or [])
         headers = headers or self.default_headers
