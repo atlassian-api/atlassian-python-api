@@ -214,6 +214,28 @@ class TestAtlassianRestAPI:
         assert captured["url"].endswith(f"/{expected}")
         assert params == given
 
+    @pytest.mark.parametrize(
+        "path, params, flags, expected",
+        [
+            ("report?x=1", None, ["favourite"], "report?x=1&favourite"),
+            ("report?x=1", {"y": 2}, ["favourite"], "report?x=1&y=2&favourite"),
+            ("report?", {"x": 1}, None, "report?x=1"),
+            ("report?x=1&", None, ["favourite"], "report?x=1&favourite"),
+        ],
+    )
+    def test_request_joins_query_parts_with_single_separator(self, monkeypatch, path, params, flags, expected):
+        captured = {}
+
+        def request(**kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(status_code=200, reason="OK", text="", encoding=None)
+
+        monkeypatch.setattr(self.api._session, "request", request)
+
+        self.api.request("GET", path, params=params, flags=flags, advanced_mode=True)
+
+        assert captured["url"].endswith(f"/{expected}")
+
     def test_request_serializes_boolean_data_for_requests(self, monkeypatch):
         captured = {}
 
