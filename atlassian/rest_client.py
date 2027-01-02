@@ -542,15 +542,19 @@ class AtlassianRestAPI(object):
         if params:
             # Like ``requests``, leave out unset parameters instead of sending ``key=None``.
             params = {key: value for key, value in params.items() if value is not None}
-        if params or flags:
-            if params_already_in_url:
-                url += "&"
-            else:
-                url += "?"
+        query_parts = []
         if params:
-            url += urlencode(params, safe=",", doseq=True)
+            query_parts.append(urlencode(params, safe=",", doseq=True))
         if flags:
-            url += ("&" if params or params_already_in_url else "") + "&".join(flags or [])
+            query_parts.extend(flags)
+        if query_parts:
+            if url.endswith(("?", "&")):
+                separator = ""
+            elif params_already_in_url:
+                separator = "&"
+            else:
+                separator = "?"
+            url += separator + "&".join(query_parts)
         headers = headers or self.default_headers
         json_dump = None
         if files is None:
